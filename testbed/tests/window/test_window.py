@@ -52,6 +52,18 @@ def assert_size(window, expected):
     assert size == expected
 
 
+def assert_fullscreen_holds_maximized_content(fullscreen_size, maximized_content_size):
+    # The relative size of a maximized and a fullscreen window depends on the
+    # desktop environment, not only on the backend. On macOS, a maximized window
+    # gives up space to the Dock only when the Dock is visible, while a fullscreen
+    # window gives up space to the title bar and toolbar, which macOS hosts
+    # separately. So a fullscreen window can be either larger or smaller than a
+    # maximized one. In every case, though, the fullscreen window must have room
+    # for everything the maximized window could display.
+    assert fullscreen_size[0] >= maximized_content_size[0]
+    assert fullscreen_size[1] >= maximized_content_size[1]
+
+
 async def test_title(main_window, app_probe, main_window_probe):
     """The title of a window can be changed"""
     formal_name = getattr(app_probe, "formal_name", "Toga Testbed")
@@ -831,6 +843,11 @@ else:
                         }:
                             if second_window_probe.maximize_fullscreen_presentation_equal_size:  # noqa: E501
                                 assert current_size == previous_state_window_size
+                            elif final_state == WindowState.FULLSCREEN:
+                                assert_fullscreen_holds_maximized_content(
+                                    fullscreen_size=current_size,
+                                    maximized_content_size=previous_state_content_size,
+                                )
                             else:
                                 assert current_size > previous_state_window_size
                         else:
@@ -845,7 +862,10 @@ else:
                             if second_window_probe.maximize_fullscreen_presentation_equal_size:  # noqa: E501
                                 assert current_size == previous_state_window_size
                             else:
-                                assert current_size < previous_state_window_size
+                                assert_fullscreen_holds_maximized_content(
+                                    fullscreen_size=previous_state_window_size,
+                                    maximized_content_size=second_window_probe.content_size,
+                                )
                         else:
                             assert current_size < previous_state_window_size
                     elif initial_state == WindowState.PRESENTATION:
@@ -922,6 +942,7 @@ else:
             assert_window_on_show(second_window, trigger_expected=False)
 
         previous_state_window_size = second_window.size
+        previous_state_content_size = second_window_probe.content_size
         second_window_on_resize_handler.side_effect = check_final_state_size
 
         # Set to final state
