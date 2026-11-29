@@ -11,8 +11,9 @@ license = "BSD-3-Clause"
 license-files = [
     "LICENSE",
 ]
-author = "Tiberius Yak"
-author_email = "tiberius@beeware.org"
+authors = [
+    { name="Tiberius Yak", email="tiberius@beeware.org" }
+]
 
 [tool.briefcase.app.slider]
 formal_name = "Slider Demo"
