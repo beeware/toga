@@ -848,9 +848,9 @@ else:
                             elif final_state == WindowState.FULLSCREEN:
                                 # Usually, a maximized window will be smaller
                                 # than fullscreen; however, on macOS, the
-                                # Launchpad *can* be hidden, and if it is, the
-                                # maximized size and the fullscreen size are
-                                # equal.
+                                # Dock *can* be hidden, and if it is, the
+                                # maximized size can be larger than the
+                                # fullscreen size.
                                 assert_size_equal_or_larger(
                                     current_size,
                                     previous_state_content_size,
