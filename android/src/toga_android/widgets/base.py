@@ -2,7 +2,6 @@ import contextlib
 from abc import ABC, abstractmethod
 from decimal import ROUND_HALF_EVEN, Decimal
 
-from android.graphics import PorterDuff, PorterDuffColorFilter
 from android.graphics.drawable import ColorDrawable
 from android.view import Gravity, View
 from android.widget import RelativeLayout
@@ -131,18 +130,6 @@ class Widget(ABC, Scalable):
         # clipping of ripple and other effects on widgets.
         self.native_toplevel.setBackground(
             None if color in (None, TRANSPARENT) else ColorDrawable(native_color(color))
-        )
-
-    def set_background_filter(self, color):
-        # Although setBackgroundColor is defined in the View base class, we can't
-        # use it as a default implementation on some widgets (e.g. Button), because
-        # it often overwrites other aspects of the widget's appearance. For example,
-        # when setBackgroundColor is used on a Button, it makes the button appear
-        # as a solid rectangle with no bevels or animations.
-        self.native.getBackground().setColorFilter(
-            None
-            if color is None
-            else PorterDuffColorFilter(native_color(color), PorterDuff.Mode.SRC_IN)
         )
 
     def set_text_align(self, alignment):

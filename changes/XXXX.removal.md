@@ -1,0 +1,1 @@
+Toga's Android backend now requires the Material package (`com.google.android.material:material:1.12.0` or later) in your project's Gradle dependencies, and a Material 3 base theme, such as `Theme.Material3.DayNight`. Apps that use a Material 2 theme get a warning when they start.

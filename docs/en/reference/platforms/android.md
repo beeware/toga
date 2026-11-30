@@ -6,6 +6,8 @@ The Toga backend for Android is [`toga-android`](https://github.com/beeware/toga
 
 `toga-android` requires Android SDK 24 (Android 7 / Nougat) or newer.
 
+`toga-android` also requires the Material package in your project's Gradle dependencies, and a Material 3 base theme. Ensure your app declares a dependency on `com.google.android.material:material:1.12.0` or later, and sets `base_theme` to a Material 3 theme, such as `Theme.Material3.DayNight`. If your app uses a Material 2 theme, such as `Theme.MaterialComponents.Light.DarkActionBar`, Toga displays a warning when the app starts.
+
 ## Installation
 
 `toga-android` must be manually installed into an Android project; The recommended approach for deploying `toga-android` is to use [Briefcase](https://briefcase.readthedocs.org) to package your app.
