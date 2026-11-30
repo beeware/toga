@@ -846,7 +846,11 @@ else:
                             if second_window_probe.maximize_fullscreen_presentation_equal_size:  # noqa: E501
                                 assert current_size == previous_state_window_size
                             elif final_state == WindowState.FULLSCREEN:
-                                # On macOS, if there's no
+                                # Usually, a maximized window will be smaller
+                                # than fullscreen; however, on macOS, the
+                                # Launchpad *can* be hidden, and if it is, the
+                                # maximized size and the fullscreen size are
+                                # equal.
                                 assert_size_equal_or_larger(
                                     current_size,
                                     previous_state_content_size,
