@@ -9,8 +9,10 @@ from rubicon.objc import (
 )
 from travertino.size import at_least
 
+from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     NSIndexPath,
+    UIColor,
     UIContextualAction,
     UIContextualActionStyle,
     UIControlEventValueChanged,
@@ -35,7 +37,7 @@ class TogaTableViewController(UITableViewController):
 
     @objc_method
     def tableView_numberOfRowsInSection_(self, tableView, section: int) -> int:
-        return len(self.interface.data)
+        return len(self.interface.data) if self.interface.data else 0
 
     @objc_method
     def tableView_cellForRowAtIndexPath_(self, tableView, indexPath):
@@ -72,6 +74,13 @@ class TogaTableViewController(UITableViewController):
         except AttributeError:
             cell.imageView.image = None
 
+        if self.impl._color is None:
+            cell.textLabel.textColor = self.impl._default_title_color
+            cell.detailTextLabel.textColor = self.impl._default_subtitle_color
+        else:
+            cell.textLabel.textColor = self.impl._color
+            cell.detailTextLabel.textColor = self.impl._color
+        cell.backgroundColor = UIColor.clearColor
         return cell
 
     @objc_method
@@ -141,6 +150,12 @@ class DetailedList(Widget):
 
         self.primary_action_enabled = False
         self.secondary_action_enabled = False
+        self._color = None
+        default_cell = UITableViewCell.alloc().initWithStyle(
+            UITableViewCellStyleSubtitle, reuseIdentifier=None
+        )
+        self._default_title_color = default_cell.textLabel.textColor
+        self._default_subtitle_color = default_cell.detailTextLabel.textColor
 
         # Add the layout constraints
         self.add_constraints()
@@ -158,6 +173,10 @@ class DetailedList(Widget):
             if self.native_controller.refreshControl:
                 self.native_controller.refreshControl.removeFromSuperview()
             self.native_controller.refreshControl = None
+
+    def set_color(self, color):
+        self._color = native_color(color)
+        self.native.reloadData()
 
     def set_primary_action_enabled(self, enabled):
         self.primary_action_enabled = enabled
