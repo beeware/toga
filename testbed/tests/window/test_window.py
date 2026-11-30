@@ -45,11 +45,25 @@ async def second_window_probe(app, app_probe, second_window):
     return probe
 
 
-def assert_size(window, expected):
+def assert_size_equal(window, expected):
     size = window.size
     assert isinstance(size.width, int)
     assert isinstance(size.height, int)
     assert size == expected
+
+
+def assert_size_larger(size1, size2):
+    """Assert that size1 > size2 in at least one axis.
+    The other axis must be *at least* the same size."""
+    assert (size1[0] > size2[0] and size1[1] >= size2[1]) or (
+        size1[1] > size2[1] and size1[0] >= size2[0]
+    )
+
+
+def assert_size_equal_or_larger(size1, size2):
+    """Assert that size1 >= size2 in both axes."""
+    assert size1[0] >= size2[0]
+    assert size1[1] >= size2[1]
 
 
 async def test_title(main_window, app_probe, main_window_probe):
@@ -107,12 +121,12 @@ if toga.platform.current_platform in {"iOS", "android"}:
 
         main_window.position = (150, 50)
         await main_window_probe.wait_for_window("Main window can't be moved")
-        assert_size(main_window, initial_size)
+        assert_size_equal(main_window, initial_size)
         assert main_window.position == (0, 0)
 
         main_window.size = (200, 150)
         await main_window_probe.wait_for_window("Main window cannot be resized")
-        assert_size(main_window, initial_size)
+        assert_size_equal(main_window, initial_size)
         assert main_window.position == (0, 0)
 
         orig_content = main_window.content
@@ -127,7 +141,7 @@ if toga.platform.current_platform in {"iOS", "android"}:
                 style=Pack(direction=COLUMN, background_color=CORNFLOWERBLUE),
             )
             await main_window_probe.wait_for_window("Main window content has been set")
-            assert_size(main_window, initial_size)
+            assert_size_equal(main_window, initial_size)
             assert main_window_probe.content_size == content_size
 
             # Alter the content width to exceed window width
@@ -135,7 +149,7 @@ if toga.platform.current_platform in {"iOS", "android"}:
             await main_window_probe.wait_for_window(
                 "Content is too wide for the window"
             )
-            assert_size(main_window, initial_size)
+            assert_size_equal(main_window, initial_size)
             assert main_window_probe.content_size == content_size
 
             space_warning = (
@@ -147,7 +161,7 @@ if toga.platform.current_platform in {"iOS", "android"}:
             # Resize content to fit
             box1.style.width = 100
             await main_window_probe.wait_for_window("Content fits in window")
-            assert_size(main_window, initial_size)
+            assert_size_equal(main_window, initial_size)
             assert main_window_probe.content_size == content_size
             assert not re.search(space_warning, capsys.readouterr().out)
 
@@ -156,7 +170,7 @@ if toga.platform.current_platform in {"iOS", "android"}:
             await main_window_probe.wait_for_window(
                 "Content is too tall for the window"
             )
-            assert_size(main_window, initial_size)
+            assert_size_equal(main_window, initial_size)
             assert main_window_probe.content_size == content_size
             assert re.search(space_warning, capsys.readouterr().out)
 
@@ -332,7 +346,7 @@ if toga.platform.current_platform in {"iOS", "android"}:
         initial_size = main_window.size
         main_window.position = (150, 50)
         await main_window_probe.wait_for_window("Main window can't be moved")
-        assert_size(main_window, initial_size)
+        assert_size_equal(main_window, initial_size)
         assert main_window.position == (0, 0)
         assert main_window.screen_position == (0, 0)
 
@@ -353,7 +367,7 @@ else:
 
         assert second_window.title == formal_name
         # Qt rendering results in a small change in window size
-        assert_size(second_window, approx((640, 480), abs=2))
+        assert_size_equal(second_window, approx((640, 480), abs=2))
         # Position should be cascaded; the exact position depends on the platform,
         # and how many windows have been created. As long as it's not at (100,100).
         if second_window_probe.supports_placement:
@@ -396,7 +410,7 @@ else:
 
         assert second_window.title == "Secondary Window"
         # Qt rendering can result in a small change in window size
-        assert_size(second_window, approx((300, 200), abs=2))
+        assert_size_equal(second_window, approx((300, 200), abs=2))
         if second_window_probe.supports_placement:
             assert second_window.position == (200, 300)
 
@@ -585,7 +599,7 @@ else:
 
         assert second_window.visible
         # Qt rendering can result in a small change in window size
-        assert_size(second_window, approx((640, 480), abs=2))
+        assert_size_equal(second_window, approx((640, 480), abs=2))
         if second_window_probe.supports_placement:
             assert second_window.position == (200, 150)
 
@@ -593,7 +607,7 @@ else:
         second_window.position = (250, 200)
 
         await second_window_probe.wait_for_window("Secondary window has been moved")
-        assert_size(second_window, approx((640, 480), abs=2))
+        assert_size_equal(second_window, approx((640, 480), abs=2))
         if second_window_probe.supports_placement:
             assert second_window.position == (250, 200)
 
@@ -604,7 +618,7 @@ else:
             "Secondary window has been resized; position has not changed"
         )
 
-        assert_size(second_window, approx((300, 250), abs=2))
+        assert_size_equal(second_window, approx((300, 250), abs=2))
         # We can't confirm position here, because it may have changed. macOS rescales
         # windows relative to the bottom-left corner, which means the position of the
         # window has changed relative to the Toga coordinate frame.
@@ -624,7 +638,7 @@ else:
         )
 
         assert second_window.visible
-        assert_size(second_window, approx((250, 200), abs=2))
+        assert_size_equal(second_window, approx((250, 200), abs=2))
         if (
             second_window_probe.supports_move_while_hidden
             and second_window_probe.supports_placement
@@ -651,7 +665,7 @@ else:
 
             assert not second_window_probe.is_minimized
             # Window size hasn't changed as a result of min/unmin cycle
-            assert_size(second_window, approx((250, 200), abs=2))
+            assert_size_equal(second_window, approx((250, 200), abs=2))
 
         second_window_probe.close()
         await second_window_probe.wait_for_window("Secondary window has been closed")
@@ -686,7 +700,7 @@ else:
         second_window.size = (200, 150)
         await second_window_probe.wait_for_window("Secondary window has been resized")
         # Qt rendering can result in a small change in window size
-        assert_size(second_window, approx((200, 150), abs=2))
+        assert_size_equal(second_window, approx((200, 150), abs=2))
         assert second_window_probe.content_size == approx(
             (
                 200 - extra_width,
@@ -704,7 +718,7 @@ else:
         await second_window_probe.wait_for_window(
             "Secondary window has had height adjusted due to content"
         )
-        assert_size(second_window, approx((200, 210 + extra_height), abs=2))
+        assert_size_equal(second_window, approx((200, 210 + extra_height), abs=2))
         assert second_window_probe.content_size == approx(
             (200 - extra_width, 210), abs=2
         )
@@ -714,7 +728,7 @@ else:
         await second_window_probe.wait_for_window(
             "Secondary window has had width adjusted due to content"
         )
-        assert_size(
+        assert_size_equal(
             second_window,
             approx((250 + extra_width, 210 + extra_height), abs=2),
         )
@@ -725,7 +739,7 @@ else:
         await second_window_probe.wait_for_window(
             "Secondary window has had width and height adjusted due to content"
         )
-        assert_size(
+        assert_size_equal(
             second_window,
             approx((300 + extra_width, 300 + extra_height), abs=2),
         )
@@ -736,7 +750,7 @@ else:
         await second_window_probe.wait_for_window(
             "Secondary window forced resize fails"
         )
-        assert_size(
+        assert_size_equal(
             second_window,
             approx((300 + extra_width, 300 + extra_height), abs=2),
         )
@@ -815,7 +829,7 @@ else:
 
         def check_initial_state_size(window):
             if second_window_probe.instantaneous_state == initial_state:
-                assert second_window.size > previous_state_window_size
+                assert_size_larger(second_window.size, previous_state_window_size)
 
         def check_final_state_size(window):
             if second_window_probe.instantaneous_state == final_state:
@@ -823,7 +837,7 @@ else:
                 nonlocal closure_exception
                 try:
                     if initial_state == WindowState.NORMAL:
-                        assert current_size > previous_state_window_size
+                        assert_size_larger(current_size, previous_state_window_size)
                     elif initial_state == WindowState.MAXIMIZED:
                         if final_state in {
                             WindowState.FULLSCREEN,
@@ -831,36 +845,67 @@ else:
                         }:
                             if second_window_probe.maximize_fullscreen_presentation_equal_size:  # noqa: E501
                                 assert current_size == previous_state_window_size
+                            elif final_state == WindowState.FULLSCREEN:
+                                # Usually, a maximized window will be smaller
+                                # than fullscreen; however, on macOS, the
+                                # Dock *can* be hidden, and if it is, the
+                                # maximized size can be larger than the
+                                # fullscreen size.
+                                assert_size_equal_or_larger(
+                                    current_size,
+                                    previous_state_content_size,
+                                )
                             else:
-                                assert current_size > previous_state_window_size
+                                assert_size_larger(
+                                    current_size,
+                                    previous_state_content_size,
+                                )
                         else:
-                            assert current_size < previous_state_window_size
+                            assert_size_larger(
+                                previous_state_content_size,
+                                current_size,
+                            )
                     elif initial_state == WindowState.FULLSCREEN:
                         if final_state == WindowState.PRESENTATION:
                             if second_window_probe.fullscreen_presentation_equal_size:
                                 assert current_size == previous_state_window_size
                             else:
-                                assert current_size > previous_state_window_size
+                                assert_size_larger(
+                                    current_size,
+                                    previous_state_window_size,
+                                )
                         elif final_state == WindowState.MAXIMIZED:
                             if second_window_probe.maximize_fullscreen_presentation_equal_size:  # noqa: E501
                                 assert current_size == previous_state_window_size
                             else:
-                                assert current_size < previous_state_window_size
+                                assert_size_equal_or_larger(
+                                    previous_state_window_size,
+                                    second_window_probe.content_size,
+                                )
                         else:
-                            assert current_size < previous_state_window_size
+                            assert_size_larger(previous_state_window_size, current_size)
                     elif initial_state == WindowState.PRESENTATION:
                         if final_state == WindowState.FULLSCREEN:
                             if second_window_probe.fullscreen_presentation_equal_size:
                                 assert current_size == previous_state_window_size
                             else:
-                                assert current_size < previous_state_window_size
+                                assert_size_larger(
+                                    previous_state_window_size,
+                                    current_size,
+                                )
                         elif final_state == WindowState.MAXIMIZED:
                             if second_window_probe.maximize_fullscreen_presentation_equal_size:  # noqa: E501
                                 assert current_size == previous_state_window_size
                             else:
-                                assert current_size < previous_state_window_size
+                                assert_size_larger(
+                                    previous_state_window_size,
+                                    current_size,
+                                )
                         else:
-                            assert current_size < previous_state_window_size
+                            assert_size_larger(
+                                previous_state_window_size,
+                                current_size,
+                            )
                 except Exception as e:
                     closure_exception = e
                 else:
@@ -905,7 +950,7 @@ else:
             second_window_on_resize_handler.assert_not_called()
             second_window_on_resize_handler.reset_mock()
             # Window size should remain the same
-            assert_size(second_window, previous_state_window_size)
+            assert_size_equal(second_window, previous_state_window_size)
         else:
             second_window_on_resize_handler.assert_called_with(second_window)
             second_window_on_resize_handler.reset_mock()
@@ -922,6 +967,7 @@ else:
             assert_window_on_show(second_window, trigger_expected=False)
 
         previous_state_window_size = second_window.size
+        previous_state_content_size = second_window_probe.content_size
         second_window_on_resize_handler.side_effect = check_final_state_size
 
         # Set to final state
@@ -955,7 +1001,7 @@ else:
             second_window_on_resize_handler.assert_not_called()
             second_window_on_resize_handler.reset_mock()
             # Window size should remain the same
-            assert_size(second_window, previous_state_window_size)
+            assert_size_equal(second_window, previous_state_window_size)
 
         # Check for visibility event notification
         if initial_state == WindowState.MINIMIZED:
@@ -1123,16 +1169,14 @@ else:
             f"Secondary window is in {state}", state=state
         )
         assert second_window_probe.instantaneous_state == state
-        assert second_window_probe.content_size[0] > initial_content_size[0]
-        assert second_window_probe.content_size[1] > initial_content_size[1]
+        assert_size_larger(second_window_probe.content_size, initial_content_size)
 
         second_window.state = state
         await second_window_probe.wait_for_window(
             f"Secondary window is still in {state}", state=state
         )
         assert second_window_probe.instantaneous_state == state
-        assert second_window_probe.content_size[0] > initial_content_size[0]
-        assert second_window_probe.content_size[1] > initial_content_size[1]
+        assert_size_larger(second_window_probe.content_size, initial_content_size)
 
         second_window.state = WindowState.NORMAL
         # Wait for window animation before assertion.
@@ -1267,7 +1311,7 @@ else:
         expected_window_size = None
 
         def check_new_size_on_resize(window):
-            assert_size(window, expected_window_size)
+            assert_size_equal(window, expected_window_size)
 
         second_window_on_resize_handler = Mock()
         second_window_on_resize_handler.side_effect = check_new_size_on_resize
@@ -1280,7 +1324,7 @@ else:
         expected_window_size = (200, 150)
         second_window.size = (200, 150)
         await second_window_probe.wait_for_window("Second window has been resized")
-        assert_size(second_window, (200, 150))
+        assert_size_equal(second_window, (200, 150))
         second_window_on_resize_handler.assert_called_with(second_window)
         second_window_on_resize_handler.reset_mock()
 
@@ -1288,14 +1332,14 @@ else:
         expected_window_size = initial_size
         second_window.size = initial_size
         await second_window_probe.wait_for_window("Second window has been resized")
-        assert_size(second_window, initial_size)
+        assert_size_equal(second_window, initial_size)
         second_window_on_resize_handler.assert_called_with(second_window)
         second_window_on_resize_handler.reset_mock()
 
         # Again resize to initial size, on_resize() will not be triggered
         second_window.size = initial_size
         await second_window_probe.wait_for_window("Second window has been resized")
-        assert_size(second_window, initial_size)
+        assert_size_equal(second_window, initial_size)
         second_window_on_resize_handler.assert_not_called()
 
     @pytest.mark.parametrize(
