@@ -210,6 +210,17 @@ def test_set_content_with_property(widget):
     )
 
 
+def test_set_content_no_root_url(widget):
+    """None and an empty string both reach the backend as "no root URL"."""
+    widget.set_content(None, "<h1>Fancy page</h1>")
+    assert_action_performed_with(
+        widget,
+        "set content",
+        root_url="",
+        content="<h1>Fancy page</h1>",
+    )
+
+
 def test_get_content_property_error(widget):
     """Verify that using the getter on widget.content fails."""
     with pytest.raises(AttributeError):
