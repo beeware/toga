@@ -1,1 +1,0 @@
-On iOS and macOS, `WebView.content` (or `set_content()` with an empty root URL) no longer asks the `on_navigation_starting` handler about the content's own `about:blank` URL. Previously this logged a "WebView can only display http:// and https:// URLs" error, or showed nothing if the handler denied it. `set_content()` now also formally accepts `None` as the root URL.

@@ -1,0 +1,1 @@
+WebView now treats empty strings and `None` on `url` more consistently, which prevents an iOS/macOS `ValueError` upon setting `content` or calling `set_content`, and double-navigation caused by an over-applied cleanup inside `on_navigation_starting` is now avoided when called synchronously.

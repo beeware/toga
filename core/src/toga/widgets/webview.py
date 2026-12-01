@@ -145,35 +145,20 @@ class WebView(Widget):
     @on_navigation_starting.setter
     def on_navigation_starting(self, handler):
         """Set the handler to invoke when the webview starts navigating."""
+        cleanup = None
         if handler:
-            if getattr(self._impl, "SUPPORTS_ON_NAVIGATION_STARTING", True):
-
-                def cleanup(widget, result, url=None, **kwargs):
-                    if result is True:
-                        # navigate to the url
-                        self.url = url
-
-            else:
-                cleanup = None
+            if not getattr(self._impl, "SUPPORTS_ON_NAVIGATION_STARTING", True):
                 try:
-                    # Some backends (e.g., Android) will dynamically disable
-                    # SUPPORTS_ON_NAVIGATION_STARTING based on configuration.
-                    # If that happens, display an appropriate error; fall back
-                    # to a simple "non implemented" otherwise.
                     print(self._impl.ON_NAVIGATION_CONFIG_MISSING_ERROR)
                 except AttributeError:
                     self.factory.not_implemented("WebView.on_navigation_starting")
-        else:
-            cleanup = None
 
-        if not inspect.iscoroutinefunction(handler):
-            # Only async handlers need the cleanup: backends that can't wait for
-            # one deny the navigation, and rely on the cleanup to start it again.
-            # A sync handler's result goes straight to the backend, which allows
-            # the navigation itself; navigating again would load it twice, or
-            # fail for about:blank. The (deprecated) generator path calls cleanup
-            # without the URL, which would clear the WebView.
-            cleanup = None
+            # Only async handlers re-navigate, sync ones trigger immediately
+            if inspect.iscoroutinefunction(handler):
+
+                def cleanup(widget, result, url=None, **kwargs):
+                    if result is True:
+                        self.url = url
 
         self._on_navigation_starting = wrapped_handler(self, handler, cleanup=cleanup)
 
