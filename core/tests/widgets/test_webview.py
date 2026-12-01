@@ -168,7 +168,10 @@ async def test_load_url(widget, url):
 
 def test_url_empty(widget):
     """An empty URL clears the WebView, as None does."""
+    # Assert an actual value for the URL
     widget.url = "https://example.com"
+    assert widget.url == "https://example.com"
+    # Set the URL to an empty value
     widget.url = ""
     assert widget.url is None
     # The backend is given None, not ""
@@ -197,13 +200,21 @@ async def test_invalid_url(widget, url):
         await widget.load_url(url)
 
 
-def test_set_content(widget):
+@pytest.mark.parametrize(
+    ("content_url", "root_url"),
+    [
+        ("https://example.com", "https://example.com"),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_set_content(widget, content_url, root_url):
     """Static HTML content can be loaded into the page."""
-    widget.set_content("https://example.com", "<h1>Fancy page</h1>")
+    widget.set_content(content_url, "<h1>Fancy page</h1>")
     assert_action_performed_with(
         widget,
         "set content",
-        root_url="https://example.com",
+        root_url=root_url,
         content="<h1>Fancy page</h1>",
     )
 
@@ -211,17 +222,6 @@ def test_set_content(widget):
 def test_set_content_with_property(widget):
     """Static HTML content can be loaded into the page, using a setter."""
     widget.content = "<h1>Fancy page</h1>"
-    assert_action_performed_with(
-        widget,
-        "set content",
-        root_url="",
-        content="<h1>Fancy page</h1>",
-    )
-
-
-def test_set_content_no_root_url(widget):
-    """None and an empty string both reach the backend as "no root URL"."""
-    widget.set_content(None, "<h1>Fancy page</h1>")
     assert_action_performed_with(
         widget,
         "set content",
