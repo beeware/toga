@@ -1,6 +1,6 @@
-from toga_web.libs import create_proxy
+from toga_web.libs import create_element, create_proxy
 
-from .base import Widget
+from .base import NativeProxy, Widget
 
 
 class ScrollContainer(Widget):
@@ -16,9 +16,11 @@ class ScrollContainer(Widget):
             "div",
             classes=["container"],
         )
-        self._content_div = self._create_native_widget(
-            "div",
-            classes=["toga-scroll-content"],
+        # The content div isn't a Toga widget, so it mustn't get the
+        # ScrollContainer's DOM ID, classes or style. The NativeProxy lets
+        # set_content() append a widget's NativeProxy to it.
+        self._content_div = NativeProxy(
+            create_element("div", classes=["toga-scroll-content"])
         )
         self.native.appendChild(self._content_div)
         self._update_overflow()
