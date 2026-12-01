@@ -166,6 +166,15 @@ async def test_load_url(widget, url):
     assert attribute_value(widget, "loaded_future") is None
 
 
+def test_url_empty(widget):
+    """An empty URL clears the WebView, as None does."""
+    widget.url = "https://example.com"
+    widget.url = ""
+    assert widget.url is None
+    # The backend is given None, not ""
+    assert attribute_values(widget, "url")[-1] is None
+
+
 @pytest.mark.parametrize(
     "url",
     [

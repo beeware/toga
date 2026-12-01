@@ -94,6 +94,8 @@ class WebView(Widget):
 
     def _set_url(self, url: str | None, future: asyncio.Future | None) -> None:
         # Utility method for validating and setting the URL with a future.
+        # An empty URL means no URL, as it does for set_content().
+        url = url or None
         if (url is not None) and not url.startswith(("https://", "http://")):
             raise ValueError("WebView can only display http:// and https:// URLs")
 
