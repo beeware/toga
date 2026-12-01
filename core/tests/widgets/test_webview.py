@@ -10,6 +10,7 @@ from toga_dummy.utils import (
     assert_action_performed,
     assert_action_performed_with,
     attribute_value,
+    attribute_values,
 )
 from toga_dummy.widgets.webview import WebView as DummyWebView
 
@@ -412,6 +413,50 @@ def test_navigation_starting_sync(widget, initial_url, url, final_url):
     # test navigation to the URL
     widget._impl.simulate_navigation_starting(url)
     assert widget.url == final_url
+
+
+def test_navigation_starting_sync_loads_once(widget):
+    """A synchronous handler that allows navigation doesn't start it again."""
+
+    def handler(widget, url, **kwargs):
+        return True
+
+    widget.on_navigation_starting = handler
+
+    widget._impl.simulate_navigation_starting("https://beeware.org")
+    assert widget.url == "https://beeware.org"
+    # The backend's own navigation is the only one; the URL isn't set a second time.
+    assert attribute_values(widget, "url").count("https://beeware.org") == 1
+
+
+async def test_navigation_starting_generator_keeps_url(widget):
+    """A (deprecated) generator handler's result doesn't clear the URL."""
+
+    def handler(widget, url, **kwargs):
+        yield 0
+        return True
+
+    widget.url = "https://beeware.org"
+    widget.on_navigation_starting = handler
+    widget._impl.simulate_navigation_starting("https://example.com")
+    # A short sleep to ensure the generator handler completes
+    with pytest.warns(DeprecationWarning, match="Use of generators"):
+        await asyncio.sleep(0.05)
+    assert widget.url == "https://beeware.org"
+
+
+def test_navigation_starting_sync_non_http(widget, capsys):
+    """A synchronous handler can allow a URL that can't be set directly."""
+
+    def handler(widget, url, **kwargs):
+        return True
+
+    widget.on_navigation_starting = handler
+
+    # e.g., a backend asking about the about:blank base URL used by `content`
+    widget._impl.simulate_navigation_starting("about:blank")
+    assert widget.url == "about:blank"
+    assert "Error in handler cleanup" not in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

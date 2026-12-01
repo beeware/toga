@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from typing import Any, Protocol
 
 from toga.handlers import AsyncResult, OnResultT, wrapped_handler
@@ -161,6 +162,15 @@ class WebView(Widget):
                 except AttributeError:
                     self.factory.not_implemented("WebView.on_navigation_starting")
         else:
+            cleanup = None
+
+        if not inspect.iscoroutinefunction(handler):
+            # Only async handlers need the cleanup: backends that can't wait for
+            # one deny the navigation, and rely on the cleanup to start it again.
+            # A sync handler's result goes straight to the backend, which allows
+            # the navigation itself; navigating again would load it twice, or
+            # fail for about:blank. The (deprecated) generator path calls cleanup
+            # without the URL, which would clear the WebView.
             cleanup = None
 
         self._on_navigation_starting = wrapped_handler(self, handler, cleanup=cleanup)
