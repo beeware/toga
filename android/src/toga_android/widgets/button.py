@@ -39,6 +39,9 @@ class Button(TextViewWidget):
             )
 
         self.native = MaterialButton(self._native_activity)
+        # A button shows text or an icon, never both, so it doesn't need a gap
+        # between them. Without this, an icon is off-center.
+        self.native.setCompoundDrawablePadding(0)
         self._default_background_tint = self.native.getBackgroundTintList()
         self.native.setOnClickListener(TogaOnClickListener(button_impl=self))
         self.cache_textview_defaults()
@@ -77,20 +80,14 @@ class Button(TextViewWidget):
         )
 
     def rehint(self):
-        if self._icon:
-            # Icons aren't considered "inside" the button, so they aren't part of the
-            # "measured" size. Hardcode a button size of 48x48 pixels with 10px of
-            # padding (in CSS pixels).
-            self.interface.intrinsic.width = at_least(68)
-            self.interface.intrinsic.height = 68
-        else:
-            self.native.measure(
-                View.MeasureSpec.UNSPECIFIED,
-                View.MeasureSpec.UNSPECIFIED,
-            )
-            self.interface.intrinsic.width = self.scale_out(
-                at_least(self.native.getMeasuredWidth()), ROUND_UP
-            )
-            self.interface.intrinsic.height = self.scale_out(
-                self.native.getMeasuredHeight(), ROUND_UP
-            )
+        # The measured size includes the icon, and the padding around it.
+        self.native.measure(
+            View.MeasureSpec.UNSPECIFIED,
+            View.MeasureSpec.UNSPECIFIED,
+        )
+        self.interface.intrinsic.width = self.scale_out(
+            at_least(self.native.getMeasuredWidth()), ROUND_UP
+        )
+        self.interface.intrinsic.height = self.scale_out(
+            self.native.getMeasuredHeight(), ROUND_UP
+        )

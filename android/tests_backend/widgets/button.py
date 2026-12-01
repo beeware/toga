@@ -29,5 +29,11 @@ class ButtonProbe(LabelProbe):
         if icon:
             scaled_size = (self.impl.scale_in(48), self.impl.scale_in(48))
             assert (icon.getIntrinsicWidth(), icon.getIntrinsicHeight()) == scaled_size
+            # The icon fits between the button's padding.
+            assert (
+                self.native.getPaddingStart()
+                + icon.getIntrinsicWidth()
+                + self.native.getPaddingEnd()
+            ) <= self.native.getWidth()
         else:
             pytest.fail("Icon does not exist")
