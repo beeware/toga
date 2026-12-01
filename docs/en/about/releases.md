@@ -177,9 +177,13 @@
 ### Backward Incompatible Changes
 
 - The `get_platform_factory()` function and backend `factory` modules are deprecated. Widget authors should use `toga.get_factory()` instead, and writers of new backends should use entry points to declare the implemented objects. The new factory objects are not modules but instead are lazy namespace objects. ([#2687](https://github.com/beeware/toga/issues/2687))
+
 - The parsing function `travertino.colors.color()` (also accessible as `toga.colors.color()`) is deprecated. The Travertino method has been renamed `travertino.colors.Color.parse()`. There should be no need to use this method in Toga, as all APIs that accept colors will automatically parse raw color representations from strings. ([#3946](https://github.com/beeware/toga/issues/3946))
+
 - `Source` objects now look for methods with names of the form `source_{notification}`, rather than just `{notification}` when the `notify` method is called. If you have a custom listener class with methods like `change`, `insert`, `remove` or `clear`, you should re-name them to have a `source_` prefix: `source_change`, `source_insert` and so on. ([#4046](https://github.com/beeware/toga/issues/4046))
+
 - When nesting stroke contexts or fill contexts for `Canvas` drawing operations, leaving an argument (e.g. `color`) blank on an inner context now respects any value set on the outer context, instead of resetting it to the default. ([#4057](https://github.com/beeware/toga/issues/4057))
+
 - The `Canvas` widget has undergone some significant changes.
     - Drawing methods can now be called directly on a `Canvas`. Calling them on states is now deprecated.
     - The "camel case" context manager drawing methods (`ClosedPath`, `Fill`, and `Stroke`) are deprecated. They are now unified with their standalone counterparts (`close_path`, `fill`, and `stroke`, respectively). For example, the `fill` method (lowercase) can be used as a normal method or as `with canvas.fill():`.
@@ -195,9 +199,13 @@
     <!-- rumdl-disable-next-line MD076 -->
 
 - Instances of the `WriteText` and `DrawImage` objects representing `Canvas` actions now report `None` when queried for their attributes that haven't been set, instead of supplying the default. ([#4089](https://github.com/beeware/toga/issues/4089))
+
 - Using `headings` as a keyword argument when creating `Table` and `Tree` objects is deprecated. Any `headings` argument should be replaced with `columns`. The use of `headings=None` to hide the header row has been deprecated; use `show_headings=False` instead. ([#4091](https://github.com/beeware/toga/issues/4091))
+
 - Specifying `accessors` when creating `Table` and `Tree` widgets is deprecated. Use of `accessor` arguments on `insert_column()` and `append_column()` methods has also been deprecated. Use `accessor` arguments on column objects or data sources instead. ([#4091](https://github.com/beeware/toga/issues/4091))
+
 - The behavior of the `Canvas` widget when a drawing was scaled by a factor of 0 in either axis was unspecified and varied across backends and HTML Canvas implementations. The `Canvas` widget now follows a consistent, reasonable behavior when this happens which should produce similar results on all backends. On some backends, to avoid errors or other drawing problems, a very small scale factor is used instead of 0 when asked to scale by 0. ([#4110](https://github.com/beeware/toga/issues/4110))
+
 - The specification for `Tree`/`Table` column data has historically documented that an icon in a column is specified with a 2-tuple. However, on some platforms, the implementation has allowed n-tuples and/or other collection types. This has now been constrained - a 2-tuple is the *only* way to specify an icon for column data; and using a tuple of any length other than 2 will raise an error. ([#4135](https://github.com/beeware/toga/issues/4135))
 
 ### Documentation
