@@ -1,8 +1,8 @@
 from js import CustomEvent
 
-from toga_web.libs import create_proxy
+from toga_web.libs import create_element, create_proxy
 
-from .base import Widget
+from .base import NativeProxy, Widget
 
 
 class Selection(Widget):
@@ -45,7 +45,9 @@ class Selection(Widget):
 
     def source_insert(self, *, index, item):
         display_text = self.interface._title_for_item(item)
-        option = self._create_native_widget("wa-option")
+        # An option is part of the Selection, not a Toga widget, so it
+        # mustn't get the Selection's DOM ID, classes or style.
+        option = NativeProxy(create_element("wa-option"))
         option.value = str(index)
         option.textContent = display_text
         try:
