@@ -236,17 +236,16 @@ class Window:
             renderer.PNGDataWithActions(Block(render, None, objc_id))
         )
 
-        # Get the size of the actual content (offsetting for the header)
-        # in raw coordinates.
-        container_bounds = self.container.content.native.bounds
+        # Crop to the container's content area (offsetting for the header), in
+        # raw coordinates. This includes any margin on the root content widget.
         image_bounds = NSRect(
             NSPoint(
                 self.container.left_inset * UIScreen.mainScreen.scale,
                 self.container.top_inset * UIScreen.mainScreen.scale,
             ),
             NSSize(
-                container_bounds.size.width * UIScreen.mainScreen.scale,
-                container_bounds.size.height * UIScreen.mainScreen.scale,
+                self.container.width * UIScreen.mainScreen.scale,
+                self.container.height * UIScreen.mainScreen.scale,
             ),
         )
 
