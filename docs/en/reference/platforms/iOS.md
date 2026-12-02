@@ -53,7 +53,7 @@ Toga uses the scene-based lifecycle, so iOS does not deliver the deprecated app-
 
 Every method of `UIWindowSceneDelegate` (including those inherited from `UISceneDelegate`) has a hook, as does every `UIApplicationDelegate` method that iOS still calls under the scene lifecycle, with these exceptions:
 
-* `application:supportedInterfaceOrientationsForWindow:` and `preferredWindowingControlStyleForScene:` are not implemented, because implementing them at all changes UIKit's behavior, and they have no neutral default.
+* `application:supportedInterfaceOrientationsForWindow:` and `preferredWindowingControlStyleForScene:` are not implemented, because implementing them at all changes how UIKit behaves, and they have no neutral default.
 * The legacy `UIStateRestoration` methods (such as `application:shouldSaveSecureApplicationState:`) are not implemented; scene-based apps restore state with `NSUserActivity`, through `uikit_stateRestorationActivityForScene()`.
 
 Hooks whose delegate method takes a completion handler receive it as a Python callable, which must be called exactly once; the base implementations call it with a neutral value. Hooks that return a value to iOS return the same value iOS would assume if the method were not implemented.
