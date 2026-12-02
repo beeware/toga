@@ -6,6 +6,7 @@ from android.content import Context
 from android.graphics.drawable import BitmapDrawable
 from android.media import RingtoneManager
 from android.os import Build
+from android.util import TypedValue
 from android.view import Menu, MenuItem
 from androidx.activity import OnBackPressedDispatcherKt
 from androidx.core.content import ContextCompat
@@ -13,6 +14,13 @@ from java import dynamic_proxy
 from kotlin import Unit
 from kotlin.jvm.functions import Function1
 from org.beeware.android import IPythonApp, MainActivity
+
+try:
+    from com.google.android.material import R as MaterialR
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialR = None
 
 import toga
 from toga.command import Group, Separator
@@ -239,8 +247,35 @@ class App:
             BackPressedHandler(self),
         )
 
+        # The testbed uses a single theme, so only one side of this check can be
+        # covered in CI.
+        if self._uses_material2_theme():  # pragma: no cover
+            # Toga's Android widgets are designed for Material 3 themes, and Material 2
+            # themes aren't supported. It's been done for compatibility (2026-11-29).
+            warnings.warn(
+                "Material 2 themes aren't supported. Set `base_theme` in your app's "
+                "Android configuration to a Material 3 theme, such as "
+                '"Theme.Material3.DayNight".',
+                FutureWarning,
+                stacklevel=2,
+            )
+
         # Call user code to populate the main window
         self.interface._startup()
+
+    def _uses_material2_theme(self):
+        # Material 2 themes set `isMaterialTheme`; Material 3 themes inherit it, and
+        # also set `isMaterial3Theme`.
+        def theme_flag(attr):
+            value = TypedValue()
+            theme = self.native.getTheme()
+            return theme.resolveAttribute(attr, value, True) and value.data != 0
+
+        return (
+            MaterialR is not None
+            and theme_flag(MaterialR.attr.isMaterialTheme)
+            and not theme_flag(MaterialR.attr.isMaterial3Theme)
+        )
 
     ######################################################################
     # Platform-specific app lifecycle hooks
