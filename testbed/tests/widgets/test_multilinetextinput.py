@@ -122,7 +122,7 @@ async def test_scroll_after_text_change(widget, probe):
     assert probe.vertical_scroll_position == pytest.approx(0, abs=1)
 
     # Run a lot of text modifications followed by a scroll
-    for i in range(50):
+    for i in range(100):
         widget.value += f"Line {i}\n"
         widget.scroll_to_bottom()
 
