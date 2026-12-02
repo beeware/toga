@@ -30,6 +30,10 @@ class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
         App.app.uikit_sceneDidDisconnect(scene)
 
     @objc_method
+    def scene_openURLContexts_(self, scene, URLContexts) -> None:  # pragma: no cover
+        App.app.uikit_scene_openURLContexts(scene, URLContexts)
+
+    @objc_method
     def sceneDidBecomeActive_(self, scene) -> None:
         App.app.uikit_sceneDidBecomeActive(scene)
 
@@ -208,6 +212,16 @@ class App:
 
     def uikit_sceneDidDisconnect(self, scene):
         """Invoked by `sceneDidDisconnect:`. No-op by default."""
+
+    def uikit_scene_openURLContexts(self, scene, URLContexts):
+        """Invoked by `scene:openURLContexts:`. No-op by default.
+
+        iOS calls this when the app is asked to open one or more URLs (for
+        example, a document sent from Files) while the scene is already
+        connected. `URLContexts` is an `NSSet` of `UIOpenURLContext`. URLs that
+        launch the app are instead in the `URLContexts` of the connection
+        options passed to `uikit_scene_willConnectToSession_options()`.
+        """
 
     def uikit_sceneDidBecomeActive(self, scene):
         """Invoked by `sceneDidBecomeActive:`.

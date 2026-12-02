@@ -51,6 +51,8 @@ Toga uses the scene-based lifecycle, so iOS does not deliver the deprecated app-
 
 `uikit_scene_willConnectToSession_options()` attaches Toga's main window to the scene, and the activation and foreground/background hooks deliver Toga's window focus and visibility events (`on_gain_focus`, `on_lose_focus`, `on_show` and `on_hide`). If you override one of these, call the base implementation. `uikit_scene_willConnectToSession_options()` also receives the scene delegate as its first argument, so that the window can be assigned to its `window` property.
 
+`uikit_scene_openURLContexts()` receives URLs (such as documents sent from the Files app or a share sheet) while the app is running. A URL that launches the app arrives instead in the `URLContexts` of the `options` passed to `uikit_scene_willConnectToSession_options()`.
+
 ## Reference
 
 <!-- rumdl-disable MD013 MD022 MD023 -->
@@ -68,6 +70,7 @@ Toga uses the scene-based lifecycle, so iOS does not deliver the deprecated app-
             - uikit_applicationWillTerminate
             - uikit_scene_willConnectToSession_options
             - uikit_sceneDidDisconnect
+            - uikit_scene_openURLContexts
             - uikit_sceneDidBecomeActive
             - uikit_sceneWillResignActive
             - uikit_sceneDidEnterBackground
