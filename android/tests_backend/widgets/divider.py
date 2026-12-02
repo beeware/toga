@@ -4,4 +4,4 @@ from .base import SimpleProbe
 
 
 class DividerProbe(SimpleProbe):
-    native_class = jclass("android.view.View")
+    native_class = jclass("com.google.android.material.divider.MaterialDivider")

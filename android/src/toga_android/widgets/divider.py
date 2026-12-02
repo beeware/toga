@@ -1,17 +1,28 @@
-from android.graphics import Color
-from android.view import View
 from android.widget import LinearLayout
 from travertino.size import at_least
 
 from .base import Widget
 
+try:
+    from com.google.android.material.divider import MaterialDivider
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialDivider = None
+
 
 class Divider(Widget):
     def create(self):
-        self.native = View(self._native_activity)
+        if MaterialDivider is None:  # pragma: no cover
+            raise RuntimeError(
+                "Unable to import MaterialDivider. Ensure that the Material "
+                "system package (com.google.android.material:material:1.12.0) "
+                "is listed in your app's dependencies."
+            )
 
-        # Background color needs to be set or else divider will not be visible.
-        self.native.setBackgroundColor(Color.LTGRAY)
+        # MaterialDivider draws a line that fills the whole view, so a view that's
+        # narrow and tall gives a vertical divider.
+        self.native = MaterialDivider(self._native_activity)
 
         self._direction = self.interface.HORIZONTAL
 
