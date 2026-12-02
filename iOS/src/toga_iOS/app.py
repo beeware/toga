@@ -23,34 +23,27 @@ class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
 
     @objc_method
     def scene_willConnectToSession_options_(self, scene, session, options) -> None:
-        assert isinstance(scene, UIWindowScene), "iOS should provide UIWindowScene"
+        App.app.uikit_scene_willConnectToSession_options(self, scene, session, options)
 
-        # Associate pre-created single main window with the scene
-        window = App.app.interface.current_window._impl.native
-        window.windowScene = scene
-
-        self.window = window
-        window.makeKeyAndVisible()
+    @objc_method
+    def sceneDidDisconnect_(self, scene) -> None:  # pragma: no cover
+        App.app.uikit_sceneDidDisconnect(scene)
 
     @objc_method
     def sceneDidBecomeActive_(self, scene) -> None:
-        print("Scene became active.")
-        App.app.interface.current_window.on_gain_focus()
+        App.app.uikit_sceneDidBecomeActive(scene)
 
     @objc_method
     def sceneWillResignActive_(self, scene) -> None:
-        print("Scene about to leave foreground.", flush=True)
-        App.app.interface.current_window.on_lose_focus()
+        App.app.uikit_sceneWillResignActive(scene)
 
     @objc_method
     def sceneDidEnterBackground_(self, scene) -> None:
-        print("Scene entered background.")
-        App.app.interface.current_window.on_hide()
+        App.app.uikit_sceneDidEnterBackground(scene)
 
     @objc_method
     def sceneWillEnterForeground_(self, scene) -> None:
-        print("Scene about to enter foreground.")
-        App.app.interface.current_window.on_show()
+        App.app.uikit_sceneWillEnterForeground(scene)
 
 
 class PythonAppDelegate(UIResponder):
@@ -187,6 +180,66 @@ class App:
 
     def uikit_applicationWillTerminate(self, application):
         """Invoked by `applicationWillTerminate:`. No-op by default."""
+
+    ######################################################################
+    # Platform-specific scene lifecycle hooks
+    ######################################################################
+
+    def uikit_scene_willConnectToSession_options(
+        self, delegate, scene, session, options
+    ):
+        """Invoked by `scene:willConnectToSession:options:`.
+
+        By default, this attaches the main window to the scene, assigns it to the
+        scene delegate's `window` property, and makes it key and visible. An
+        override must call the base implementation.
+
+        Unlike the other scene hooks, this also receives the `UIWindowSceneDelegate`
+        instance as `delegate`, because the window must be assigned to it.
+        """
+        assert isinstance(scene, UIWindowScene), "iOS should provide UIWindowScene"
+
+        # Associate pre-created single main window with the scene
+        window = self.interface.current_window._impl.native
+        window.windowScene = scene
+
+        delegate.window = window
+        window.makeKeyAndVisible()
+
+    def uikit_sceneDidDisconnect(self, scene):
+        """Invoked by `sceneDidDisconnect:`. No-op by default."""
+
+    def uikit_sceneDidBecomeActive(self, scene):
+        """Invoked by `sceneDidBecomeActive:`.
+
+        By default, this tells the main window it has gained focus. An override
+        must call the base implementation.
+        """
+        self.interface.current_window.on_gain_focus()
+
+    def uikit_sceneWillResignActive(self, scene):
+        """Invoked by `sceneWillResignActive:`.
+
+        By default, this tells the main window it has lost focus. An override must
+        call the base implementation.
+        """
+        self.interface.current_window.on_lose_focus()
+
+    def uikit_sceneDidEnterBackground(self, scene):
+        """Invoked by `sceneDidEnterBackground:`.
+
+        By default, this tells the main window it has been hidden. An override must
+        call the base implementation.
+        """
+        self.interface.current_window.on_hide()
+
+    def uikit_sceneWillEnterForeground(self, scene):
+        """Invoked by `sceneWillEnterForeground:`.
+
+        By default, this tells the main window it is being shown. An override must
+        call the base implementation.
+        """
+        self.interface.current_window.on_show()
 
     ######################################################################
     # Commands and menus
