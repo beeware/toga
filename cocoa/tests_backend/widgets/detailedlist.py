@@ -68,9 +68,11 @@ class DetailedListProbe(SimpleProbe):
 
     @property
     def max_scroll_position(self):
-        return int(self.native.documentView.bounds.size.height) - int(
-            self.native.contentView.bounds.size.height
-        )
+        return self.scroll_limit - int(self.native.contentView.bounds.size.height)
+
+    @property
+    def scroll_limit(self):
+        return int(self.native.documentView.bounds.size.height)
 
     @property
     def scroll_position(self):
@@ -117,6 +119,11 @@ class DetailedListProbe(SimpleProbe):
             delay=0.1,
             modifierFlags=NSEventModifierFlagCommand if add else 0,
         )
+
+    async def deselect_all(self):
+        # Assume there is blank space at the bottom of the client area.
+        row = self.row_count
+        await self.select_row(row)
 
     async def _refresh_action(self, offset):
         # Create a scroll event where event phase = Began, Momenum scroll phase = Begin,

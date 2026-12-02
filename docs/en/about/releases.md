@@ -1,6 +1,290 @@
-# Release History
+# Release history
 
 <!-- rumdl-disable MD024 -->
+
+<!-- towncrier release notes start -->
+
+## 0.5.7 (2026-10-01)
+
+### Features
+
+- Toga's Textual backend now has an automated test harness. Coverage is not yet complete, but automated testing of Textual widgets is now possible. ([#2663](https://github.com/beeware/toga/issues/2663))
+- On macOS, the logic in the app delegate's native lifecycle notification methods has been moved to `cocoa_`-prefixed methods on the `toga_cocoa` App implementation class. Every native app lifecycle notification now has a corresponding method, most defaulting to a no-op, that can be overridden to add custom platform-specific behavior in the absence of a cross-platform lifecycle API. ([#4478](https://github.com/beeware/toga/issues/4478))
+- The binary DLLs needed to support WebView2 usage on Windows have been split into a standalone PyPI package (`dotnet-WebView2.WinForms`). ([#4582](https://github.com/beeware/toga/issues/4582))
+- App paths now provide anchors for common user-space folders - the user's Desktop, Documents, Downloads and Pictures folders. ([#4645](https://github.com/beeware/toga/issues/4645))
+- Support for Python 3.15 was added. ([#4683](https://github.com/beeware/toga/issues/4683))
+
+### Bugfixes
+
+- Software keyboards from iOS `TextInput` widgets can now be dismissed by clicking on any other widget outside its bounds. ([#1236](https://github.com/beeware/toga/issues/1236))
+- Desktop backends now respect user and system environment configuration (XDG base directories on Linux; `%LOCALAPPDATA%` on Windows) for application storage paths. ([#2867](https://github.com/beeware/toga/issues/2867))
+- On macOS, space is no longer allocated for separators in a toolbar, matching recent style changes in macOS. ([#3786](https://github.com/beeware/toga/issues/3786))
+- On macOS Tahoe, toolbar icons are now correctly sized. ([#3786](https://github.com/beeware/toga/issues/3786))
+- WinForms DPI resizing, including font, content, and window sizes, have been made significantly more reliable. ([#4486](https://github.com/beeware/toga/issues/4486))
+- The WinForms event loop has become more resilient in the presence of long running repetitive tasks. ([#4532](https://github.com/beeware/toga/issues/4532))
+- When a WinForms window with a divider undergoes a DPI change, the current length of the divider is no longer permanently imposed as a minimum. ([#4566](https://github.com/beeware/toga/issues/4566))
+- WinForms now properly scales the contents of a Canvas in HiDPI. ([#4583](https://github.com/beeware/toga/issues/4583))
+- The equality operator now works with the GTK implementation of Icon. ([#4602](https://github.com/beeware/toga/issues/4602))
+- Boolean checks on an `AsyncResult` now raise the same helpful error as comparisons, instead of a confusing `TypeError`. ([#4630](https://github.com/beeware/toga/issues/4630))
+- The Dummy backend now correctly declares all dependencies it requires for operation, instead of relying on testing dependencies from Toga's core library. ([#4675](https://github.com/beeware/toga/issues/4675))
+- On macOS, `app.paths.config` is now a `Config` folder inside the app's `~/Library/Application Support` folder, rather than a folder in `~/Library/Preferences`. Apple's guidelines reserve the Preferences folder for the system preferences API; apps should not create files there themselves. ([#4682](https://github.com/beeware/toga/issues/4682))
+- The Static Positron bootstrap no longer fails to generate a new project when using Briefcase 0.4.5 or newer. ([#4691](https://github.com/beeware/toga/issues/4691))
+- The iOS 27 SDK can now be used to run Toga applications with a switch from `ApplicationDelegate` to `SceneDelegate`. ([#4695](https://github.com/beeware/toga/issues/4695))
+- The Testbed app is now able to run on iOS 26. ([#4720](https://github.com/beeware/toga/issues/4720))
+- Compatibility with Windows Server 2016 was restored. ([#4735](https://github.com/beeware/toga/issues/4735))
+- On Android, the content of an `OptionContainer` that is added to a window that is already visible is no longer hidden behind the tab bar. ([#4729](https://github.com/beeware/toga/issues/4729))
+- On Qt, the content of an `OptionContainer` tab is now laid out when the tab is selected. ([#4738](https://github.com/beeware/toga/issues/4738))
+- On Qt, the width of a flexible `Selection` widget is now applied correctly. ([#4739](https://github.com/beeware/toga/issues/4739))
+
+### Backward Incompatible Changes
+
+- Python 3.10 is no longer supported. ([#4683](https://github.com/beeware/toga/issues/4683))
+- The Cocoa, GTK, Qt, WinForms and Textual backends now use `platformdirs` to determine the base location of app-specific paths. Path locations are unchanged on Windows and Linux; on macOS, `app.paths.config` has moved from `~/Library/Preferences/<app id>` to `~/Library/Application Support/<app id>/Config`, and `app.paths.data` has moved from `~/Library/Application Support/<app id>` to a `Data` sub-folder of that location, so that app paths cannot collide. Toga does not move any existing files; an app that needs to preserve files stored at an old location must migrate them on first run.
+
+### Misc
+
+- [#3897](https://github.com/beeware/toga/issues/3897), [#4353](https://github.com/beeware/toga/issues/4353), [#4358](https://github.com/beeware/toga/issues/4358), [#4557](https://github.com/beeware/toga/issues/4557), [#4558](https://github.com/beeware/toga/issues/4558), [#4559](https://github.com/beeware/toga/issues/4559), [#4564](https://github.com/beeware/toga/issues/4564), [#4568](https://github.com/beeware/toga/issues/4568), [#4576](https://github.com/beeware/toga/issues/4576), [#4581](https://github.com/beeware/toga/issues/4581), [#4589](https://github.com/beeware/toga/issues/4589), [#4590](https://github.com/beeware/toga/issues/4590), [#4591](https://github.com/beeware/toga/issues/4591), [#4592](https://github.com/beeware/toga/issues/4592), [#4593](https://github.com/beeware/toga/issues/4593), [#4594](https://github.com/beeware/toga/issues/4594), [#4595](https://github.com/beeware/toga/issues/4595), [#4596](https://github.com/beeware/toga/issues/4596), [#4597](https://github.com/beeware/toga/issues/4597), [#4607](https://github.com/beeware/toga/issues/4607), [#4608](https://github.com/beeware/toga/issues/4608), [#4609](https://github.com/beeware/toga/issues/4609), [#4610](https://github.com/beeware/toga/issues/4610), [#4611](https://github.com/beeware/toga/issues/4611), [#4612](https://github.com/beeware/toga/issues/4612), [#4613](https://github.com/beeware/toga/issues/4613), [#4614](https://github.com/beeware/toga/issues/4614), [#4615](https://github.com/beeware/toga/issues/4615), [#4616](https://github.com/beeware/toga/issues/4616), [#4617](https://github.com/beeware/toga/issues/4617), [#4618](https://github.com/beeware/toga/issues/4618), [#4619](https://github.com/beeware/toga/issues/4619), [#4620](https://github.com/beeware/toga/issues/4620), [#4621](https://github.com/beeware/toga/issues/4621), [#4622](https://github.com/beeware/toga/issues/4622), [#4623](https://github.com/beeware/toga/issues/4623), [#4624](https://github.com/beeware/toga/issues/4624), [#4625](https://github.com/beeware/toga/issues/4625), [#4626](https://github.com/beeware/toga/issues/4626), [#4634](https://github.com/beeware/toga/issues/4634), [#4637](https://github.com/beeware/toga/issues/4637), [#4638](https://github.com/beeware/toga/issues/4638), [#4639](https://github.com/beeware/toga/issues/4639), [#4640](https://github.com/beeware/toga/issues/4640), [#4641](https://github.com/beeware/toga/issues/4641), [#4642](https://github.com/beeware/toga/issues/4642), [#4643](https://github.com/beeware/toga/issues/4643), [#4644](https://github.com/beeware/toga/issues/4644), [#4647](https://github.com/beeware/toga/issues/4647), [#4648](https://github.com/beeware/toga/issues/4648), [#4649](https://github.com/beeware/toga/issues/4649), [#4650](https://github.com/beeware/toga/issues/4650), [#4651](https://github.com/beeware/toga/issues/4651), [#4652](https://github.com/beeware/toga/issues/4652), [#4653](https://github.com/beeware/toga/issues/4653), [#4654](https://github.com/beeware/toga/issues/4654), [#4655](https://github.com/beeware/toga/issues/4655), [#4656](https://github.com/beeware/toga/issues/4656), [#4657](https://github.com/beeware/toga/issues/4657), [#4658](https://github.com/beeware/toga/issues/4658), [#4659](https://github.com/beeware/toga/issues/4659), [#4660](https://github.com/beeware/toga/issues/4660), [#4661](https://github.com/beeware/toga/issues/4661), [#4662](https://github.com/beeware/toga/issues/4662), [#4663](https://github.com/beeware/toga/issues/4663), [#4664](https://github.com/beeware/toga/issues/4664), [#4665](https://github.com/beeware/toga/issues/4665), [#4671](https://github.com/beeware/toga/issues/4671), [#4672](https://github.com/beeware/toga/issues/4672), [#4673](https://github.com/beeware/toga/issues/4673), [#4677](https://github.com/beeware/toga/issues/4677), [#4678](https://github.com/beeware/toga/issues/4678), [#4679](https://github.com/beeware/toga/issues/4679), [#4680](https://github.com/beeware/toga/issues/4680), [#4685](https://github.com/beeware/toga/issues/4685), [#4686](https://github.com/beeware/toga/issues/4686), [#4687](https://github.com/beeware/toga/issues/4687), [#4688](https://github.com/beeware/toga/issues/4688), [#4689](https://github.com/beeware/toga/issues/4689), [#4690](https://github.com/beeware/toga/issues/4690), [#4697](https://github.com/beeware/toga/issues/4697), [#4698](https://github.com/beeware/toga/issues/4698), [#4699](https://github.com/beeware/toga/issues/4699), [#4700](https://github.com/beeware/toga/issues/4700), [#4701](https://github.com/beeware/toga/issues/4701), [#4702](https://github.com/beeware/toga/issues/4702), [#4703](https://github.com/beeware/toga/issues/4703), [#4704](https://github.com/beeware/toga/issues/4704), [#4705](https://github.com/beeware/toga/issues/4705), [#4706](https://github.com/beeware/toga/issues/4706), [#4707](https://github.com/beeware/toga/issues/4707), [#4708](https://github.com/beeware/toga/issues/4708), [#4709](https://github.com/beeware/toga/issues/4709), [#4710](https://github.com/beeware/toga/issues/4710), [#4711](https://github.com/beeware/toga/issues/4711), [#4712](https://github.com/beeware/toga/issues/4712), [#4713](https://github.com/beeware/toga/issues/4713), [#4714](https://github.com/beeware/toga/issues/4714), [#4715](https://github.com/beeware/toga/issues/4715), [#4716](https://github.com/beeware/toga/issues/4716), [#4717](https://github.com/beeware/toga/issues/4717), [#4718](https://github.com/beeware/toga/issues/4718), [#4720](https://github.com/beeware/toga/issues/4720), [#4721](https://github.com/beeware/toga/issues/4721), [#4722](https://github.com/beeware/toga/issues/4722), [#4723](https://github.com/beeware/toga/issues/4723), [#4724](https://github.com/beeware/toga/issues/4724), [#4725](https://github.com/beeware/toga/issues/4725), [#4726](https://github.com/beeware/toga/issues/4726), [#4727](https://github.com/beeware/toga/issues/4727), [#4728](https://github.com/beeware/toga/issues/4728), [#4731](https://github.com/beeware/toga/issues/4731), [#4732](https://github.com/beeware/toga/issues/4732), [#4733](https://github.com/beeware/toga/issues/4733), [#4734](https://github.com/beeware/toga/issues/4734)
+
+## 0.5.6 (2026-07-08)
+
+### Features
+
+- Toga's Qt backend can now integrate with system Qt themes, including Breeze on KDE. ([#3995](https://github.com/beeware/toga/issues/3995))
+
+### Backward Incompatible Changes
+
+- Toga's GTK backend now requires the use of PyGObject 3.55.1. This means support for Debian 12 and Ubuntu 22.04 has been dropped. ([#4533](https://github.com/beeware/toga/issues/4533))
+
+### Misc
+
+- [#4389](https://github.com/beeware/toga/issues/4389), [#4536](https://github.com/beeware/toga/issues/4536), [#4537](https://github.com/beeware/toga/issues/4537), [#4538](https://github.com/beeware/toga/issues/4538), [#4539](https://github.com/beeware/toga/issues/4539), [#4540](https://github.com/beeware/toga/issues/4540), [#4541](https://github.com/beeware/toga/issues/4541), [#4542](https://github.com/beeware/toga/issues/4542), [#4543](https://github.com/beeware/toga/issues/4543), [#4544](https://github.com/beeware/toga/issues/4544), [#4545](https://github.com/beeware/toga/issues/4545), [#4546](https://github.com/beeware/toga/issues/4546), [#4547](https://github.com/beeware/toga/issues/4547), [#4548](https://github.com/beeware/toga/issues/4548), [#4549](https://github.com/beeware/toga/issues/4549), [#4550](https://github.com/beeware/toga/issues/4550), [#4551](https://github.com/beeware/toga/issues/4551), [#4552](https://github.com/beeware/toga/issues/4552), [#4553](https://github.com/beeware/toga/issues/4553), [#4554](https://github.com/beeware/toga/issues/4554), [#4555](https://github.com/beeware/toga/issues/4555)
+
+## 0.5.5 (2026-07-02)
+
+### Features
+
+- The performance of the WinForms event loop has been significantly improved. ([#2613](https://github.com/beeware/toga/issues/2613))
+- Dark mode can now be detected on iOS, web, and Windows. ([#4408](https://github.com/beeware/toga/issues/4408))
+- In order to better match the HTML canvas API, the Canvas widget now has `fill_text` and `stroke_text` methods, replacing the previous `write_text`. ([#4432](https://github.com/beeware/toga/issues/4432))
+- The Canvas widget's `rotate`, `scale`, and `translate` methods can now be used as context managers. ([#4477](https://github.com/beeware/toga/issues/4477))
+- The canvas widget's `state()` context manager now accepts optional keyword parameters to set drawing context attributes upon entering. ([#4485](https://github.com/beeware/toga/issues/4485))
+- Performance has been improved by avoiding layout refreshes when add and insert operations are redundant and don't move widgets to new parents. ([#4529](https://github.com/beeware/toga/issues/4529))
+
+### Bugfixes
+
+- On Android, `WebView` widgets can now display static content that contains `#` characters (such as CSS color specifications). ([#2242](https://github.com/beeware/toga/issues/2242))
+- 1-pixel black streaks no longer appear on high DPI screens on WebViews whose content has a transparent background on WinForms. ([#3264](https://github.com/beeware/toga/issues/3264))
+- Canvas's `reset_transform` method now correctly resets the transformation on Mac and iOS, instead of clearing the current state. ([#4044](https://github.com/beeware/toga/issues/4044))
+- WinForms buttons now render their interior regions with the correct native background color when no color is set. ([#4342](https://github.com/beeware/toga/issues/4342))
+- The handling of null return values on GTK `MapView` widgets has been corrected. ([#4378](https://github.com/beeware/toga/issues/4378))
+- Initial application focus on macOS is now more reliable on macOS 26. ([#4427](https://github.com/beeware/toga/issues/4427))
+- The DetailedList widget on the Windows platform now honors color and background-color styles. ([#4444](https://github.com/beeware/toga/issues/4444))
+- Providing the `color` parameter alias when instantiating a `Fill` or `Stroke` drawing action no longer throws an erroneous `TypeError`. ([#4472](https://github.com/beeware/toga/issues/4472))
+- On the Qt backend, the Canvas widget now reliably draws a solid line when an empty list is assigned to `line_dash`. ([#4475](https://github.com/beeware/toga/issues/4475))
+- The `size` attribute of a window is now guaranteed to return the width and height as integers. ([#4505](https://github.com/beeware/toga/issues/4505))
+
+### Backward Incompatible Changes
+
+- The Canvas widget's default stroke width has been changed from 2.0 to 1.0, to match that of the HTML canvas. ([#4381](https://github.com/beeware/toga/issues/4381))
+- The Canvas widget's `write_text()` method is now deprecated; use `fill_text()` and/or `stroke_text()` instead. Unlike `write_text`, these don't need to be inside `fill`/`stroke` context managers. ([#4432](https://github.com/beeware/toga/issues/4432))
+
+### Misc
+
+- [#3298](https://github.com/beeware/toga/issues/3298), [#4371](https://github.com/beeware/toga/issues/4371), [#4372](https://github.com/beeware/toga/issues/4372), [#4373](https://github.com/beeware/toga/issues/4373), [#4374](https://github.com/beeware/toga/issues/4374), [#4375](https://github.com/beeware/toga/issues/4375), [#4376](https://github.com/beeware/toga/issues/4376), [#4377](https://github.com/beeware/toga/issues/4377), [#4383](https://github.com/beeware/toga/issues/4383), [#4384](https://github.com/beeware/toga/issues/4384), [#4385](https://github.com/beeware/toga/issues/4385), [#4386](https://github.com/beeware/toga/issues/4386), [#4387](https://github.com/beeware/toga/issues/4387), [#4388](https://github.com/beeware/toga/issues/4388), [#4391](https://github.com/beeware/toga/issues/4391), [#4392](https://github.com/beeware/toga/issues/4392), [#4399](https://github.com/beeware/toga/issues/4399), [#4400](https://github.com/beeware/toga/issues/4400), [#4401](https://github.com/beeware/toga/issues/4401), [#4402](https://github.com/beeware/toga/issues/4402), [#4403](https://github.com/beeware/toga/issues/4403), [#4405](https://github.com/beeware/toga/issues/4405), [#4409](https://github.com/beeware/toga/issues/4409), [#4411](https://github.com/beeware/toga/issues/4411), [#4415](https://github.com/beeware/toga/issues/4415), [#4422](https://github.com/beeware/toga/issues/4422), [#4423](https://github.com/beeware/toga/issues/4423), [#4426](https://github.com/beeware/toga/issues/4426), [#4429](https://github.com/beeware/toga/issues/4429), [#4430](https://github.com/beeware/toga/issues/4430), [#4435](https://github.com/beeware/toga/issues/4435), [#4436](https://github.com/beeware/toga/issues/4436), [#4437](https://github.com/beeware/toga/issues/4437), [#4438](https://github.com/beeware/toga/issues/4438), [#4439](https://github.com/beeware/toga/issues/4439), [#4440](https://github.com/beeware/toga/issues/4440), [#4441](https://github.com/beeware/toga/issues/4441), [#4442](https://github.com/beeware/toga/issues/4442), [#4443](https://github.com/beeware/toga/issues/4443), [#4445](https://github.com/beeware/toga/issues/4445), [#4446](https://github.com/beeware/toga/issues/4446), [#4449](https://github.com/beeware/toga/issues/4449), [#4453](https://github.com/beeware/toga/issues/4453), [#4454](https://github.com/beeware/toga/issues/4454), [#4455](https://github.com/beeware/toga/issues/4455), [#4463](https://github.com/beeware/toga/issues/4463), [#4464](https://github.com/beeware/toga/issues/4464), [#4465](https://github.com/beeware/toga/issues/4465), [#4466](https://github.com/beeware/toga/issues/4466), [#4467](https://github.com/beeware/toga/issues/4467), [#4479](https://github.com/beeware/toga/issues/4479), [#4484](https://github.com/beeware/toga/issues/4484), [#4485](https://github.com/beeware/toga/issues/4485), [#4487](https://github.com/beeware/toga/issues/4487), [#4488](https://github.com/beeware/toga/issues/4488), [#4489](https://github.com/beeware/toga/issues/4489), [#4490](https://github.com/beeware/toga/issues/4490), [#4491](https://github.com/beeware/toga/issues/4491), [#4492](https://github.com/beeware/toga/issues/4492), [#4493](https://github.com/beeware/toga/issues/4493), [#4494](https://github.com/beeware/toga/issues/4494), [#4495](https://github.com/beeware/toga/issues/4495), [#4498](https://github.com/beeware/toga/issues/4498), [#4499](https://github.com/beeware/toga/issues/4499), [#4500](https://github.com/beeware/toga/issues/4500), [#4501](https://github.com/beeware/toga/issues/4501), [#4502](https://github.com/beeware/toga/issues/4502), [#4504](https://github.com/beeware/toga/issues/4504), [#4506](https://github.com/beeware/toga/issues/4506), [#4507](https://github.com/beeware/toga/issues/4507), [#4508](https://github.com/beeware/toga/issues/4508), [#4509](https://github.com/beeware/toga/issues/4509), [#4510](https://github.com/beeware/toga/issues/4510), [#4511](https://github.com/beeware/toga/issues/4511), [#4512](https://github.com/beeware/toga/issues/4512), [#4513](https://github.com/beeware/toga/issues/4513), [#4514](https://github.com/beeware/toga/issues/4514), [#4515](https://github.com/beeware/toga/issues/4515), [#4516](https://github.com/beeware/toga/issues/4516), [#4517](https://github.com/beeware/toga/issues/4517), [#4518](https://github.com/beeware/toga/issues/4518), [#4519](https://github.com/beeware/toga/issues/4519), [#4520](https://github.com/beeware/toga/issues/4520), [#4521](https://github.com/beeware/toga/issues/4521), [#4522](https://github.com/beeware/toga/issues/4522), [#4523](https://github.com/beeware/toga/issues/4523), [#4524](https://github.com/beeware/toga/issues/4524), [#4525](https://github.com/beeware/toga/issues/4525), [#4528](https://github.com/beeware/toga/issues/4528)
+
+## 0.5.4 (2026-05-06)
+
+### Features
+
+- It is now possible to draw bitmap images on a `Canvas`. ([#995](https://github.com/beeware/toga/issues/995))
+- The `DetailedList` widget on Windows has been massively improved, and now matches the visual appearance on other platforms. ([#2110](https://github.com/beeware/toga/issues/2110), [#4319](https://github.com/beeware/toga/issues/4319))
+- Widget implementations are now contributed by entry points, allowing lazy loading on a per-widget basis. ([#2687](https://github.com/beeware/toga/issues/2687))
+- Toga's WinForms backend can now be used on ARM64 machines with a native ARM64 Python interpreter. ([#2782](https://github.com/beeware/toga/issues/2782))
+- The GTK4 backend now integrates with libadwaita for ActivityIndicator, Window, and App. ([#3069](https://github.com/beeware/toga/issues/3069))
+- Toga Positron now has a bootstrap for FastAPI-based websites. ([#3327](https://github.com/beeware/toga/issues/3327))
+- The `WebView` widget now supports an on_navigation_starting handler to prevent user-defined URLs from being loaded ([#3442](https://github.com/beeware/toga/issues/3442))
+- The Qt backend now has implementations for all widgets, plus support for dialogs, fonts and status icons. ([#3914](https://github.com/beeware/toga/issues/3914))
+- The currently active backend can now be retrieved at runtime using `toga.backend`. ([#3923](https://github.com/beeware/toga/issues/3923))
+- Android apps now support the use of `webbrowser.open()`. ([#3932](https://github.com/beeware/toga/issues/3932))
+- The `on_webview_load` handler is now supported on Android ([#4036](https://github.com/beeware/toga/issues/4036))
+- Apps built with Toga no longer requires the "Requires Full Screen" key in the app template, allowing support for multitasking on iPadOS. ([#4043](https://github.com/beeware/toga/issues/4043))
+- The columns of `Table` and `Tree` widgets can now be specified using `Column` objects that provide a richer interface for configuring data access. ([#4091](https://github.com/beeware/toga/issues/4091))
+- The header row of a `Table` and `Tree` widget can now be hidden. ([#4091](https://github.com/beeware/toga/issues/4091))
+- The `rgb` and `hsl` color representation classes now declare slots, reducing memory usage. ([#4136](https://github.com/beeware/toga/issues/4136))
+- The `Canvas` widget can now draw rounded rectangles. ([#4161](https://github.com/beeware/toga/issues/4161))
+- The Table widget on WinForms can now display icons in all columns. Previously, icons were only supported in the first column. ([#4164](https://github.com/beeware/toga/issues/4164))
+- `ListSource` and `TreeSource` now allow mapping-based data to be used without explicitly providing accessors. ([#4221](https://github.com/beeware/toga/issues/4221))
+- The web backend now uses WebAwesome instead of Shoelace to provide web components. ([#4227](https://github.com/beeware/toga/issues/4227))
+- The `Switch` widget is now supported in the Textual backend. ([#4230](https://github.com/beeware/toga/issues/4230))
+- The `Tree` widget is now supported in the Windows backend. ([#4235](https://github.com/beeware/toga/issues/4235), [#4360](https://github.com/beeware/toga/issues/4360))
+- macOS and iOS apps can now use any font that has been registered with the operating system. ([#4307](https://github.com/beeware/toga/issues/4307))
+- The `Canvas` widget now has `save` and `restore` methods, and supports setting the drawing context attributes `fill_style`, `stroke_style`, `line_width`, and `line_dash`. ([#4332](https://github.com/beeware/toga/issues/4332))
+- The Toga repository now has an `AGENTS.md` file and [Spec Kit](https://github.github.com/spec-kit/) constitution to provide assistance for Generative AI tools. ([#4344](https://github.com/beeware/toga/issues/4344))
+
+### Bugfixes
+
+- The `Canvas` widget on Android, Qt and WinForms now matches the behavior of the HTML Canvas when a transform is applied while preparing a path. ([#2206](https://github.com/beeware/toga/issues/2206))
+- Calling `stroke()` or `fill()` in a `Canvas` context no longer clears the current path. ([#2207](https://github.com/beeware/toga/issues/2207))
+- `SplitContainers` in a non-primary tab of `OptionContainer` will now correctly apply its split on Cocoa. ([#2288](https://github.com/beeware/toga/issues/2288))
+- The key event handling code now supports non-US keyboards better on macOS. More keys are supported on Qt. ([#2428](https://github.com/beeware/toga/issues/2428))
+- Memory leaks for all remaining widgets have been resolved on all leaking platforms. ([#2849](https://github.com/beeware/toga/issues/2849))
+- Apps no longer crash if an icon file exists but is cannot be loaded. Toga now logs a warning and falls back to a default icon. ([#3565](https://github.com/beeware/toga/issues/3565))
+- When creating an `Image` from a file path, it's now guaranteed that the file won't remain open after construction. ([#3730](https://github.com/beeware/toga/issues/3730))
+- On Android, `DetailedList` now uses theme-resolved text colors (Primary/Secondary) instead of hard-coded black, fixing unreadable text in dark mode. ([#3751](https://github.com/beeware/toga/issues/3751))
+- Calling `scroll_to_bottom()` on a `MultilineTextInput` that is already at the bottom of the scroll area no longer causes a "bounce" in the scroll position on Windows. ([#3872](https://github.com/beeware/toga/issues/3872))
+- Double-clicking on the header or an empty row a macOS `Table` no longer triggers the activation of the last item, raising an error if there is no data. ([#3905](https://github.com/beeware/toga/issues/3905))
+- The text color of `TextInput` on macOS in dark mode has been fixed. ([#3919](https://github.com/beeware/toga/issues/3919))
+- When adding or removing tabs from an `OptionContainer`, or when setting the content of a `SplitContainer`, the `window` and `app` properties of the content, and the App and Window's widget registry, are now correctly updated. ([#3929](https://github.com/beeware/toga/issues/3929))
+- Nested `OptionContainers` will now show label text correctly on iOS 26+. ([#3949](https://github.com/beeware/toga/issues/3949))
+- On iOS, the height of the top status bar will now be accounted for properly when the device is rotated. ([#3957](https://github.com/beeware/toga/issues/3957))
+- Apps now log an error instead of crashing if the system locale value is set to an unknown or invalid value. ([#3984](https://github.com/beeware/toga/issues/3984))
+- `Label`, `Box`, and `ImageView` widgets will now display with a transparent background on the Qt backend. ([#3997](https://github.com/beeware/toga/issues/3997))
+- `NumberInput` values on macOS no longer visually disappear when the widget loses focus. ([#3998](https://github.com/beeware/toga/issues/3998))
+- Cocoa and GTK `OptionContainer` widgets now rehints properly to accommodate for all of its content sizes at all times, in addition to the decorations around them. ([#4010](https://github.com/beeware/toga/issues/4010))
+- `OptionContainer` and `ScrollContainer` widgets inside an `OptionContainer` will no longer error on layout on Cocoa. ([#4010](https://github.com/beeware/toga/issues/4010))
+- Setting an item in a `ListSource` now gives a "change" instead of an "insert" notification. ([#4029](https://github.com/beeware/toga/issues/4029))
+- Data source listeners are now fully disconnected when data changes in `DetailedList`, `Selection`, `Table` and `Tree` widgets. ([#4030](https://github.com/beeware/toga/issues/4030))
+- On Cocoa, ineffective scrolls in an inner `ScrollContainer` will now be automatically passed on to the outer `ScrollContainer`. ([#4034](https://github.com/beeware/toga/issues/4034))
+- Cocoa `ScrollContainer` widgets will now handle elastic effects in small contents properly in a fashion similar to native apps. ([#4034](https://github.com/beeware/toga/issues/4034))
+- There are now different `Listener` protocols for `ValueSource`, `ListSource`, and `TreeSource`. ([#4035](https://github.com/beeware/toga/issues/4035))
+- Any `AttributeError` generated by data source `Row` and `Node` objects now reference the correct attribute name. ([#4037](https://github.com/beeware/toga/issues/4037))
+- GTK4's `DateInput` now consistently emits signals on programmatic change, even when only the year component is altered. ([#4040](https://github.com/beeware/toga/issues/4040))
+- `MainWindow` objects on iOS will no longer have their content overlap slightly with the navigation bar. ([#4043](https://github.com/beeware/toga/issues/4043))
+- The `ListListener` and `TreeListener` protocols no longer incompatibly override the `insert`, `remove` and `clear` methods of `ListSource` and `TreeSource`, permitting mutable sources which are also listeners. ([#4046](https://github.com/beeware/toga/issues/4046))
+- WinForms buttons with icons will now reliably scale to 32x32px icon size, regardless of the size of the original icon image. ([#4051](https://github.com/beeware/toga/issues/4051))
+- `Screen.as_image` now properly accounts for HiDPI scaling on WinForms. ([#4051](https://github.com/beeware/toga/issues/4051))
+- Large static content can now be loaded into `WebView` widgets on Windows, Android and Qt. ([#4062](https://github.com/beeware/toga/issues/4062))
+- The initial layout of a `MainWindow` before resize will now be based on the correct size of the container on Qt. ([#4069](https://github.com/beeware/toga/issues/4069))
+- Window state transitions to `MAXIMIZED` from `PRESENTATION` or `FULLSCREEN` will now work reliably with the Qt backend. ([#4069](https://github.com/beeware/toga/issues/4069))
+- The list of accessors for creating rows in `Table` and `Tree` widgets is now set at widget creation time, preventing inconsistent data conversion if columns are changed. ([#4071](https://github.com/beeware/toga/issues/4071))
+- Qt windows will now properly close when a close is requested on the application. ([#4078](https://github.com/beeware/toga/issues/4078))
+- File reference handling in the Android event loop has been corrected. ([#4083](https://github.com/beeware/toga/issues/4083))
+- On Cocoa, when not setting a background color, `DateInput`, `TimeInput`, and `MultilineTextInput` now paints the proper background. ([#4099](https://github.com/beeware/toga/issues/4099))
+- On Cocoa, setting the background color from non-transparent colors to transparent now works correctly on the `Selection` and `MultilineTextInput` widgets. ([#4099](https://github.com/beeware/toga/issues/4099))
+- Previously, it was documented that setting the colors for `Selection` would not work on Cocoa; however, the background color worked partially, coloring an entire rectangular widget instead of the widget itself. The color handling is now entirely removed for `Selection`. ([#4099](https://github.com/beeware/toga/issues/4099))
+- There are no longer any zero division errors when drawing an ellipse in a `Canvas` on macOS, iOS or GTK backends. ([#4161](https://github.com/beeware/toga/issues/4161))
+- The Android implementation of `Canvas` now has the same default corner-mitering threshold as the HTML canvas specification. ([#4162](https://github.com/beeware/toga/issues/4162))
+- The mouse wheel scrolling behavior of `MultilineTextInput` has been improved. ([#4222](https://github.com/beeware/toga/issues/4222))
+- Entering presentation mode with multiple windows now correctly puts all windows into presentation mode, not just the last one. ([#4233](https://github.com/beeware/toga/issues/4233))
+- In Light Mode on macOS, when a `DetailedList` is not focused but has a selection, the text now draws dark instead of light to preserve contrast. ([#4264](https://github.com/beeware/toga/issues/4264))
+- To better match native styling, the focus border on macOS `DetailedList` has been removed. ([#4270](https://github.com/beeware/toga/issues/4270))
+- Right-aligned, multi-line strings that contain an empty line are now correctly sized on macOS. ([#4315](https://github.com/beeware/toga/issues/4315))
+- `Canvas` now consistently handles line-dash patterns of an odd or zero length. ([#4334](https://github.com/beeware/toga/issues/4334))
+- App-level dialogs on macOS 26 are now reliably responsive to clicks for dismissal. ([#4346](https://github.com/beeware/toga/issues/4346))
+- Some runtime errors caused by Window event handlers firing as part of the window initialization process have now been silenced. ([#4347](https://github.com/beeware/toga/issues/4347))
+- Toga's lazy-loading mechanism now uses an explicit file encoding. ([#4365](https://github.com/beeware/toga/issues/4365))
+
+### Backward Incompatible Changes
+
+- The `get_platform_factory()` function and backend `factory` modules are deprecated. Widget authors should use `toga.get_factory()` instead, and writers of new backends should use entry points to declare the implemented objects. The new factory objects are not modules but instead are lazy namespace objects. ([#2687](https://github.com/beeware/toga/issues/2687))
+
+- The parsing function `travertino.colors.color()` (also accessible as `toga.colors.color()`) is deprecated. The Travertino method has been renamed `travertino.colors.Color.parse()`. There should be no need to use this method in Toga, as all APIs that accept colors will automatically parse raw color representations from strings. ([#3946](https://github.com/beeware/toga/issues/3946))
+
+- `Source` objects now look for methods with names of the form `source_{notification}`, rather than just `{notification}` when the `notify` method is called. If you have a custom listener class with methods like `change`, `insert`, `remove` or `clear`, you should re-name them to have a `source_` prefix: `source_change`, `source_insert` and so on. ([#4046](https://github.com/beeware/toga/issues/4046))
+
+- When nesting stroke contexts or fill contexts for `Canvas` drawing operations, leaving an argument (e.g. `color`) blank on an inner context now respects any value set on the outer context, instead of resetting it to the default. ([#4057](https://github.com/beeware/toga/issues/4057))
+
+- The `Canvas` widget has undergone some significant changes.
+    - Drawing methods can now be called directly on a `Canvas`. Calling them on states is now deprecated.
+    - The "camel case" context manager drawing methods (`ClosedPath`, `Fill`, and `Stroke`) are deprecated. They are now unified with their standalone counterparts (`close_path`, `fill`, and `stroke`, respectively). For example, the `fill` method (lowercase) can be used as a normal method or as `with canvas.fill():`.
+    - List-like methods on states are deprecated. Manipulate their `drawing_actions` lists directly, and manually call `redraw()` on the `Canvas`.
+    - Calling `redraw()` on states is deprecated. Call `Canvas.redraw()` instead.
+    - States no longer hold a reference to their `Canvas`; their `canvas` attribute is deprecated. (This is largely an internal detail, and unlikely to affect user code.)
+    - The class `toga.widgets.canvas.Context` has been renamed from `Context` to `State`.
+    - `Context`'s `Context()` method has also been renamed to `state()`.
+    - The `context` property of `Canvas` has been renamed to `root_state`.
+    - `toga.widgets.canvas.DrawingObject` has been renamed from `DrawingObject` to `DrawingAction`. This is an internal class, and is unlikely to be used directly.
+
+    The previous names and APIs should still work, but will raise a `DeprecationWarning` if used. See the [upgrading guide](/how-to/upgrading/canvas-v0.5.4.md) for more details on how to update `Canvas` usage. ([#4082](https://github.com/beeware/toga/issues/4082), [#4159](https://github.com/beeware/toga/issues/4159))
+    <!-- rumdl-disable-next-line MD076 -->
+
+- Instances of the `WriteText` and `DrawImage` objects representing `Canvas` actions now report `None` when queried for their attributes that haven't been set, instead of supplying the default. ([#4089](https://github.com/beeware/toga/issues/4089))
+
+- Using `headings` as a keyword argument when creating `Table` and `Tree` objects is deprecated. Any `headings` argument should be replaced with `columns`. The use of `headings=None` to hide the header row has been deprecated; use `show_headings=False` instead. ([#4091](https://github.com/beeware/toga/issues/4091))
+
+- Specifying `accessors` when creating `Table` and `Tree` widgets is deprecated. Use of `accessor` arguments on `insert_column()` and `append_column()` methods has also been deprecated. Use `accessor` arguments on column objects or data sources instead. ([#4091](https://github.com/beeware/toga/issues/4091))
+
+- The behavior of the `Canvas` widget when a drawing was scaled by a factor of 0 in either axis was unspecified and varied across backends and HTML Canvas implementations. The `Canvas` widget now follows a consistent, reasonable behavior when this happens which should produce similar results on all backends. On some backends, to avoid errors or other drawing problems, a very small scale factor is used instead of 0 when asked to scale by 0. ([#4110](https://github.com/beeware/toga/issues/4110))
+
+- The specification for `Tree`/`Table` column data has historically documented that an icon in a column is specified with a 2-tuple. However, on some platforms, the implementation has allowed n-tuples and/or other collection types. This has now been constrained - a 2-tuple is the *only* way to specify an icon for column data; and using a tuple of any length other than 2 will raise an error. ([#4135](https://github.com/beeware/toga/issues/4135))
+
+### Documentation
+
+- Documentation has been added for colors. ([#3568](https://github.com/beeware/toga/issues/3568))
+- The "Success Stories" page has been reformatted into a structured table with consistent fields for platform support, screenshots, descriptions, and BeeWare components. ([#3596](https://github.com/beeware/toga/issues/3596))
+- The API reference documentation has been restructured. ([#3941](https://github.com/beeware/toga/issues/3941))
+- A new contribution guide has been added. ([#3969](https://github.com/beeware/toga/issues/3969))
+- Data source topic guide now includes a discussion of how and when to connect and disconnect Listeners from Sources. ([#4030](https://github.com/beeware/toga/issues/4030))
+- The API design guide now references the BeeWare code style guide. ([#4231](https://github.com/beeware/toga/issues/4231))
+- The FAQ has been updated with entries about file access. ([#4239](https://github.com/beeware/toga/issues/4239))
+- Known limitations on the usage of `OptionContainer` as nested content on mobile platforms are now documented. ([#4297](https://github.com/beeware/toga/issues/4297))
+- The `Canvas` documentation has been revamped, with the existing content splitting into two pages (general reference and advanced usage), plus the addition of a migration guide for the new API changes. ([#4362](https://github.com/beeware/toga/issues/4362))
+
+### Misc
+
+- [#3685](https://github.com/beeware/toga/issues/3685), [#3819](https://github.com/beeware/toga/issues/3819), [#3861](https://github.com/beeware/toga/issues/3861), [#3923](https://github.com/beeware/toga/issues/3923), [#3928](https://github.com/beeware/toga/issues/3928), [#3942](https://github.com/beeware/toga/issues/3942), [#3944](https://github.com/beeware/toga/issues/3944), [#3945](https://github.com/beeware/toga/issues/3945), [#3948](https://github.com/beeware/toga/issues/3948), [#3951](https://github.com/beeware/toga/issues/3951), [#3952](https://github.com/beeware/toga/issues/3952), [#3953](https://github.com/beeware/toga/issues/3953), [#3954](https://github.com/beeware/toga/issues/3954), [#3955](https://github.com/beeware/toga/issues/3955), [#3963](https://github.com/beeware/toga/issues/3963), [#3967](https://github.com/beeware/toga/issues/3967), [#3968](https://github.com/beeware/toga/issues/3968), [#3975](https://github.com/beeware/toga/issues/3975), [#3977](https://github.com/beeware/toga/issues/3977), [#3978](https://github.com/beeware/toga/issues/3978), [#3979](https://github.com/beeware/toga/issues/3979), [#3980](https://github.com/beeware/toga/issues/3980), [#3981](https://github.com/beeware/toga/issues/3981), [#3982](https://github.com/beeware/toga/issues/3982), [#3983](https://github.com/beeware/toga/issues/3983), [#3988](https://github.com/beeware/toga/issues/3988), [#3991](https://github.com/beeware/toga/issues/3991), [#3993](https://github.com/beeware/toga/issues/3993), [#4000](https://github.com/beeware/toga/issues/4000), [#4001](https://github.com/beeware/toga/issues/4001), [#4002](https://github.com/beeware/toga/issues/4002), [#4003](https://github.com/beeware/toga/issues/4003), [#4005](https://github.com/beeware/toga/issues/4005), [#4019](https://github.com/beeware/toga/issues/4019), [#4023](https://github.com/beeware/toga/issues/4023), [#4024](https://github.com/beeware/toga/issues/4024), [#4025](https://github.com/beeware/toga/issues/4025), [#4033](https://github.com/beeware/toga/issues/4033), [#4041](https://github.com/beeware/toga/issues/4041), [#4046](https://github.com/beeware/toga/issues/4046), [#4050](https://github.com/beeware/toga/issues/4050), [#4052](https://github.com/beeware/toga/issues/4052), [#4055](https://github.com/beeware/toga/issues/4055), [#4056](https://github.com/beeware/toga/issues/4056), [#4057](https://github.com/beeware/toga/issues/4057), [#4058](https://github.com/beeware/toga/issues/4058), [#4068](https://github.com/beeware/toga/issues/4068), [#4075](https://github.com/beeware/toga/issues/4075), [#4085](https://github.com/beeware/toga/issues/4085), [#4086](https://github.com/beeware/toga/issues/4086), [#4094](https://github.com/beeware/toga/issues/4094), [#4095](https://github.com/beeware/toga/issues/4095), [#4096](https://github.com/beeware/toga/issues/4096), [#4097](https://github.com/beeware/toga/issues/4097), [#4100](https://github.com/beeware/toga/issues/4100), [#4103](https://github.com/beeware/toga/issues/4103), [#4104](https://github.com/beeware/toga/issues/4104), [#4105](https://github.com/beeware/toga/issues/4105), [#4108](https://github.com/beeware/toga/issues/4108), [#4109](https://github.com/beeware/toga/issues/4109), [#4115](https://github.com/beeware/toga/issues/4115), [#4116](https://github.com/beeware/toga/issues/4116), [#4117](https://github.com/beeware/toga/issues/4117), [#4118](https://github.com/beeware/toga/issues/4118), [#4119](https://github.com/beeware/toga/issues/4119), [#4120](https://github.com/beeware/toga/issues/4120), [#4121](https://github.com/beeware/toga/issues/4121), [#4122](https://github.com/beeware/toga/issues/4122), [#4123](https://github.com/beeware/toga/issues/4123), [#4124](https://github.com/beeware/toga/issues/4124), [#4125](https://github.com/beeware/toga/issues/4125), [#4126](https://github.com/beeware/toga/issues/4126), [#4127](https://github.com/beeware/toga/issues/4127), [#4128](https://github.com/beeware/toga/issues/4128), [#4129](https://github.com/beeware/toga/issues/4129), [#4130](https://github.com/beeware/toga/issues/4130), [#4131](https://github.com/beeware/toga/issues/4131), [#4132](https://github.com/beeware/toga/issues/4132), [#4141](https://github.com/beeware/toga/issues/4141), [#4142](https://github.com/beeware/toga/issues/4142), [#4144](https://github.com/beeware/toga/issues/4144), [#4145](https://github.com/beeware/toga/issues/4145), [#4146](https://github.com/beeware/toga/issues/4146), [#4147](https://github.com/beeware/toga/issues/4147), [#4148](https://github.com/beeware/toga/issues/4148), [#4149](https://github.com/beeware/toga/issues/4149), [#4150](https://github.com/beeware/toga/issues/4150), [#4151](https://github.com/beeware/toga/issues/4151), [#4152](https://github.com/beeware/toga/issues/4152), [#4153](https://github.com/beeware/toga/issues/4153), [#4154](https://github.com/beeware/toga/issues/4154), [#4155](https://github.com/beeware/toga/issues/4155), [#4157](https://github.com/beeware/toga/issues/4157), [#4160](https://github.com/beeware/toga/issues/4160), [#4160](https://github.com/beeware/toga/issues/4160), [#4160](https://github.com/beeware/toga/issues/4160), [#4162](https://github.com/beeware/toga/issues/4162), [#4166](https://github.com/beeware/toga/issues/4166), [#4168](https://github.com/beeware/toga/issues/4168), [#4169](https://github.com/beeware/toga/issues/4169), [#4170](https://github.com/beeware/toga/issues/4170), [#4171](https://github.com/beeware/toga/issues/4171), [#4172](https://github.com/beeware/toga/issues/4172), [#4173](https://github.com/beeware/toga/issues/4173), [#4174](https://github.com/beeware/toga/issues/4174), [#4175](https://github.com/beeware/toga/issues/4175), [#4177](https://github.com/beeware/toga/issues/4177), [#4178](https://github.com/beeware/toga/issues/4178), [#4179](https://github.com/beeware/toga/issues/4179), [#4180](https://github.com/beeware/toga/issues/4180), [#4181](https://github.com/beeware/toga/issues/4181), [#4182](https://github.com/beeware/toga/issues/4182), [#4183](https://github.com/beeware/toga/issues/4183), [#4184](https://github.com/beeware/toga/issues/4184), [#4185](https://github.com/beeware/toga/issues/4185), [#4186](https://github.com/beeware/toga/issues/4186), [#4192](https://github.com/beeware/toga/issues/4192), [#4193](https://github.com/beeware/toga/issues/4193), [#4194](https://github.com/beeware/toga/issues/4194), [#4195](https://github.com/beeware/toga/issues/4195), [#4196](https://github.com/beeware/toga/issues/4196), [#4197](https://github.com/beeware/toga/issues/4197), [#4198](https://github.com/beeware/toga/issues/4198), [#4207](https://github.com/beeware/toga/issues/4207), [#4209](https://github.com/beeware/toga/issues/4209), [#4210](https://github.com/beeware/toga/issues/4210), [#4212](https://github.com/beeware/toga/issues/4212), [#4213](https://github.com/beeware/toga/issues/4213), [#4214](https://github.com/beeware/toga/issues/4214), [#4215](https://github.com/beeware/toga/issues/4215), [#4217](https://github.com/beeware/toga/issues/4217), [#4217](https://github.com/beeware/toga/issues/4217), [#4224](https://github.com/beeware/toga/issues/4224), [#4225](https://github.com/beeware/toga/issues/4225), [#4234](https://github.com/beeware/toga/issues/4234), [#4240](https://github.com/beeware/toga/issues/4240), [#4241](https://github.com/beeware/toga/issues/4241), [#4242](https://github.com/beeware/toga/issues/4242), [#4243](https://github.com/beeware/toga/issues/4243), [#4244](https://github.com/beeware/toga/issues/4244), [#4245](https://github.com/beeware/toga/issues/4245), [#4246](https://github.com/beeware/toga/issues/4246), [#4247](https://github.com/beeware/toga/issues/4247), [#4248](https://github.com/beeware/toga/issues/4248), [#4249](https://github.com/beeware/toga/issues/4249), [#4250](https://github.com/beeware/toga/issues/4250), [#4251](https://github.com/beeware/toga/issues/4251), [#4252](https://github.com/beeware/toga/issues/4252), [#4253](https://github.com/beeware/toga/issues/4253), [#4254](https://github.com/beeware/toga/issues/4254), [#4255](https://github.com/beeware/toga/issues/4255), [#4257](https://github.com/beeware/toga/issues/4257), [#4266](https://github.com/beeware/toga/issues/4266), [#4267](https://github.com/beeware/toga/issues/4267), [#4268](https://github.com/beeware/toga/issues/4268), [#4269](https://github.com/beeware/toga/issues/4269), [#4272](https://github.com/beeware/toga/issues/4272), [#4274](https://github.com/beeware/toga/issues/4274), [#4280](https://github.com/beeware/toga/issues/4280), [#4281](https://github.com/beeware/toga/issues/4281), [#4282](https://github.com/beeware/toga/issues/4282), [#4283](https://github.com/beeware/toga/issues/4283), [#4284](https://github.com/beeware/toga/issues/4284), [#4285](https://github.com/beeware/toga/issues/4285), [#4286](https://github.com/beeware/toga/issues/4286), [#4287](https://github.com/beeware/toga/issues/4287), [#4288](https://github.com/beeware/toga/issues/4288), [#4289](https://github.com/beeware/toga/issues/4289), [#4290](https://github.com/beeware/toga/issues/4290), [#4291](https://github.com/beeware/toga/issues/4291), [#4292](https://github.com/beeware/toga/issues/4292), [#4293](https://github.com/beeware/toga/issues/4293), [#4294](https://github.com/beeware/toga/issues/4294), [#4295](https://github.com/beeware/toga/issues/4295), [#4308](https://github.com/beeware/toga/issues/4308), [#4309](https://github.com/beeware/toga/issues/4309), [#4310](https://github.com/beeware/toga/issues/4310), [#4311](https://github.com/beeware/toga/issues/4311), [#4312](https://github.com/beeware/toga/issues/4312), [#4313](https://github.com/beeware/toga/issues/4313), [#4316](https://github.com/beeware/toga/issues/4316), [#4321](https://github.com/beeware/toga/issues/4321), [#4322](https://github.com/beeware/toga/issues/4322), [#4323](https://github.com/beeware/toga/issues/4323), [#4324](https://github.com/beeware/toga/issues/4324), [#4325](https://github.com/beeware/toga/issues/4325), [#4326](https://github.com/beeware/toga/issues/4326), [#4328](https://github.com/beeware/toga/issues/4328), [#4330](https://github.com/beeware/toga/issues/4330), [#4333](https://github.com/beeware/toga/issues/4333), [#4336](https://github.com/beeware/toga/issues/4336), [#4337](https://github.com/beeware/toga/issues/4337), [#4341](https://github.com/beeware/toga/issues/4341), [#4345](https://github.com/beeware/toga/issues/4345), [#4350](https://github.com/beeware/toga/issues/4350), [#4351](https://github.com/beeware/toga/issues/4351), [#4352](https://github.com/beeware/toga/issues/4352), [#4355](https://github.com/beeware/toga/issues/4355), [#4361](https://github.com/beeware/toga/issues/4361), [#4367](https://github.com/beeware/toga/issues/4367), [#4370](https://github.com/beeware/toga/issues/4370)
+
+## 0.5.3 (2025-12-03)
+
+### Features
+
+- Toga now provides a Qt backend for KDE-based desktops. ([#1142](https://github.com/beeware/toga/issues/1142), [#3914](https://github.com/beeware/toga/issues/3914))
+- GTK now provides a DateInput widget. ([#1939](https://github.com/beeware/toga/issues/1939))
+- Apps can now register a handler that is notified when a window is resized. ([#2304](https://github.com/beeware/toga/issues/2304))
+- During application startup, the locale will now be set to match the system's language setting. ([#2773](https://github.com/beeware/toga/issues/2773))
+- GTK apps can now detect if the user has expressed a preference to be displayed in dark mode. ([#2841](https://github.com/beeware/toga/issues/2841))
+- `Table` and `Tree` widgets on desktop platforms can now accept focus programmatically. ([#2972](https://github.com/beeware/toga/issues/2972))
+- The `ActivityIndicator`, `Box`, `Button`, ``Canvas``, `DateInput`, `Label` and `TextInput` widgets are now supported with GTK4, along with improved container handling and the added handling of icons. ([#3069](https://github.com/beeware/toga/issues/3069))
+- `ListSource.find` now has a `default` parameter which is returned when no match is found. ([#3609](https://github.com/beeware/toga/issues/3609))
+- Pack now has a `font` shorthand property for specifying all font properties at once. ([#3631](https://github.com/beeware/toga/issues/3631))
+- Toga's web backend now provides deployment configuration information as part of the packaged wheel. This information can be used by tools like Briefcase to control how web content will be rendered. ([#3666](https://github.com/beeware/toga/issues/3666))
+- On macOS, if the text for a column doesn't fit in the available space, a tooltip will be shown with the full text. ([#3673](https://github.com/beeware/toga/issues/3673))
+- The Android backend now provides an `ActivityIndicator` widget. ([#3729](https://github.com/beeware/toga/issues/3729))
+- Support for Python 3.14 was added. ([#3867](https://github.com/beeware/toga/issues/3867))
+- macOS and iOS `WebView` widgets now support displaying JavaScript `alert()` and `confirm()` dialogs. ([#3927](https://github.com/beeware/toga/issues/3927))
+- GTK `WebView` widgets now support the use of `SharedArrayBuffer` in JavaScript. ([#3927](https://github.com/beeware/toga/issues/3927))
+
+### Bugfixes
+
+- Buttons and other interactive widgets in scroll containers now respond properly to touch events on iOS when scrolled into view. ([#2411](https://github.com/beeware/toga/issues/2411))
+- The performance of the `asyncio` event loop on WinForms has been slightly improved. ([#2613](https://github.com/beeware/toga/issues/2613))
+- The `NumberInput` widget now uses the correct localization for decimal separators. ([#2773](https://github.com/beeware/toga/issues/2773))
+- Deprecation warnings on style handling will no longer be produced when using GTK4 >= 4.10. ([#3069](https://github.com/beeware/toga/issues/3069))
+- Toga's WinForms wheel is now correctly tagged to indicate that it is x86_64-specific (as it contains an x86-64 DLL for `WebView` support). ([#3179](https://github.com/beeware/toga/issues/3179))
+- Registering a font with a name that shadows a built-in font family name now raises an error instead of falling back to the system font silently. ([#3567](https://github.com/beeware/toga/issues/3567))
+- The minimum width hint of the iOS `DateInput` and `TimeInput` widgets will now fit to the actual displayed size of the picker. ([#3580](https://github.com/beeware/toga/issues/3580))
+- The `rgb` and `hsl` classes now have a `__str__` that uses modern CSS syntax. For `rgb` this is simply a nice update, but for `hsl` it corrects color rendering issues when using the web backend. ([#3611](https://github.com/beeware/toga/issues/3611))
+- On GTK, the scroll position will now be correctly reflected if a `MultilineTextInput` is programmatically scrolled immediately after changing text content. ([#3658](https://github.com/beeware/toga/issues/3658))
+- On GTK, mouse drag events are now triggered when modifier keys (e.g. NumLock, Shift) are active. ([#3661](https://github.com/beeware/toga/issues/3661))
+- On macOS, the origin of non-primary screens is now correctly calculated when screens are not vertically aligned and the same size. ([#3667](https://github.com/beeware/toga/issues/3667))
+- App path attributes were unintentionally made writable in 0.5.2 (e.g. `app.paths.config = <something>` was permitted). This has been fixed. ([#3669](https://github.com/beeware/toga/issues/3669))
+- The text of `OptionContainer` tab labels is now guaranteed to be `str` on macOS, instead of an Objective C String. ([#3672](https://github.com/beeware/toga/issues/3672))
+- On macOS, pressing Enter or Tab when a row is selected on a table no longer starts row editing mode. ([#3673](https://github.com/beeware/toga/issues/3673))
+- Backwards compatibility code in Travertino that allows it to function with pre-0.5 versions of Toga has been made more specific, to prevent it from masking other, unrelated errors. ([#3683](https://github.com/beeware/toga/issues/3683))
+- Running a single-file app without an explicit app name under PDB no longer crashes. ([#3686](https://github.com/beeware/toga/issues/3686))
+- The interaction between visibility and starting an `ActivityIndicator` on iOS has been resolved. ([#3729](https://github.com/beeware/toga/issues/3729))
+- On macOS, the Close and Minimize menu options use the system-provided handlers, ensuring better adherence to system style guides. ([#3775](https://github.com/beeware/toga/issues/3775))
+- The show/hide cursor test was made more reliable on WinForms. ([#3783](https://github.com/beeware/toga/issues/3783))
+- `OptionContainer` and `ScrollContainer` widgets will now resize continuously during the drag of a parent `SplitContainer` on macOS. ([#3787](https://github.com/beeware/toga/issues/3787))
+- The `toga-demo` app now correctly identifies its icon when run as a Python module. ([#3926](https://github.com/beeware/toga/issues/3926))
+
+### Backward incompatible changes
+
+- In order to better match CSS, the `rgb` and `hsl` constructors now silently clip (or in the case of hue, wrap) out-of-range values rather than throwing errors. They also convert them to consistent types: integers for red, blue, green, and hue; and floats for saturation, lightness, and alpha. ([#3611](https://github.com/beeware/toga/issues/3611))
+- `rgb` and `hsl` color objects are now read-only; their `r`/`g`/`b`/`a` or `h`/`s`/`l`/`a` attributes can't be altered after creation. Because of this, format conversions (`rgb(...).hsl` or `hsl(...).rgb`) can now cache their results, only performing calculations once. "Converting" a color object to its own type (`rgb(...).rgb` or `hsl(...).hsl`) now returns the original object, rather than a new instance with the same values. ([#3611](https://github.com/beeware/toga/issues/3611))
+- Travertino's color-parsing `color()` function interprets hex strings, e.g. `#123`, `#112233`, as well as predefined named colors. Previously, while this was never documented, it also parsed CSS-like declarations like `"rgb(...)"`; this feature has been removed. ([#3611](https://github.com/beeware/toga/issues/3611))
+- Previously, Travertino provided an `rgba` and an `hsla` class, as well as `rgb` and `hsl` subclasses that enforce opaque alpha. In order to better match CSS, there is now no difference between these names; the shorter `rgb` and `hsl` are the preferred forms, but `rgba` and `hsla` are direct aliases for them. This can have backwards-incompatible implications; for instance, `rgba(255, 255, 255, .5).rgb` would previously have returned a fully opaque `rgb` instance, while now it will preserve its alpha channel information. ([#3611](https://github.com/beeware/toga/issues/3611))
+- Toga (and Travertino) no longer support Python 3.9. ([#3682](https://github.com/beeware/toga/issues/3682))
+- If an app provides distribution metadata, the app name will be set based on that metadata, rather than using the app ID or module name as an assumed name. If an app explicitly provides an app ID, the app name will be derived from the last part of an explicitly-provided App ID, rather than being implicitly derived from the module name. ([#3926](https://github.com/beeware/toga/issues/3926))
+- Static Positron apps now apply a Cross Origin Opener policy of `same-origin`, and a Cross Origin Embedder Policy of `require-corp`. ([#3927](https://github.com/beeware/toga/issues/3927))
+
+### Documentation
+
+- Toga's documentation was migrated to Markdown format. ([#3719](https://github.com/beeware/toga/issues/3719))
+
+### Misc
+
+- [#3138](https://github.com/beeware/toga/issues/3138), [#3582](https://github.com/beeware/toga/issues/3582), [#3613](https://github.com/beeware/toga/issues/3613), [#3625](https://github.com/beeware/toga/issues/3625), [#3632](https://github.com/beeware/toga/issues/3632), [#3636](https://github.com/beeware/toga/issues/3636), [#3638](https://github.com/beeware/toga/issues/3638), [#3649](https://github.com/beeware/toga/issues/3649), [#3650](https://github.com/beeware/toga/issues/3650), [#3651](https://github.com/beeware/toga/issues/3651), [#3653](https://github.com/beeware/toga/issues/3653), [#3654](https://github.com/beeware/toga/issues/3654), [#3655](https://github.com/beeware/toga/issues/3655), [#3659](https://github.com/beeware/toga/issues/3659), [#3662](https://github.com/beeware/toga/issues/3662), [#3663](https://github.com/beeware/toga/issues/3663), [#3664](https://github.com/beeware/toga/issues/3664), [#3668](https://github.com/beeware/toga/issues/3668), [#3670](https://github.com/beeware/toga/issues/3670), [#3676](https://github.com/beeware/toga/issues/3676), [#3687](https://github.com/beeware/toga/issues/3687), [#3688](https://github.com/beeware/toga/issues/3688), [#3689](https://github.com/beeware/toga/issues/3689), [#3690](https://github.com/beeware/toga/issues/3690), [#3693](https://github.com/beeware/toga/issues/3693), [#3697](https://github.com/beeware/toga/issues/3697), [#3699](https://github.com/beeware/toga/issues/3699), [#3700](https://github.com/beeware/toga/issues/3700), [#3702](https://github.com/beeware/toga/issues/3702), [#3703](https://github.com/beeware/toga/issues/3703), [#3704](https://github.com/beeware/toga/issues/3704), [#3705](https://github.com/beeware/toga/issues/3705), [#3706](https://github.com/beeware/toga/issues/3706), [#3707](https://github.com/beeware/toga/issues/3707), [#3708](https://github.com/beeware/toga/issues/3708), [#3710](https://github.com/beeware/toga/issues/3710), [#3711](https://github.com/beeware/toga/issues/3711), [#3712](https://github.com/beeware/toga/issues/3712), [#3713](https://github.com/beeware/toga/issues/3713), [#3714](https://github.com/beeware/toga/issues/3714), [#3716](https://github.com/beeware/toga/issues/3716), [#3717](https://github.com/beeware/toga/issues/3717), [#3720](https://github.com/beeware/toga/issues/3720), [#3721](https://github.com/beeware/toga/issues/3721), [#3722](https://github.com/beeware/toga/issues/3722), [#3723](https://github.com/beeware/toga/issues/3723), [#3724](https://github.com/beeware/toga/issues/3724), [#3729](https://github.com/beeware/toga/issues/3729), [#3731](https://github.com/beeware/toga/issues/3731), [#3735](https://github.com/beeware/toga/issues/3735), [#3736](https://github.com/beeware/toga/issues/3736), [#3737](https://github.com/beeware/toga/issues/3737), [#3738](https://github.com/beeware/toga/issues/3738), [#3739](https://github.com/beeware/toga/issues/3739), [#3740](https://github.com/beeware/toga/issues/3740), [#3741](https://github.com/beeware/toga/issues/3741), [#3742](https://github.com/beeware/toga/issues/3742), [#3744](https://github.com/beeware/toga/issues/3744), [#3754](https://github.com/beeware/toga/issues/3754), [#3755](https://github.com/beeware/toga/issues/3755), [#3756](https://github.com/beeware/toga/issues/3756), [#3757](https://github.com/beeware/toga/issues/3757), [#3758](https://github.com/beeware/toga/issues/3758), [#3761](https://github.com/beeware/toga/issues/3761), [#3764](https://github.com/beeware/toga/issues/3764), [#3765](https://github.com/beeware/toga/issues/3765), [#3766](https://github.com/beeware/toga/issues/3766), [#3770](https://github.com/beeware/toga/issues/3770), [#3771](https://github.com/beeware/toga/issues/3771), [#3772](https://github.com/beeware/toga/issues/3772), [#3776](https://github.com/beeware/toga/issues/3776), [#3784](https://github.com/beeware/toga/issues/3784), [#3789](https://github.com/beeware/toga/issues/3789), [#3790](https://github.com/beeware/toga/issues/3790), [#3795](https://github.com/beeware/toga/issues/3795), [#3796](https://github.com/beeware/toga/issues/3796), [#3797](https://github.com/beeware/toga/issues/3797), [#3798](https://github.com/beeware/toga/issues/3798), [#3799](https://github.com/beeware/toga/issues/3799), [#3800](https://github.com/beeware/toga/issues/3800), [#3801](https://github.com/beeware/toga/issues/3801), [#3802](https://github.com/beeware/toga/issues/3802), [#3803](https://github.com/beeware/toga/issues/3803), [#3804](https://github.com/beeware/toga/issues/3804), [#3805](https://github.com/beeware/toga/issues/3805), [#3806](https://github.com/beeware/toga/issues/3806), [#3807](https://github.com/beeware/toga/issues/3807), [#3808](https://github.com/beeware/toga/issues/3808), [#3809](https://github.com/beeware/toga/issues/3809), [#3810](https://github.com/beeware/toga/issues/3810), [#3811](https://github.com/beeware/toga/issues/3811), [#3812](https://github.com/beeware/toga/issues/3812), [#3813](https://github.com/beeware/toga/issues/3813), [#3814](https://github.com/beeware/toga/issues/3814), [#3815](https://github.com/beeware/toga/issues/3815), [#3816](https://github.com/beeware/toga/issues/3816), [#3817](https://github.com/beeware/toga/issues/3817), [#3818](https://github.com/beeware/toga/issues/3818), [#3821](https://github.com/beeware/toga/issues/3821), [#3821](https://github.com/beeware/toga/issues/3821), [#3824](https://github.com/beeware/toga/issues/3824), [#3825](https://github.com/beeware/toga/issues/3825), [#3826](https://github.com/beeware/toga/issues/3826), [#3827](https://github.com/beeware/toga/issues/3827), [#3828](https://github.com/beeware/toga/issues/3828), [#3829](https://github.com/beeware/toga/issues/3829), [#3830](https://github.com/beeware/toga/issues/3830), [#3831](https://github.com/beeware/toga/issues/3831), [#3833](https://github.com/beeware/toga/issues/3833), [#3836](https://github.com/beeware/toga/issues/3836), [#3837](https://github.com/beeware/toga/issues/3837), [#3840](https://github.com/beeware/toga/issues/3840), [#3841](https://github.com/beeware/toga/issues/3841), [#3842](https://github.com/beeware/toga/issues/3842), [#3843](https://github.com/beeware/toga/issues/3843), [#3844](https://github.com/beeware/toga/issues/3844), [#3845](https://github.com/beeware/toga/issues/3845), [#3846](https://github.com/beeware/toga/issues/3846), [#3847](https://github.com/beeware/toga/issues/3847), [#3848](https://github.com/beeware/toga/issues/3848), [#3849](https://github.com/beeware/toga/issues/3849), [#3850](https://github.com/beeware/toga/issues/3850), [#3851](https://github.com/beeware/toga/issues/3851), [#3852](https://github.com/beeware/toga/issues/3852), [#3853](https://github.com/beeware/toga/issues/3853), [#3855](https://github.com/beeware/toga/issues/3855), [#3856](https://github.com/beeware/toga/issues/3856), [#3858](https://github.com/beeware/toga/issues/3858), [#3860](https://github.com/beeware/toga/issues/3860), [#3864](https://github.com/beeware/toga/issues/3864), [#3865](https://github.com/beeware/toga/issues/3865), [#3866](https://github.com/beeware/toga/issues/3866), [#3874](https://github.com/beeware/toga/issues/3874), [#3875](https://github.com/beeware/toga/issues/3875), [#3876](https://github.com/beeware/toga/issues/3876), [#3877](https://github.com/beeware/toga/issues/3877), [#3878](https://github.com/beeware/toga/issues/3878), [#3879](https://github.com/beeware/toga/issues/3879), [#3880](https://github.com/beeware/toga/issues/3880), [#3882](https://github.com/beeware/toga/issues/3882), [#3883](https://github.com/beeware/toga/issues/3883), [#3884](https://github.com/beeware/toga/issues/3884), [#3885](https://github.com/beeware/toga/issues/3885), [#3887](https://github.com/beeware/toga/issues/3887), [#3892](https://github.com/beeware/toga/issues/3892), [#3893](https://github.com/beeware/toga/issues/3893), [#3894](https://github.com/beeware/toga/issues/3894), [#3895](https://github.com/beeware/toga/issues/3895), [#3898](https://github.com/beeware/toga/issues/3898), [#3899](https://github.com/beeware/toga/issues/3899), [#3902](https://github.com/beeware/toga/issues/3902), [#3908](https://github.com/beeware/toga/issues/3908), [#3909](https://github.com/beeware/toga/issues/3909), [#3910](https://github.com/beeware/toga/issues/3910), [#3911](https://github.com/beeware/toga/issues/3911), [#3912](https://github.com/beeware/toga/issues/3912), [#3913](https://github.com/beeware/toga/issues/3913), [#3933](https://github.com/beeware/toga/issues/3933), [#3934](https://github.com/beeware/toga/issues/3934), [#3936](https://github.com/beeware/toga/issues/3936), [#3937](https://github.com/beeware/toga/issues/3937), [#3938](https://github.com/beeware/toga/issues/3938), [#3940](https://github.com/beeware/toga/issues/3940)
 
 ## 0.5.2 (2025-07-10)
 
@@ -12,7 +296,7 @@
 - `toga.App.paths` properties now create the path on demand, if it does not already exist. ([#3236](https://github.com/beeware/toga/issues/3236))
 - The Web backend now provides Selection and Slider widgets. ([#3334](https://github.com/beeware/toga/issues/3334))
 - Lazily loaded objects in the `toga` namespace now support type checking. ([#3358](https://github.com/beeware/toga/issues/3358))
-- Winforms now provides an ActivityIndicator widget. ([#3473](https://github.com/beeware/toga/issues/3473))
+- WinForms now provides an ActivityIndicator widget. ([#3473](https://github.com/beeware/toga/issues/3473))
 - WebViews on macOS now support file uploads. ([#3484](https://github.com/beeware/toga/issues/3484))
 - `Pack.font_family` now accepts a list of possible values; text will be rendered with the first font family that is available. ([#3526](https://github.com/beeware/toga/issues/3526))
 - App paths are now cached upon first retrieval. ([#3544](https://github.com/beeware/toga/issues/3544))
@@ -35,7 +319,7 @@
 - When an app has no windows, GTK no longer returns an error when requesting `toga.App.current_window`. ([#3570](https://github.com/beeware/toga/issues/3570))
 - The conversion of HSL values with a hue between 240 and 330 has been corrected. The previous calculation reversed the red and green components of the converted colors. ([#3584](https://github.com/beeware/toga/issues/3584))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - `toga.Font` objects now raise an *UnknownFontError* instead of silently falling back to system font if the font family can't be successfully loaded. ([#3526](https://github.com/beeware/toga/issues/3526))
 
@@ -57,13 +341,13 @@
 - The content of a WebView can now be assigned using the *content* property, without providing a root URL for the content. ([#2854](https://github.com/beeware/toga/issues/2854))
 - Application of style properties has been streamlined to reduce redundant font creation and widget-refreshing. ([#3273](https://github.com/beeware/toga/issues/3273))
 - The Canvas example app's UI controls have been reorganized and more clearly labeled. ([#3321](https://github.com/beeware/toga/issues/3321))
-- The Web backend now supports the DateInput, ScrollContainer and TimeInput widgets. ([#3334](https://github.com/beeware/toga/issues/3334))
+- The Web backend now supports the `DateInput`, `ScrollContainer` and `TimeInput` widgets. ([#3334](https://github.com/beeware/toga/issues/3334))
 
 ### Bugfixes
 
-- The asyncio event loop used on Winforms now shuts down correctly, ensuring there are no dangling resources on application exit. ([#3266](https://github.com/beeware/toga/issues/3266))
+- The asyncio event loop used on WinForms now shuts down correctly, ensuring there are no dangling resources on application exit. ([#3266](https://github.com/beeware/toga/issues/3266))
 - Changing a widget's `text_direction` now triggers a layout refresh, since it can affect child positioning. ([#3268](https://github.com/beeware/toga/issues/3268))
-- Table rows are now highlighted on Winforms when the widget doesn't have focus. ([#3269](https://github.com/beeware/toga/issues/3269))
+- Table rows are now highlighted on WinForms when the widget doesn't have focus. ([#3269](https://github.com/beeware/toga/issues/3269))
 - Support for GTK3 installs that use a GIO release older than 2.72 has been restored. Ubuntu 22.04, and other Debian 12-derived systems are affected by this issue. ([#3296](https://github.com/beeware/toga/issues/3296))
 - Some errors observed on the Web backend during app startup have been resolved. ([#3301](https://github.com/beeware/toga/issues/3301))
 - An incompatibility with Textual 3.0 that caused log messages to be generated on the console on app exit has been resolved. ([#3342](https://github.com/beeware/toga/issues/3342))
@@ -71,7 +355,7 @@
 - A crash caused by the `name` argument added to asynchronous tasks in Python 3.13.3 has been corrected. ([#3394](https://github.com/beeware/toga/issues/3394))
 - The type annotation for directional style properties (`margin`, and the deprecated `padding` alias) has been corrected. ([#3396](https://github.com/beeware/toga/issues/3396))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - Supplying multiple arguments to `BaseStyle.apply()` (and therefore `Pack.apply()`) has been deprecated. If you want to apply multiple arguments at once, apply them within the `with style_object.batch_apply()` context manager. ([#3273](https://github.com/beeware/toga/issues/3273))
 - The `anticlockwise` parameter to the Canvas drawing context's `arc` and `ellipse` methods (and the `Arc` and `Ellipse` drawing objects) has been deprecated; use `counterclockwise` instead. ([#3300](https://github.com/beeware/toga/issues/3300))
@@ -107,8 +391,8 @@
 
 ### Bugfixes
 
-- On WinForms, Box, Canvas, Label and ImageView widgets now have transparent backgrounds by default. ([#767](https://github.com/beeware/toga/issues/767))
-- On iOS, Box, Canvas, ImageView, Label, ProgressBar, ScrollContainer and Slider widgets now have transparent backgrounds by default. ([#767](https://github.com/beeware/toga/issues/767))
+- On WinForms, `Box`, `Canvas`, `Label` and `ImageView` widgets now have transparent backgrounds by default. ([#767](https://github.com/beeware/toga/issues/767))
+- On iOS, `Box`, `Canvas`, `ImageView`, `Label`, `ProgressBar`, `ScrollContainer` and `Slider` widgets now have transparent backgrounds by default. ([#767](https://github.com/beeware/toga/issues/767))
 - DPI scaling on Windows has been improved, fixing a number of resolution and scaling issues. ([#2155](https://github.com/beeware/toga/issues/2155))
 - On WinForms, the background color of a widget now correctly honors the alpha channel of the selected color. ([#2425](https://github.com/beeware/toga/issues/2425))
 - If a WebView widget completes navigation to a new URL while it is being destroyed, an error is no longer raised on macOS or iOS. ([#2512](https://github.com/beeware/toga/issues/2512))
@@ -126,7 +410,7 @@
 - On Android, `DetailedList` and `Table` widgets now correctly unset the highlight color when a row is deselected. ([#3156](https://github.com/beeware/toga/issues/3156))
 - ([#3163](https://github.com/beeware/toga/issues/3163))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - "Full screen mode" on an app has been renamed "Presentation mode" to avoid the ambiguity with "full screen mode" on a window. The `toga.App.enter_full_screen` and `toga.App.exit_full_screen` APIs have been renamed `toga.App.enter_presentation_mode` and `toga.App.exit_presentation_mode`, respectively. ([#1857](https://github.com/beeware/toga/issues/1857))
 - The use of generators as event handlers has been deprecated. Any generator-based event handler can be converted into an asynchronous co-routine by converting the handler to `async def`, and using `await asyncio.sleep(t)` in place of `yield t` (for some sleep interval `t`). ([#2721](https://github.com/beeware/toga/issues/2721))
@@ -170,7 +454,7 @@ This release contains no new features. The primary purpose of this release is to
 - On macOS, apps that specify both *document_types* and a *main_window* no longer display the document selection dialog on startup. ([#2860](https://github.com/beeware/toga/issues/2860))
 - The integration with Android's event loop has been updated to support Python 3.13. ([#2907](https://github.com/beeware/toga/issues/2907))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - Toga no longer supports Python 3.8. ([#2888](https://github.com/beeware/toga/issues/2888))
 - Android applications should update their Gradle requirements to use version 1.12.0 of the Material library (`com.google.android.material:material:1.12.0`). ([#2890](https://github.com/beeware/toga/issues/2890))
@@ -222,25 +506,25 @@ This release contains no new features. The primary purpose of this release is to
 - An `on_running` event handler was added to `toga.App`. This event will be triggered when the app's main loop starts. ([#2678](https://github.com/beeware/toga/issues/2678))
 - The `on_exit` handler for an app can now be defined by overriding the method on the `toga.App` subclass. ([#2678](https://github.com/beeware/toga/issues/2678))
 - CommandSet now exposes a full set and dictionary interface. Commands can be added to a CommandSet using `[]` notation and a command ID; they can be removed using set-like `remove()` or `discard()` calls with a Command instance, or using dictionary-like `pop()` or `del` calls with the command ID. ([#2701](https://github.com/beeware/toga/issues/2701))
-- WebView2 on Winforms now uses the v1.0.2592.51 WebView2 runtime DLLs. ([#2764](https://github.com/beeware/toga/issues/2764))
+- WebView2 on WinForms now uses the v1.0.2592.51 WebView2 runtime DLLs. ([#2764](https://github.com/beeware/toga/issues/2764))
 
 ### Bugfixes
 
 - The order of creation of system-level commands is now consistent between platforms. Menu creation is guaranteed to be deferred until the user's startup method has been invoked. ([#2619](https://github.com/beeware/toga/issues/2619))
-- The type of SplitContainer's content was modified to be a list, rather than a tuple. ([#2638](https://github.com/beeware/toga/issues/2638))
+- The type of the content in a `SplitContainer` was modified to be a list, rather than a tuple. ([#2638](https://github.com/beeware/toga/issues/2638))
 - Programmatically invoking `close()` on the main window will now trigger `on_exit` handling. Previously `on_exit` handling would only be triggered if the close was initiated by a user action. ([#2643](https://github.com/beeware/toga/issues/2643))
 - GTK apps no longer have extra padding between the menu bar and the window content when the app does not have a toolbar. ([#2646](https://github.com/beeware/toga/issues/2646))
-- On Winforms, the window of an application that is set as the main window is no longer shown as a result of assigning the window as `App.main_window`. ([#2653](https://github.com/beeware/toga/issues/2653))
+- On WinForms, the window of an application that is set as the main window is no longer shown as a result of assigning the window as `App.main_window`. ([#2653](https://github.com/beeware/toga/issues/2653))
 - Menu items on macOS are now able to correctly bind to the arrow and home/end/delete keys. ([#2661](https://github.com/beeware/toga/issues/2661))
 - On GTK, the currently selected tab index on an `OptionContainer` can now be retrieved inside an `on_select` handler. ([#2703](https://github.com/beeware/toga/issues/2703))
 - The WebView can now be loaded when using Python from the Windows Store. ([#2752](https://github.com/beeware/toga/issues/2752))
 - The WebView and MapView widgets now log an error if initialization fails. ([#2779](https://github.com/beeware/toga/issues/2779))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - The `add_background_task()` API on `toga.App` has been deprecated. Background tasks can be implemented using the new `on_running` event handler, or by using `asyncio.create_task`{.interpreted-text role="any"}. ([#2099](https://github.com/beeware/toga/issues/2099))
 
-- The API for Documents and Document-based apps has been significantly modified. Unfortunately, these changes are not backwards compatible; any existing Document-based app will require modification.  The `DocumentApp` base class is no longer required. Apps can subclass `App` directly, passing the document types as a `list` of `Document` classes, rather than a mapping of extension to document type.  The API for `Document` subclasses has also changed:
+- The API for Documents and Document-based apps has been significantly modified. Unfortunately, these changes are not backwards compatible; any existing Document-based app will require modification. The `DocumentApp` base class is no longer required. Apps can subclass `App` directly, passing the document types as a `list` of `Document` classes, rather than a mapping of extension to document type. The API for `Document` subclasses has also changed:
     - A path is no longer provided as an argument to the Document constructor;
     - The `document_type` is now specified as a class property called `description`; and
     - Extensions are now defined as a class property of the `Document`; and
@@ -316,9 +600,9 @@ This release contains no new features. The primary purpose of this release is to
 ### Bugfixes
 
 - Compatibility with macOS 14 (Sonoma) was added. ([#2188](https://github.com/beeware/toga/issues/2188), [#2383](https://github.com/beeware/toga/issues/2383))
-- Key handling for Insert, Delete, NumLock, ScrollLock, and some other esoteric keys was added for GTK and Winforms. Some uses of bare Shift on GTK were also improved. ([#2220](https://github.com/beeware/toga/issues/2220))
+- Key handling for Insert, Delete, NumLock, ScrollLock, and some other esoteric keys was added for GTK and WinForms. Some uses of bare Shift on GTK were also improved. ([#2220](https://github.com/beeware/toga/issues/2220))
 - A crash observed on iOS devices when taking photographs has been resolved. ([#2381](https://github.com/beeware/toga/issues/2381))
-- Key shortcuts for punctuation and special keys (like Page Up and Escape) were added for GTK and Winforms. ([#2414](https://github.com/beeware/toga/issues/2414))
+- Key shortcuts for punctuation and special keys (like Page Up and Escape) were added for GTK and WinForms. ([#2414](https://github.com/beeware/toga/issues/2414))
 - The placement of menu items relative to sub-menus was corrected on GTK. ([#2418](https://github.com/beeware/toga/issues/2418))
 - Tree data nodes can now be modified prior to tree expansion. ([#2439](https://github.com/beeware/toga/issues/2439))
 - Some memory leaks associated with macOS Icon and Image storage were resolved. ([#2472](https://github.com/beeware/toga/issues/2472))
@@ -328,7 +612,7 @@ This release contains no new features. The primary purpose of this release is to
 - Widget IDs can now be reused after the associated widget's window is closed. ([#2514](https://github.com/beeware/toga/issues/2514))
 - [WebView][toga.WebView] is now compatible with Linux GTK environments only providing WebKit2 version 4.1 without version 4.0. ([#2527](https://github.com/beeware/toga/issues/2527))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - The macOS implementations of `Window.as_image()` and `Canvas.as_image()` APIs now return images in native device resolution, not CSS pixel resolution. This will result in images that are double the previous size on Retina displays. ([#1930](https://github.com/beeware/toga/issues/1930))
 
@@ -364,9 +648,9 @@ This release contains no new features. The primary purpose of this release is to
 - The padding around DetailedList on Android has been reduced. ([#2338](https://github.com/beeware/toga/issues/2338))
 - The error returned when an Image is created with no source has been clarified. ([#2347](https://github.com/beeware/toga/issues/2347))
 - On macOS, `toga.Image` objects can now be created from raw data that didn't originate from a file. ([#2355](https://github.com/beeware/toga/issues/2355))
-- Winforms no longer generates a system beep when pressing Enter in a TextInput. ([#2374](https://github.com/beeware/toga/issues/2374))
+- WinForms no longer generates a system beep when pressing Enter in a TextInput. ([#2374](https://github.com/beeware/toga/issues/2374))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - Widgets must now be added to a window to be available in the widget registry for lookup by ID. ([#2190](https://github.com/beeware/toga/issues/2190))
 - If the label for a Selection contains newlines, only the text up to the first newline will be displayed. ([#2319](https://github.com/beeware/toga/issues/2319))
@@ -404,7 +688,7 @@ This release contains no new features. The primary purpose of this release is to
 - Font handling on older versions of iOS has been corrected. ([#2265](https://github.com/beeware/toga/issues/2265))
 - ImageViews with `flex=1` will now shrink to fit if the image is larger than the available space. ([#2275](https://github.com/beeware/toga/issues/2275))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - The `toga.Image` constructor now takes a single argument (`src`); the `path` and `data` arguments are deprecated. ([#2142](https://github.com/beeware/toga/issues/2142))
 - The use of Caps Lock as a keyboard modifier for commands was removed. ([#2198](https://github.com/beeware/toga/issues/2198))
@@ -430,12 +714,12 @@ This release contains no new features. The primary purpose of this release is to
 - Support for custom font loading was added to the GTK, Cocoa and iOS backends. ([#1837](https://github.com/beeware/toga/issues/1837))
 - The testbed app has better diagnostic output when running in test mode. ([#1847](https://github.com/beeware/toga/issues/1847))
 - A Textual backend was added to support terminal applications. ([#1867](https://github.com/beeware/toga/issues/1867))
-- Support for determining the currently active window was added to Winforms. ([#1872](https://github.com/beeware/toga/issues/1872))
+- Support for determining the currently active window was added to WinForms. ([#1872](https://github.com/beeware/toga/issues/1872))
 - Programmatically scrolling to top and bottom in MultilineTextInput is now possible on iOS. ([#1876](https://github.com/beeware/toga/issues/1876))
 - A handler has been added for users confirming the contents of a TextInput by pressing Enter/Return. ([#1880](https://github.com/beeware/toga/issues/1880))
 - An API for giving a window focus was added. ([#1887](https://github.com/beeware/toga/issues/1887))
 - Widgets now have a `.clear()` method to remove all child widgets. ([#1893](https://github.com/beeware/toga/issues/1893))
-- Winforms now supports hiding and re-showing the app cursor. ([#1894](https://github.com/beeware/toga/issues/1894))
+- WinForms now supports hiding and re-showing the app cursor. ([#1894](https://github.com/beeware/toga/issues/1894))
 - ProgressBar and Switch widgets were added to the Web backend. ([#1901](https://github.com/beeware/toga/issues/1901))
 - Missing value handling was added to the Tree widget. ([#1913](https://github.com/beeware/toga/issues/1913))
 - App paths now include a `config` path for storing configuration files. ([#1964](https://github.com/beeware/toga/issues/1964))
@@ -480,11 +764,11 @@ This release contains no new features. The primary purpose of this release is to
 - The `on_result` handler is now used by Cocoa file dialogs. ([#1947](https://github.com/beeware/toga/issues/1947))
 - Pack layout now honors an explicit width/height setting of 0. ([#1958](https://github.com/beeware/toga/issues/1958))
 - The minimum window size is now correctly recomputed and enforced if window content changes. ([#2020](https://github.com/beeware/toga/issues/2020))
-- The title of windows can now be modified on Winforms. ([#2094](https://github.com/beeware/toga/issues/2094))
-- An error on Winforms when a window has no content has been resolved. ([#2095](https://github.com/beeware/toga/issues/2095))
+- The title of windows can now be modified on WinForms. ([#2094](https://github.com/beeware/toga/issues/2094))
+- An error on WinForms when a window has no content has been resolved. ([#2095](https://github.com/beeware/toga/issues/2095))
 - iOS container views are now set to automatically resize with their parent view ([#2161](https://github.com/beeware/toga/issues/2161))
 
-### Backward Incompatible Changes
+### Backward incompatible changes
 
 - The `weight`, `style` and `variant` arguments for `Font` and `Font.register` are now keyword-only. ([#1903](https://github.com/beeware/toga/issues/1903))
 - The `clear()` method for resetting the value of a MultilineTextInput, TextInput and PasswordInput has been removed. This method was an ambiguous override of the `clear()` method on Widget that removed all child nodes. To remove all content from a text input widget, use `widget.value = ""`. ([#1938](https://github.com/beeware/toga/issues/1938))
@@ -508,10 +792,10 @@ This release contains no new features. The primary purpose of this release is to
 - On Android, the user data folder is now a `data` sub-directory of the location returned by `context.getFilesDir()`, rather than the bare `context.getFilesDir()` location. ([#1964](https://github.com/beeware/toga/issues/1964))
 - GTK now returns `~/.local/state/appname/log` as the log file location, rather than `~/.cache/appname/log`. ([#1964](https://github.com/beeware/toga/issues/1964))
 - The location returned by `toga.App.paths.app` is now the folder that contains the Python source file that defines the app class used by the app. If you are using a `toga.App` instance directly, this may alter the path that is returned. ([#1964](https://github.com/beeware/toga/issues/1964))
-- On Winforms, if an application doesn't define an author, an author of `Unknown` is now used in application data paths, rather than `Toga`. ([#1964](https://github.com/beeware/toga/issues/1964))
-- Winforms now returns `%USERPROFILE%/AppData/Local/<Author Name>/<App Name>/Data` as the user data file location, rather than `%USERPROFILE%/AppData/Local/<Author Name>/<App Name>`. ([#1964](https://github.com/beeware/toga/issues/1964))
-- Support for SplitContainers with more than 2 panels of content has been removed. ([#1984](https://github.com/beeware/toga/issues/1984))
-- Support for 3-tuple form of specifying SplitContainer items, used to prevent panels from resizing, has been removed. ([#1984](https://github.com/beeware/toga/issues/1984))
+- On WinForms, if an application doesn't define an author, an author of `Unknown` is now used in application data paths, rather than `Toga`. ([#1964](https://github.com/beeware/toga/issues/1964))
+- WinForms now returns `%USERPROFILE%/AppData/Local/<Author Name>/<App Name>/Data` as the user data file location, rather than `%USERPROFILE%/AppData/Local/<Author Name>/<App Name>`. ([#1964](https://github.com/beeware/toga/issues/1964))
+- Support for `SplitContainer` instances with more than 2 panels of content has been removed. ([#1984](https://github.com/beeware/toga/issues/1984))
+- Support for 3-tuple form of specifying `SplitContainer` items, used to prevent panels from resizing, has been removed. ([#1984](https://github.com/beeware/toga/issues/1984))
 - The ability to increment and decrement the current OptionContainer tab was removed. Instead of *container.current_tab += 1*, use *container.current_tab = container.current_tab.index + 1* ([#1996](https://github.com/beeware/toga/issues/1996))
 - `OptionContainer.add()`, `OptionContainer.remove()` and `OptionContainer.insert()` have been removed, due to being ambiguous with base widget methods of the same name. Use the `OptionContainer.content.append()`, `OptionContainer.content.remove()` and `OptionContainer.content.insert()` APIs instead. ([#1996](https://github.com/beeware/toga/issues/1996))
 - The `on_select` handler for OptionContainer no longer receives the `option` argument providing the selected tab. Use `current_tab` to obtain the currently selected tab. ([#1996](https://github.com/beeware/toga/issues/1996))
@@ -577,7 +861,7 @@ This release contains no new features. The primary purpose of this release is to
 - The base Toga Widget now has 100% test coverage, and complete API documentation. ([#1834](https://github.com/beeware/toga/pull/1834))
 - Support for FreeBSD was added. ([#1836](https://github.com/beeware/toga/pull/1836))
 - The Web backend now uses Shoelace to provide web components. ([#1838](https://github.com/beeware/toga/pull/1838))
-- Winforms apps can now go full screen. ([#1863](https://github.com/beeware/toga/pull/1863))
+- WinForms apps can now go full screen. ([#1863](https://github.com/beeware/toga/pull/1863))
 
 ### Bugfixes
 
@@ -590,7 +874,7 @@ This release contains no new features. The primary purpose of this release is to
 - The text alignment of MultilineTextInput on Android has been fixed to be TOP aligned. ([#1808](https://github.com/beeware/toga/pull/1808))
 - GTK widgets that involve animation (such as Switch or ProgressBar) are now redrawn correctly. ([#1826](https://github.com/beeware/toga/issues/1826))
 
-### Improved Documentation
+### Improved documentation
 
 - API support tables now distinguish partial vs full support on each platform. ([#1762](https://github.com/beeware/toga/pull/1762))
 - Some missing settings and constant values were added to the documentation of Pack. ([#1786](https://github.com/beeware/toga/pull/1786))
@@ -615,7 +899,7 @@ This release contains no new features. The primary purpose of this release is to
 
 ## 0.2.15
 
-- Added more widgets and cross-platform support, especially for GTK+ and Winforms
+- Added more widgets and cross-platform support, especially for GTK+ and WinForms
 
 ## 0.2.14
 

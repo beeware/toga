@@ -54,6 +54,12 @@ class FontApp(toga.App):
         toga.Font.register(
             "Roboto", "resources/Roboto-BoldItalic.ttf", weight=BOLD, style=ITALIC
         )
+        toga.Font.register("Recursive", "resources/Recursive-VF.ttf")
+        toga.Font.register("Recursive", "resources/Recursive-VF.ttf", weight=BOLD)
+        toga.Font.register("Recursive", "resources/Recursive-VF.ttf", style=ITALIC)
+        toga.Font.register(
+            "Recursive", "resources/Recursive-VF.ttf", weight=BOLD, style=ITALIC
+        )
 
         button_style = {
             "font_family": "awesome-free-solid",
@@ -147,6 +153,30 @@ class FontApp(toga.App):
             font_weight=BOLD,
             font_style=ITALIC,
         )
+        lbl9 = toga.Label(
+            "Recursive",
+            font_family="Recursive",
+            font_size=14,
+        )
+        lbl10 = toga.Label(
+            "Recursive bold",
+            font_family="Recursive",
+            font_size=14,
+            font_weight=BOLD,
+        )
+        lbl11 = toga.Label(
+            "Recursive italic",
+            font_family="Recursive",
+            font_size=14,
+            font_style=ITALIC,
+        )
+        lbl12 = toga.Label(
+            "Recursive bold italic",
+            font_family="Recursive",
+            font_size=14,
+            font_weight=BOLD,
+            font_style=ITALIC,
+        )
 
         unknown_style = {"font_family": "Unknown", "font_size": 14}
         lbl_u = toga.Label("Unknown", **unknown_style)
@@ -157,6 +187,11 @@ class FontApp(toga.App):
             font_weight=BOLD,
             font_style=ITALIC,
             **unknown_style,
+        )
+        lbl_times = toga.Label(
+            "System font (Times/Times Roman/Noto Serif)",
+            font_family=["Times", "Times-Roman", "Times New Roman", "Noto Serif"],
+            font_size=16,
         )
 
         self.textpanel = toga.MultilineTextInput(
@@ -173,10 +208,15 @@ class FontApp(toga.App):
                 lbl6,
                 lbl7,
                 lbl8,
+                lbl9,
+                lbl10,
+                lbl11,
+                lbl12,
                 lbl_u,
                 lbl_ub,
                 lbl_ui,
                 lbl_ubi,
+                lbl_times,
             ],
             direction=COLUMN,
         )
@@ -201,7 +241,7 @@ class FontApp(toga.App):
 
 
 def main():
-    return FontApp("Font Example", "org.beeware.toga.examples.font")
+    return FontApp("Font Demo", "org.beeware.toga.examples.font")
 
 
 if __name__ == "__main__":

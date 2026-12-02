@@ -83,7 +83,8 @@ class DetailedList(Widget):
         :param on_secondary_action: Initial
             [`on_secondary_action`][toga.DetailedList.on_secondary_action] handler.
         :param on_refresh: Initial [`on_refresh`][toga.DetailedList.on_refresh] handler.
-        :param kwargs: Initial style properties.
+        :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
+            These override matching properties on the `style` argument.
         """
         # Prime the attributes and handlers that need to exist when the widget is
         # created.
@@ -120,7 +121,6 @@ class DetailedList(Widget):
 
     def focus(self) -> None:
         """No-op; DetailedList cannot accept input focus."""
-        pass
 
     @property
     def data(self) -> ListSourceT | ListSource:
@@ -141,12 +141,16 @@ class DetailedList(Widget):
 
     @data.setter
     def data(self, data: ListSourceT | Iterable | None) -> None:
-        if data is None:
-            self._data = ListSource(data=[], accessors=self.accessors)
-        elif isinstance(data, Source):
-            self._data = data
-        else:
-            self._data = ListSource(data=data, accessors=self.accessors)
+        if self._data is not None:
+            self._data.remove_listener(self._impl)
+
+        match data:
+            case None:
+                self._data = ListSource(data=[], accessors=self.accessors)
+            case Source():
+                self._data = data
+            case _:
+                self._data = ListSource(data=data, accessors=self.accessors)
 
         self._data.add_listener(self._impl)
         self._impl.change_source(source=self._data)

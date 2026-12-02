@@ -3,13 +3,14 @@ from __future__ import annotations
 import asyncio
 import importlib.metadata
 import locale
+import os
 import signal
 import sys
 import warnings
 import webbrowser
 from collections.abc import Coroutine, Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 from toga.command import Command, CommandSet
 from toga.constants import WindowState
@@ -17,7 +18,7 @@ from toga.documents import Document, DocumentSet
 from toga.handlers import simple_handler, wrapped_handler
 from toga.icons import Icon
 from toga.paths import Paths
-from toga.platform import get_platform_factory
+from toga.platform import get_factory
 from toga.statusicons import StatusIconSet
 from toga.window import MainWindow, Window, WindowSet
 
@@ -144,7 +145,7 @@ class App:
     _camera: Camera
     _location: Location
     _main_window: Window | str | None
-    _running_tasks: set[asyncio.Task] = set()
+    _running_tasks: ClassVar[set[asyncio.Task]] = set()
 
     BACKGROUND: str = "background app"
     """A constant that can be used as the main window to indicate that an app will
@@ -180,15 +181,11 @@ class App:
             reversed domain name, e.g. `org.beeware.myapp`. If not provided, the
             metadata key `App-ID` must be present.
         :param app_name: The name of the distribution used to load metadata with
-            [`importlib.metadata`][]. If not provided, the following will be tried in
-            order:
-
-            #. If the `__main__` module is contained in a package, that package's name
-               will be used.
-            #. If the `app_id` argument was provided, its last segment will be used.
-               For example, an `app_id` of `com.example.my-app` would yield a
-               distribution name of `my-app`.
-            #. As a last resort, the name `toga`.
+            [`importlib.metadata`][]. If `app_name` is not provided, the last segment of
+            the `app_id` argument will be used as a default value (e.g., `my-app` if an
+            app ID of `com.example.my-app` is provided). If `app_id` is not provided,
+            and the `__main__` module for the app is contained in a package, that
+            package's name will be used. As a last resort, the name `toga` will be used.
         :param icon: The [icon][toga.icons.IconContentT] for the app. Defaults to
             [`toga.Icon.APP_ICON`][].
         :param author: The person or organization to be credited as the author of the
@@ -206,7 +203,14 @@ class App:
             app can manage.
         """
         # Sets Python's locale settings to the language settings of the system.
-        locale.setlocale(locale.LC_ALL, "")
+        # If the local is unknown (e.g. en-FR), catch the error, log and ignore,
+        # as there's not much else we can do.
+        try:
+            locale.setlocale(locale.LC_ALL, "")
+        except locale.Error:  # pragma: no cover
+            print(
+                f"Unable to set locale to match system value of {os.getenv('LANG')!r}"
+            )
 
         # Initialize empty widgets registry
         self._widgets = WidgetRegistry()
@@ -214,8 +218,17 @@ class App:
         # Keep an accessible copy of the app singleton instance
         App.app = self
 
-        # We need a distribution name to load app metadata.
-        if app_name is None:
+        self._app_name = None
+        # Try deconstructing the distribution name from the app ID
+        if app_name:
+            # We have an explicitly provided app name
+            self._app_name = app_name
+        elif app_id:
+            # We can guess the app name from the provided app ID
+            app_name = app_id.split(".")[-1]
+        else:
+            # We need a distribution name to load app metadata.
+            #
             # If the code is contained in appname.py, and you start the app using
             # `python -m appname`, then __main__.__package__ will be an empty string.
             #
@@ -233,21 +246,26 @@ class App:
                 # If there's no __main__ module, we're probably in a test.
                 pass
 
-        # Try deconstructing the distribution name from the app ID
-        if (app_name is None) and app_id:
-            app_name = app_id.split(".")[-1]
-
-        # If we still don't have a distribution name, fall back to `toga` as a
-        # last resort.
-        if app_name is None:
-            app_name = "toga"
+            # If we still don't have a distribution name, fall back to `toga` as a
+            # last resort.
+            if app_name is None:
+                app_name = "toga"
 
         # Try to load the app metadata with our best guess of the distribution name.
-        self._app_name = app_name
         try:
             self.metadata = importlib.metadata.metadata(app_name)
-        except importlib.metadata.PackageNotFoundError:
+            # If the app name has been explicitly set, keep that name. Otherwise, if the
+            # app metadata provides an app name, use it. Fall back to whatever name
+            # has been derived from other sources (app_id, module name, or "toga")
+            if self._app_name is None:
+                self._app_name = self.metadata.get("Name", app_name)
+        except (importlib.metadata.PackageNotFoundError, ValueError):
             self.metadata = {}
+            # If the app name has been explicitly set, keep that name. Otherwise, fall
+            # back to whatever name has been derived from other sources (app_id, module
+            # name, or "toga")
+            if self._app_name is None:
+                self._app_name = app_name
 
         # If a formal name has been provided, use it; otherwise, look to
         # the metadata. However, a formal name *must* be provided.
@@ -289,7 +307,7 @@ class App:
             self._description = self.metadata.get("Summary", None)
 
         # Get a platform factory.
-        self.factory = get_platform_factory()
+        self.factory = get_factory()
 
         # Instantiate the paths instance for this app.
         self._paths = Paths()
@@ -329,8 +347,7 @@ class App:
         self._main_window = App._UNDEFINED
         self._windows = WindowSet(self)
 
-        # Create the implementation. This will trigger any startup logic.
-        self.factory.App(interface=self)
+        self._impl = self.create()
 
     ######################################################################
     # App properties
@@ -409,9 +426,19 @@ class App:
 
     @property
     def is_bundled(self) -> bool:
-        """Has the app been bundled as a standalone binary,
-        or is it running as a Python script?"""
-        return Path(sys.executable).stem not in {
+        """Has the app been bundled as a standalone binary, or is it running
+        as a Python script?
+        """
+        # sys.executable may be overwritten to point at an actual python
+        # executable so that multiprocessing et al will work. Point at
+        # sys.orig_argv[0] instead, which is the original argv used to invoke
+        # the Python interpreter. If sys.orig_argv[0] doesn't exist, then we're
+        # definitely bundled (... and almost certainly on Android).
+        try:
+            exe = sys.orig_argv[0]
+        except IndexError:
+            exe = ""
+        return Path(exe).stem.lower() not in {
             "python",
             f"python{sys.version_info.major}",
             f"python{sys.version_info.major}.{sys.version_info.minor}",
@@ -420,6 +447,16 @@ class App:
     ######################################################################
     # App lifecycle
     ######################################################################
+
+    def create(self) -> Any:
+        """Create the implementation instance for this app.
+
+        Override this method on your app if you wish to install a customized
+        implementation class for this app.
+
+        :returns: A platform-specific implementation instance."""
+        # Create the implementation. This will trigger any startup logic.
+        return self.factory.App(interface=self)
 
     def request_exit(self):
         """Request an exit from the application.
@@ -508,12 +545,12 @@ class App:
             self._main_window = window
             try:
                 self._impl.set_main_window(window)
-            except Exception as e:
+            except Exception:
                 # If the main window could not be changed, revert to the previous value
                 # then reraise the exception
                 if old_window is not App._UNDEFINED:
                     self._main_window = old_window
-                raise e
+                raise
         else:
             raise ValueError(f"Don't know how to use {window!r} as a main window.")
 
@@ -781,7 +818,7 @@ class App:
     async def dialog(self, dialog: Dialog) -> Coroutine[None, None, Any]:
         """Display a dialog to the user in the app context.
 
-        :param dialog: The [dialog](/reference/api/resources/dialogs.md) to
+        :param dialog: The [dialog](/reference/api/application/dialogs.md) to
             display to the user.
         :returns: The result of the dialog.
         """
@@ -857,28 +894,42 @@ class App:
             not have content.
         """
         if windows:
-            screen_window_dict = {}
-            if isinstance(windows, list):
-                for window, screen in zip(windows, self.screens, strict=False):
-                    screen_window_dict[screen] = window
-            elif isinstance(windows, dict):
-                screen_window_dict = windows
-            else:
-                raise ValueError(
-                    "Presentation layout should be a list of windows,"
-                    " or a dict mapping windows to screens."
-                )
+            # Exit any existing presentation mode before entering with new windows.
+            # Presentation mode is not cumulative: a new call replaces the previous one.
+            if self.in_presentation_mode:
+                self.exit_presentation_mode()
 
-            for screen, window in screen_window_dict.items():
+            match windows:
+                case dict():
+                    pass
+                case list():
+                    windows = dict(zip(self.screens, windows, strict=False))
+                case _:
+                    raise ValueError(
+                        "Presentation layout should be a list of windows, or a dict "
+                        "mapping windows to screens."
+                    )
+
+            for screen, window in windows.items():
                 window._impl._before_presentation_mode_screen = window.screen
                 window.screen = screen
                 window._impl.set_window_state(WindowState.PRESENTATION)
 
     def exit_presentation_mode(self) -> None:
         """Exit presentation mode."""
-        for window in self.windows:
-            if window.state == WindowState.PRESENTATION:
-                window._impl.set_window_state(WindowState.NORMAL)
+        # Guard against recursion: backend set_window_state guards may call
+        # exit_presentation_mode() when they see other windows still in
+        # presentation mode during the exit loop.
+        if self._impl._exiting_presentation:
+            return
+        self._impl._exiting_presentation = True
+
+        try:
+            for window in self.windows:
+                if window.state == WindowState.PRESENTATION:
+                    window._impl.set_window_state(WindowState.NORMAL)
+        finally:
+            self._impl._exiting_presentation = False
 
     ######################################################################
     # App events

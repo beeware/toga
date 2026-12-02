@@ -18,9 +18,10 @@ A type describing any object adhering to the same interface as
 def _find_item(
     candidates: Sequence[T],
     data: object,
-    accessors: Sequence[str],
+    accessors: Sequence[str] | None,
     start: T | None,
     error: str,
+    value_type: str,
 ) -> T:
     """Find-by-value implementation helper; find an item matching `data` in
     `candidates`, starting with item `start`."""
@@ -29,19 +30,30 @@ def _find_item(
     else:
         start_index = 0
 
-    for item in candidates[start_index:]:
+    if accessors is None and not isinstance(data, Mapping):
+        raise ValueError(f"find() requires accessors for non-mapping {value_type} data")
+
+    if start_index:
+        search_candidates: Iterable[T] = (
+            candidates[index] for index in range(start_index, len(candidates))
+        )
+    else:
+        search_candidates = candidates
+
+    for item in search_candidates:
         try:
-            if isinstance(data, Mapping):
-                found = all(
-                    getattr(item, attr) == value for attr, value in data.items()
-                )
-            elif hasattr(data, "__iter__") and not isinstance(data, str):
-                found = all(
-                    getattr(item, attr) == value
-                    for value, attr in zip(data, accessors, strict=False)
-                )
-            else:
-                found = getattr(item, accessors[0]) == data
+            match data:
+                case Mapping():
+                    found = all(
+                        getattr(item, attr) == value for attr, value in data.items()
+                    )
+                case Iterable() if not isinstance(data, str):
+                    found = all(
+                        getattr(item, attr) == value
+                        for value, attr in zip(data, accessors, strict=False)
+                    )
+                case _:
+                    found = getattr(item, accessors[0]) == data
 
             if found:
                 return item
@@ -85,50 +97,64 @@ class Row(Generic[T]):
         :param attr: The attribute to change.
         :param value: The new attribute value.
         """
+        notify = not attr.startswith("_") and self._source is not None
+        if notify:
+            self._source.notify("pre_change", item=self)
         super().__setattr__(attr, value)
-        if not attr.startswith("_"):
-            if self._source is not None:
-                self._source.notify("change", item=self)
-
-    def __getattr__(self, attr: str) -> T:
-        return super().__getattr__(attr)
+        if notify:
+            self._source.notify("change", item=self)
 
     def __delattr__(self, attr: str) -> None:
         """Remove an attribute from the Row object, notifying the source of the change.
 
         :param attr: The attribute to change.
         """
+        notify = not attr.startswith("_") and self._source is not None
+        if notify:
+            self._source.notify("pre_change", item=self)
         super().__delattr__(attr)
-        if not attr.startswith("_"):
-            if self._source is not None:
-                self._source.notify("change", item=self)
+        if notify:
+            self._source.notify("change", item=self)
 
 
 class ListSource(Source):
     _data: list[Row]
+    _accessors: list[str] | None
 
-    def __init__(self, accessors: Iterable[str], data: Iterable | None = None):
+    def __init__(
+        self,
+        accessors: Iterable[str] | None = None,
+        data: Iterable | None = None,
+    ):
         """A data source to store an ordered list of multiple data values.
 
-        :param accessors: A list of attribute names for accessing the value
-            in each column of the row.
+        :param accessors: A list of attribute names for accessing the value in each
+            column of the row. If omitted, only row data must be specified as a mapping.
         :param data: The initial list of items in the source. Items are converted as
             shown [above][listsource-item].
         """
         super().__init__()
-        if isinstance(accessors, str) or not hasattr(accessors, "__iter__"):
-            raise ValueError("accessors should be a list of attribute names")
-
-        # Copy the list of accessors
-        self._accessors = list(accessors)
-        if len(self._accessors) == 0:
-            raise ValueError("ListSource must be provided a list of accessors")
+        match accessors:
+            case None:
+                self._accessors = None
+            case Iterable() if not isinstance(accessors, str):
+                # Copy the list of accessors
+                self._accessors = list(accessors)
+            case _:
+                raise ValueError("accessors should be a list of attribute names")
 
         # Convert the data into row objects
         if data is not None:
             self._data = [self._create_row(value) for value in data]
         else:
             self._data = []
+
+    @property
+    def accessors(self) -> list[str] | None:
+        """The attribute names for accessing the value in each column of a row."""
+        if self._accessors is None:
+            return None
+        return self._accessors.copy()
 
     ######################################################################
     # Methods required by the ListSource interface
@@ -145,6 +171,7 @@ class ListSource(Source):
     def __delitem__(self, index: int) -> None:
         """Deletes the item at position `index` of the list."""
         row = self._data[index]
+        self.notify("pre_remove", index=index, item=row)
         del self._data[index]
         self.notify("remove", index=index, item=row)
 
@@ -156,10 +183,13 @@ class ListSource(Source):
     def _create_row(self, data: object) -> Row:
         if isinstance(data, Mapping):
             row = Row(**data)
-        elif hasattr(data, "__iter__") and not isinstance(data, str):
-            row = Row(**dict(zip(self._accessors, data, strict=False)))
+        elif self._accessors is not None:
+            if hasattr(data, "__iter__") and not isinstance(data, str):
+                row = Row(**dict(zip(self._accessors, data, strict=False)))
+            else:
+                row = Row(**{self._accessors[0]: data})
         else:
-            row = Row(**{self._accessors[0]: data})
+            raise ValueError("ListSource requires accessors for non-mapping row data")
         row._source = self
         return row
 
@@ -175,11 +205,13 @@ class ListSource(Source):
             into a Row object.
         """
         row = self._create_row(value)
+        self.notify("pre_change", item=self._data[index])
         self._data[index] = row
-        self.notify("insert", index=index, item=row)
+        self.notify("change", item=row)
 
     def clear(self) -> None:
         """Clear all data from the data source."""
+        self.notify("pre_clear")
         self._data = []
         self.notify("clear")
 
@@ -192,6 +224,7 @@ class ListSource(Source):
         :returns: The newly constructed Row object.
         """
         row = self._create_row(data)
+        self.notify("pre_insert", index=index, item=row)
         self._data.insert(index, row)
         self.notify("insert", index=index, item=row)
         return row
@@ -255,6 +288,7 @@ class ListSource(Source):
                 accessors=self._accessors,
                 start=start,
                 error=f"No row matching {data!r} in data",
+                value_type="row",
             )
         except ValueError:
             if default is UNDEFINED:

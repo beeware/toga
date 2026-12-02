@@ -106,7 +106,7 @@ class ScreenshotGeneratorApp(toga.App):
 
     def create_mapview(self):
         return toga.MapView(
-            zoom=3,
+            zoom=13,
             pins=[toga.MapPin((-31.95064, 115.85889), title="Yagan Square")],
             margin=10,
             width=self.MAX_WIDTH,
@@ -115,22 +115,20 @@ class ScreenshotGeneratorApp(toga.App):
 
     def create_multilinetextinput(self):
         return toga.MultilineTextInput(
-            value="\n".join(
-                [
-                    "I am the very model of a modern Major-General.",
-                    "I've information vegetable, animal, and mineral.",
-                    "I know the kings of England, and I quote the fights historical",
-                    "From Marathon to Waterloo, in order categorical.",
-                    "I'm very well acquainted, too, with matters mathematical,",
-                    "I understand equations, both the simple and quadratical,",
-                    "About binomial theorem I'm teeming with a lot o' news,",
-                    "With many cheerful facts about the square of the hypotenuse.",
-                    "",
-                    "I'm very good at integral and differential calculus;",
-                    "I know the scientific names of beings animalculous:",
-                    "In short, in matters vegetable, animal, and mineral,",
-                    "I am the very model of a modern Major-General.",
-                ]
+            value=(
+                "I am the very model of a modern Major-General.\n"
+                "I've information vegetable, animal, and mineral.\n"
+                "I know the kings of England, and I quote the fights historical\n"
+                "From Marathon to Waterloo, in order categorical.\n"
+                "I'm very well acquainted, too, with matters mathematical,\n"
+                "I understand equations, both the simple and quadratical,\n"
+                "About binomial theorem I'm teeming with a lot o' news,\n"
+                "With many cheerful facts about the square of the hypotenuse.\n"
+                "\n"
+                "I'm very good at integral and differential calculus;\n"
+                "I know the scientific names of beings animalculous:\n"
+                "In short, in matters vegetable, animal, and mineral,\n"
+                "I am the very model of a modern Major-General."
             ),
             margin=10,
             width=self.MAX_WIDTH,
@@ -216,7 +214,7 @@ class ScreenshotGeneratorApp(toga.App):
 
     def create_table(self):
         return toga.Table(
-            headings=["Name", "Age", "Planet"],
+            columns=["Name", "Age", "Planet"],
             data=[
                 ("Arthur Dent", 42, "Earth"),
                 ("Ford Prefect", 37, "Betelgeuse Five"),
@@ -252,7 +250,7 @@ class ScreenshotGeneratorApp(toga.App):
 
     def create_tree(self):
         tree = toga.Tree(
-            headings=["Name", "Age", "Status"],
+            columns=["Name", "Age", "Status"],
             data={
                 "Earth": {
                     ("Arthur Dent", 42, "Anxious"): None,

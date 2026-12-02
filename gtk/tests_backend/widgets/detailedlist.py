@@ -41,7 +41,11 @@ class DetailedListProbe(SimpleProbe):
 
     @property
     def max_scroll_position(self):
-        return int(self.native_vadj.get_upper() - self.native_vadj.get_page_size())
+        return self.scroll_limit - int(self.native_vadj.get_page_size())
+
+    @property
+    def scroll_limit(self):
+        return int(self.native_vadj.get_upper())
 
     @property
     def scroll_position(self):
@@ -53,6 +57,9 @@ class DetailedListProbe(SimpleProbe):
 
     async def select_row(self, row, add=False):
         self.native_detailedlist.select_row(self.impl.store[row])
+
+    async def deselect_all(self):
+        self.native_detailedlist.unselect_all()
 
     def refresh_available(self):
         return self.impl.native_revealer.get_child_revealed()

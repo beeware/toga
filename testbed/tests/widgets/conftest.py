@@ -9,7 +9,12 @@ import pytest
 import toga
 from toga.style.pack import TOP
 
-from ..conftest import skip_on_platforms, xfail_on_platforms
+from ..conftest import (
+    skip_on_backends,
+    skip_on_platforms,
+    xfail_on_backends,
+    xfail_on_platforms,
+)
 from .probe import get_probe
 
 
@@ -85,6 +90,14 @@ def verify_vertical_text_align():
     return TOP
 
 
+@pytest.fixture
+def verify_focus_align():
+    """Whether to verify text alignment change under focus; used for widgets
+    with problematic behavior under that case.  False by default since it's heavy
+    and only some widgets truly need it to prevent regression."""
+    return False
+
+
 @contextmanager
 def safe_create():
     """A context manager to protect against widgets that can't be instantiated.
@@ -120,10 +133,14 @@ def build_cleanup_test(
     kwargs=None,
     skip_platforms=(),
     xfail_platforms=(),
+    skip_backends=(),
+    xfail_backends=(),
 ):
     async def test_cleanup():
         skip_on_platforms(*skip_platforms)
         xfail_on_platforms(*xfail_platforms, reason="Leaks memory")
+        skip_on_backends(*skip_backends)
+        xfail_on_backends(*xfail_backends, reason="Leaks memory")
 
         local_args = () if args is None else args
         local_kwargs = {} if kwargs is None else kwargs
@@ -134,6 +151,10 @@ def build_cleanup_test(
         # Break potential reference cycles
         del widget, local_args, local_kwargs
         gc.collect()
+
+        if ref():
+            print(gc.get_referrers(ref()))
+
         assert ref() is None
 
     return test_cleanup

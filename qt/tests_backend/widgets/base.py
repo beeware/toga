@@ -6,9 +6,13 @@ from ..probe import BaseProbe
 
 
 class SimpleProbe(BaseProbe, FontMixin):
-    async def redraw(self, message=None, delay=0):
+    invalid_size_while_hidden = False
+    supports_tab_index = False
+    allows_readonly_focus = True
+
+    async def redraw(self, message=None, delay=0, wait_for=None):
         self.native.repaint()
-        await super().redraw(message=message, delay=delay)
+        await super().redraw(message=message, delay=delay, wait_for=wait_for)
 
     def __init__(self, widget):
         super().__init__()
@@ -48,6 +52,11 @@ class SimpleProbe(BaseProbe, FontMixin):
         return toga_color(self.native.palette().color(self.native.backgroundRole()))
 
     @property
+    def font(self):
+        # This is checking what we ask for, not what we get
+        return self.native.font()
+
+    @property
     def hidden(self):
         return not self.native.isVisible()
 
@@ -72,6 +81,11 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def is_hidden(self):
         return not self.native.isVisible()
+
+    async def ensure_focus(self, message=None):
+        self.widget.focus()
+        await self.redraw("Widget has been given focus" if message is None else message)
+        assert self.has_focus
 
     @property
     def has_focus(self):

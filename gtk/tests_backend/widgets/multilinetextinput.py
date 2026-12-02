@@ -8,6 +8,8 @@ from .properties import toga_color, toga_text_align_from_justification
 
 class MultilineTextInputProbe(SimpleProbe):
     native_class = Gtk.ScrolledWindow
+    redo_available = True
+    supports_simulate_mouse_wheel = False
 
     if GTK_VERSION >= (4, 0, 0):
         pytest.skip("GTK4 doesn't support multiline text input yet")
@@ -121,3 +123,10 @@ class MultilineTextInputProbe(SimpleProbe):
 
     def set_cursor_at_end(self):
         pytest.skip("Cursor positioning not supported on this platform")
+
+    def paste_rich_text(self, text):
+        pytest.skip("Pasting rich text not supported on this platform")
+
+    @property
+    def typing_font(self):
+        pytest.skip("Pasting rich text not supported on this platform")

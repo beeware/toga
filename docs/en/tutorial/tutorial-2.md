@@ -1,4 +1,4 @@
-# You put the box inside another box...
+# Managing layout
 
 If you've done any GUI programming before, you will know that one of the biggest problems that any widget toolkit solves is how to put widgets on the screen in the right place. Different widget toolkits use different approaches - constraints, packing models, and grid-based models are all common. Toga's Pack style engine borrows heavily from an approach that is new for widget toolkits, but well proven in computing: Cascading Style Sheets (CSS).
 
@@ -10,9 +10,13 @@ To see how this works in practice, lets look at a more complex example, involvin
 
 Here's the source code:
 
+<!-- fmt:off -->
+
 ```python
--8<-  "tutorial2/tutorial/app.py"
+-8<- "tutorial2/tutorial/app.py"
 ```
+
+<!-- fmt:on -->
 
 In order to render the icons, you will need to move the icons folder into the same directory as your app file.
 

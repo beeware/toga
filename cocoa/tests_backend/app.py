@@ -1,20 +1,19 @@
 from pathlib import Path
 
 import PIL.Image
-from rubicon.objc import SEL, NSPoint, ObjCClass, objc_id, send_message
+import pytest
+from rubicon.objc import SEL, ObjCClass, objc_id, send_message
 
 import toga
-from toga_cocoa.keys import cocoa_key, toga_key
+from toga_cocoa.keys import toga_key
 from toga_cocoa.libs import (
     NSApplication,
-    NSEvent,
-    NSEventModifierFlagShift,
-    NSEventType,
     NSPanel,
     NSWindow,
 )
 
 from .dialogs import DialogsMixin
+from .keys import create_key_event
 from .probe import BaseProbe, NSRunLoop
 
 NSDate = ObjCClass("NSDate")
@@ -26,6 +25,9 @@ class AppProbe(BaseProbe, DialogsMixin):
     supports_current_window_assignment = True
     supports_dark_mode = True
     edit_menu_noop_enabled = False
+    supports_psutil = True
+    beep_delay = 0.1
+    control_key = toga.Key.MOD_3
 
     def __init__(self, app):
         super().__init__()
@@ -37,11 +39,13 @@ class AppProbe(BaseProbe, DialogsMixin):
 
     @property
     def config_path(self):
-        return Path.home() / "Library/Preferences/org.beeware.toga.testbed"
+        return (
+            Path.home() / "Library/Application Support/org.beeware.toga.testbed/Config"
+        )
 
     @property
     def data_path(self):
-        return Path.home() / "Library/Application Support/org.beeware.toga.testbed"
+        return Path.home() / "Library/Application Support/org.beeware.toga.testbed/Data"
 
     @property
     def cache_path(self):
@@ -50,6 +54,22 @@ class AppProbe(BaseProbe, DialogsMixin):
     @property
     def logs_path(self):
         return Path.home() / "Library/Logs/org.beeware.toga.testbed"
+
+    @property
+    def desktop_path(self):
+        return Path.home() / "Desktop"
+
+    @property
+    def documents_path(self):
+        return Path.home() / "Documents"
+
+    @property
+    def downloads_path(self):
+        return Path.home() / "Downloads"
+
+    @property
+    def pictures_path(self):
+        return Path.home() / "Pictures"
 
     @property
     def is_cursor_visible(self):
@@ -76,6 +96,7 @@ class AppProbe(BaseProbe, DialogsMixin):
                 (205, 226, 243, 255),
                 (211, 226, 243, 255),
                 (211, 230, 245, 255),
+                (214, 229, 243, 255),
             }
             mid_color = img.getpixel((img.size[0] // 3, img.size[1] // 3))
             assert mid_color in {
@@ -83,6 +104,7 @@ class AppProbe(BaseProbe, DialogsMixin):
                 (6, 204, 8, 255),
                 (14, 197, 8, 255),
                 (105, 192, 32, 255),
+                (92, 201, 61, 255),
             }
         else:
             # The default icon is transparent background, and brown in the center.
@@ -94,6 +116,7 @@ class AppProbe(BaseProbe, DialogsMixin):
                 (138, 107, 64, 255),
                 (138, 108, 64, 255),
                 (149, 119, 73, 255),
+                (144, 120, 80, 255),
             }
 
     def _menu_item(self, path):
@@ -116,7 +139,7 @@ class AppProbe(BaseProbe, DialogsMixin):
                 if menu is None:
                     raise AssertionError(
                         f"Menu {' > '.join(orig_path)} not found; "
-                        f"{str(item.title)} does not have a submenu"
+                        f"{item.title!s} does not have a submenu"
                     )
             else:
                 # No more path segments; we've found the full path.
@@ -234,38 +257,7 @@ class AppProbe(BaseProbe, DialogsMixin):
                 assert item.title == title
 
     def keystroke(self, combination):
-        key, modifiers = cocoa_key(combination)
-        key_code = {
-            "a": 0,
-            "A": 0,
-            "1": 18,
-            "!": 18,
-            "'": 39,
-            ";": 41,
-            "|": 42,
-            " ": 49,
-            chr(0xF708): 96,  # F5
-            chr(0xF729): 115,  # Home
-            # This only works because we're *not* testing the numeric 5
-            "5": 87,
-        }[key]
-
-        # Add the shift modifier to disambiguate shifted keys from non-shifted
-        if key in {"!", "|"}:
-            modifiers |= NSEventModifierFlagShift
-
-        event = NSEvent.keyEventWithType(
-            NSEventType.KeyDown,
-            location=NSPoint(0, 0),  # key presses don't have a location.
-            modifierFlags=modifiers,
-            timestamp=0,
-            windowNumber=self.app.main_window._impl.native.windowNumber,
-            context=None,
-            characters="?",
-            charactersIgnoringModifiers="?",
-            isARepeat=False,
-            keyCode=key_code,
-        )
+        event = create_key_event(self.app, combination)
         return toga_key(event)
 
     async def restore_standard_app(self):
@@ -372,3 +364,11 @@ class AppProbe(BaseProbe, DialogsMixin):
             restype=None,
             argtypes=[objc_id],
         )
+
+    async def assert_event_loop(self):
+        pytest.skip("Test not implemented for this platform")
+
+    def trigger_lifecycle_notification(self, selector, *args):
+        """Directly invoke a method on the app's native delegate, simulating the
+        native lifecycle notification that would normally trigger it."""
+        return getattr(self.app._impl.native.delegate, selector)(*args)

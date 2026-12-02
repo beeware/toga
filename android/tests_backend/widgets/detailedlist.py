@@ -66,9 +66,11 @@ class DetailedListProbe(SimpleProbe):
 
     @property
     def max_scroll_position(self):
-        return (
-            self.linear_layout.getHeight() - self.scroll_view.getHeight()
-        ) / self.scale_factor
+        return self.scroll_limit - self.scroll_view.getHeight() / self.scale_factor
+
+    @property
+    def scroll_limit(self):
+        return self.linear_layout.getHeight() / self.scale_factor
 
     @property
     def scroll_position(self):
@@ -79,6 +81,9 @@ class DetailedListProbe(SimpleProbe):
 
     async def select_row(self, row, add=False):
         self._row_layout(row).performClick()
+
+    async def deselect_all(self):
+        self.impl._clear_selection()
 
     def refresh_available(self):
         return self.scroll_position <= 0

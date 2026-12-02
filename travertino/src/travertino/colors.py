@@ -1,16 +1,69 @@
 from __future__ import annotations
 
 import string
+import warnings
+from abc import ABC, abstractmethod
 
 from .constants import *  # noqa: F403
+
+# Make sure deprecation warnings are shown by default
+warnings.filterwarnings("default", category=DeprecationWarning)
 
 
 def _clamp(value, lower, upper):
     return min(upper, max(lower, value))
 
 
-class Color:
-    """A base class for all colorspace representations."""
+class Color(ABC):
+    """A base class for all colorspace representations.
+
+    Not meant to be used directly.
+    """
+
+    __slots__ = ["_a"]
+
+    @staticmethod
+    def parse(value: Color | str) -> Color:
+        """Parse a color from a value.
+
+        Accepts:
+        * An rgb() or hsl() instance
+        * A named color
+        * '#rgb'
+        * '#rgba'
+        * '#rrggbb'
+        * '#rrggbbaa'
+        """
+
+        # Has to be explicitly Color, not cls; could be called from rgb or hsl
+        if isinstance(value, Color):
+            return value
+
+        elif isinstance(value, str):
+            if result := NAMED_COLOR.get(value.lower()):
+                return result
+
+            pound, *digits = value
+            if pound == "#" and all(d in string.hexdigits for d in digits):
+                if len(digits) in {3, 4}:
+                    r, g, b, *a = digits
+                    return rgb(
+                        r=int(f"{r}{r}", 16),
+                        g=int(f"{g}{g}", 16),
+                        b=int(f"{b}{b}", 16),
+                        a=(int(f"{a[0]}{a[0]}", 16) / 0xFF) if a else 1.0,
+                    )
+
+                elif len(digits) in {6, 8}:
+                    r1, r2, g1, g2, b1, b2, *a = digits
+                    return rgb(
+                        r=int(f"{r1}{r2}", 16),
+                        g=int(f"{g1}{g2}", 16),
+                        b=int(f"{b1}{b2}", 16),
+                        a=(int(f"{a[0]}{a[1]}", 16) / 0xFF) if a else 1.0,
+                    )
+
+        raise ValueError(f"Unknown color: {value!r}")
 
     def __eq__(self, other):
         try:
@@ -32,11 +85,28 @@ class Color:
 
     @property
     def a(self) -> float:
+        """The color's alpha, or transparency, as a float from 0 to 1."""
         return self._a
+
+    @property
+    @abstractmethod
+    def rgb(self) -> rgb:
+        """This color in RGB format. If it's already RGB, returns the object itself.
+
+        Also accessible via the alias `rgba`.
+        """
 
     @property
     def rgba(self) -> rgb:
         return self.rgb
+
+    @property
+    @abstractmethod
+    def hsl(self) -> hsl:
+        """This color in HSL format. If it's already HSL, returns the object itself.
+
+        Also accessible via the alias `rgba`.
+        """
 
     @property
     def hsla(self) -> hsl:
@@ -136,9 +206,22 @@ class Color:
 
 
 class rgb(Color):
-    """A representation of an RGB(A) color."""
+    __slots__ = ["_r", "_g", "_b", "_hsl"]  # noqa: RUF023
 
-    def __init__(self, r, g, b, a=1.0):
+    def __init__(self, r: int, g: int, b: int, a: float = 1.0):
+        """A color specified via red, green, and blue channels, plus transparency.
+
+        Also accessible via the alias `rgba`.
+
+        :param r: The color's red value, as an integer from 0 to 255. Higher or lower
+            values will be clipped.
+        :param g: The color's green value, as an integer from 0 to 255. Higher or lower
+            values will be clipped.
+        :param b: The color's blue value, as an integer from 0 to 255. Higher or lower
+            values will be clipped.
+        :param a: The color's alpha, or transparency, as a float from 0 to 1. Higher or
+            lower values will be clipped. Defaults to fully opaque.
+        """
         self._r = self._validate_band("red", r)
         self._g = self._validate_band("green", g)
         self._b = self._validate_band("blue", b)
@@ -164,14 +247,17 @@ class rgb(Color):
 
     @property
     def r(self) -> int:
+        """The color's red value, as an integer from 0 to 255."""
         return self._r
 
     @property
     def g(self) -> int:
+        """The color's green value, as an integer from 0 to 255."""
         return self._g
 
     @property
     def b(self) -> int:
+        """The color's blue value, as an integer from 0 to 255."""
         return self._b
 
     @property
@@ -218,11 +304,24 @@ rgba = rgb
 
 
 class hsl(Color):
-    """A representation of an HSL(A) color."""
+    __slots__ = ["_h", "_s", "_l", "_rgb"]  # noqa: RUF023
 
-    def __init__(self, h, s, l, a=1.0):  # noqa: E741
+    def __init__(self, h: int, s: float, l: float, a: float = 1.0):  # noqa: E741
+        """A color specified via hue, saturation, and lightness, plus transparency.
+
+        Also accessible via the alias `hsla`.
+
+        :param h: The color's hue, as an integer from 0 to 360. Higher or lower values
+            will wrap around.
+        :param s: The color's saturation, as a float from 0 to 1. Higher or lower values
+            will be clipped.
+        :param l: The color's lightness, as a float from 0 to 1. Higher or lower values
+            will be clipped.
+        :param a: The color's alpha, or transparency, as a float from 0 to 1. Higher or
+            lower values will be clipped. Defaults to fully opaque.
+        """
         try:
-            self._h = round(h) % 360
+            self._h = round(h) % 360  # noqa: RUF057
         except TypeError as exc:
             raise TypeError(f"Value for hue must be a number; got {h!r}") from exc
         self._s = self._validate_zero_to_one("saturation", s)
@@ -240,14 +339,17 @@ class hsl(Color):
 
     @property
     def h(self) -> int:
+        """The color's hue, as an integer from 0 to 360."""
         return self._h
 
     @property
     def s(self) -> float:
+        """The color's saturation, as a float from 0 to 1."""
         return self._s
 
     @property
     def l(self) -> float:  # noqa: E743
+        """The color's lightness, as a float from 0 to 1."""
         return self._l
 
     @property
@@ -284,47 +386,23 @@ class hsl(Color):
 # As in CSS, hsla is simply a direct alias for hsl.
 hsla = hsl
 
+######################################################################
+# 12-2025: Backwards compatibility for Travertino/Toga < 0.5.4
+######################################################################
 
-def color(value: str) -> Color:
-    """Parse a color from a value.
 
-    Accepts:
-    * An rgb() or hsl() instance
-    * A named color
-    * '#rgb'
-    * '#rgba'
-    * '#rrggbb'
-    * '#rrggbbaa'
-    """
+def color(value: Color | str) -> Color:
+    warnings.warn(
+        "The color() function is deprecated. Use Color.parse() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return Color.parse(value)
 
-    if isinstance(value, Color):
-        return value
 
-    elif isinstance(value, str):
-        if result := NAMED_COLOR.get(value.lower()):
-            return result
-
-        pound, *digits = value
-        if pound == "#" and all(d in string.hexdigits for d in digits):
-            if len(digits) in {3, 4}:
-                r, g, b, *a = digits
-                return rgb(
-                    r=int(f"{r}{r}", 16),
-                    g=int(f"{g}{g}", 16),
-                    b=int(f"{b}{b}", 16),
-                    a=(int(f"{a[0]}{a[0]}", 16) / 0xFF) if a else 1.0,
-                )
-
-            elif len(digits) in {6, 8}:
-                r1, r2, g1, g2, b1, b2, *a = digits
-                return rgb(
-                    r=int(f"{r1}{r2}", 16),
-                    g=int(f"{g1}{g2}", 16),
-                    b=int(f"{b1}{b2}", 16),
-                    a=(int(f"{a[0]}{a[1]}", 16) / 0xFF) if a else 1.0,
-                )
-
-    raise ValueError(f"Unknown color: {value!r}")
+######################################################################
+# End backwards compatibility
+######################################################################
 
 
 NAMED_COLOR = {
@@ -485,7 +563,7 @@ __all__ = [
     "rgb",
     "hsla",
     "hsl",
-    "color",
+    "color",  # Backwards compatibility for Toga < 0.5.0
     "NAMED_COLOR",
     "TRANSPARENT",  # noqa: F405
 ] + [name.upper() for name in NAMED_COLOR]

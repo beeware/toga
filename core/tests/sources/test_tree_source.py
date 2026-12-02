@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -59,7 +59,6 @@ def source(listener):
 @pytest.mark.parametrize(
     "value",
     [
-        None,
         42,
         "not a list",
     ],
@@ -73,13 +72,72 @@ def test_invalid_accessors(value):
         TreeSource(accessors=value)
 
 
-def test_accessors_required():
-    """A list source must specify *some* accessors."""
+def test_accessors_optional_for_mapping_data():
+    """A tree source can omit accessors if node data is mapping-based."""
+    source = TreeSource(
+        data=[
+            (
+                {"value": "root"},
+                [
+                    ({"value": "child"}, None),
+                ],
+            )
+        ],
+    )
+
+    assert len(source) == 1
+    assert source.accessors is None
+    assert source[0].value == "root"
+    assert source[0][0].value == "child"
+
+
+def test_empty_accessors_for_sequence_data():
+    """If there is an empty accessor list, rows have no attributes."""
+    source = TreeSource(accessors=[], data=[(("root", 1), None)])
+
+    assert len(source) == 1
+    assert source.accessors == []
+    assert not hasattr(source[0], "value")
+
+
+def test_accessors_omitted_for_mapping_data():
+    """A tree source defaults to no accessors when omitted."""
+    source = TreeSource(data=[({"value": "root"}, None)])
+
+    assert len(source) == 1
+    assert source.accessors is None
+    assert source[0].value == "root"
+
+
+def test_non_mapping_data_requires_accessors():
+    """A tree source without accessors rejects non-mapping node data."""
     with pytest.raises(
         ValueError,
-        match=r"TreeSource must be provided a list of accessors",
+        match=r"TreeSource requires accessors for non-mapping node data",
     ):
-        TreeSource(accessors=[], data=[1, 2, 3])
+        TreeSource(data=[(("root", 1), None)])
+
+
+def test_non_mapping_insert_requires_accessors():
+    """Inserting non-mapping node data requires accessors."""
+    source = TreeSource(data=[({"value": "root"}, None)])
+
+    with pytest.raises(
+        ValueError,
+        match=r"TreeSource requires accessors for non-mapping node data",
+    ):
+        source.insert(0, ("new", 2))
+
+
+def test_scalar_insert_requires_accessors():
+    """Inserting scalar node data requires accessors."""
+    source = TreeSource(data=[({"value": "root"}, None)])
+
+    with pytest.raises(
+        ValueError,
+        match=r"TreeSource requires accessors for non-mapping node data",
+    ):
+        source.insert(0, "new")
 
 
 def test_accessors_copied():
@@ -389,7 +447,10 @@ def test_modify_roots(source, listener):
     del source[1]
 
     # Removal notification was sent
-    listener.remove.assert_called_once_with(parent=None, index=1, item=root)
+    assert listener.mock_calls == [
+        call.source_pre_remove(parent=None, index=1, item=root),
+        call.source_remove(parent=None, index=1, item=root),
+    ]
     listener.reset_mock()
 
     # Root is no longer associated with the source
@@ -412,7 +473,10 @@ def test_modify_roots(source, listener):
     assert old_root_0._parent is None
 
     # Change notification was sent, the change is associated with the new item
-    listener.change.assert_called_once_with(item=source[0])
+    assert listener.mock_calls == [
+        call.source_pre_change(item=old_root_0),
+        call.source_change(item=source[0]),
+    ]
 
     # Source's root count hasn't changed
     assert len(source) == 1
@@ -430,7 +494,7 @@ def test_clear(source, listener):
     assert len(source) == 0
 
     # Clear notification was sent
-    listener.clear.assert_called_once_with()
+    assert listener.mock_calls == [call.source_pre_clear(), call.source_clear()]
 
 
 @pytest.mark.parametrize(
@@ -454,11 +518,10 @@ def test_insert(source, listener, index, actual_index):
     assert source[actual_index].val1 == "new"
 
     # Insert notification was sent, the change is associated with the new item
-    listener.insert.assert_called_once_with(
-        parent=None,
-        index=actual_index,
-        item=new_child,
-    )
+    assert listener.mock_calls == [
+        call.source_pre_insert(parent=None, index=actual_index, item=new_child),
+        call.source_insert(parent=None, index=actual_index, item=new_child),
+    ]
 
 
 def test_insert_with_children(source, listener):
@@ -487,11 +550,10 @@ def test_insert_with_children(source, listener):
     assert not source[1][1].can_have_children()
 
     # Insert notification was sent, the change is associated with the new item
-    listener.insert.assert_called_once_with(
-        parent=None,
-        index=1,
-        item=new_child,
-    )
+    assert listener.mock_calls == [
+        call.source_pre_insert(parent=None, index=1, item=new_child),
+        call.source_insert(parent=None, index=1, item=new_child),
+    ]
 
 
 def test_append(source, listener):
@@ -506,11 +568,10 @@ def test_append(source, listener):
     assert source[2].val1 == "new"
 
     # Insert notification was sent, the change is associated with the new item
-    listener.insert.assert_called_once_with(
-        parent=None,
-        index=2,
-        item=new_child,
-    )
+    assert listener.mock_calls == [
+        call.source_pre_insert(parent=None, index=2, item=new_child),
+        call.source_insert(parent=None, index=2, item=new_child),
+    ]
 
 
 def test_append_with_children(source, listener):
@@ -538,11 +599,10 @@ def test_append_with_children(source, listener):
     assert not source[2][1].can_have_children()
 
     # Insert notification was sent, the change is associated with the new item
-    listener.insert.assert_called_once_with(
-        parent=None,
-        index=2,
-        item=new_child,
-    )
+    assert listener.mock_calls == [
+        call.source_pre_insert(parent=None, index=2, item=new_child),
+        call.source_insert(parent=None, index=2, item=new_child),
+    ]
 
 
 def test_remove_root(source, listener):
@@ -557,7 +617,10 @@ def test_remove_root(source, listener):
     assert root._source is None
 
     # Removal notification was sent
-    listener.remove.assert_called_once_with(parent=None, index=1, item=root)
+    assert listener.mock_calls == [
+        call.source_pre_remove(parent=None, index=1, item=root),
+        call.source_remove(parent=None, index=1, item=root),
+    ]
 
 
 def test_remove_child(source, listener):
@@ -576,7 +639,10 @@ def test_remove_child(source, listener):
     assert node._parent is None
 
     # Removal notification was sent
-    listener.remove.assert_called_once_with(parent=source[1], index=1, item=node)
+    assert listener.mock_calls == [
+        call.source_pre_remove(parent=source[1], index=1, item=node),
+        call.source_remove(parent=source[1], index=1, item=node),
+    ]
 
 
 def test_remove_non_root(source, listener):
@@ -612,3 +678,22 @@ def test_find(source):
 
     # Find the child by a full match of values, starting at the first match
     assert source.find({"val1": "group1", "val2": 333}) == root2
+
+
+def test_non_mapping_find_requires_accessors():
+    """Finding non-mapping row data requires accessors."""
+    source = TreeSource(data=[({"value": "root"}, [({"value": "child"}, None)])])
+
+    # Find on a source
+    with pytest.raises(
+        ValueError,
+        match=r"find\(\) requires accessors for non-mapping node data",
+    ):
+        source.find(1)
+
+    # Find on a node
+    with pytest.raises(
+        ValueError,
+        match=r"find\(\) requires accessors for non-mapping node data",
+    ):
+        source[0].find(1)

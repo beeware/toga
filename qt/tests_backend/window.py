@@ -1,6 +1,5 @@
 import asyncio
 
-import pytest
 from PySide6.QtCore import Qt
 from toga_qt.libs import IS_WAYLAND
 
@@ -43,8 +42,8 @@ class WindowProbe(BaseProbe):
             self.supports_minimize = False
 
     async def wait_for_window(self, message, state=None):
-        # 0.15 seconds to allow window size tests to ensure
-        # the correct size amd retain correct focus.
+        # 0.15 seconds to allow window size operations to propagate
+        # events.
         await self.redraw(message, 0.15)
         if state == WindowState.MINIMIZED and IS_WAYLAND:
             state = WindowState.NORMAL
@@ -81,7 +80,7 @@ class WindowProbe(BaseProbe):
     def is_resizable(self):
         min_size = self.native.minimumSize()
         max_size = self.native.maximumSize()
-        return not (min_size == max_size)
+        return min_size != max_size
 
     @property
     def is_closable(self):
@@ -103,13 +102,19 @@ class WindowProbe(BaseProbe):
         return self.window._impl.get_window_state(in_progress_state=False)
 
     def has_toolbar(self):
-        raise pytest.skip("Toolbar is not implemented on Qt yet")
+        return self.window._impl.toolbar_native is not None
 
     def assert_is_toolbar_separator(self, index, section=False):
-        raise pytest.skip("Toolbar is not implemented on Qt yet")
+        assert self.window._impl.toolbar_native.actions()[index].isSeparator()
 
-    def assert_toolbar_item(self, index, label, tooltip, has_icon, enabled):
-        raise pytest.skip("Toolbar is not implemented on Qt yet")
+    def assert_toolbar_item(self, index, separators, label, tooltip, has_icon, enabled):
+        action = self.window._impl.toolbar_native.actions()[index]
+        assert action.text() == label
+        if tooltip is None:
+            tooltip = "No Tooltip"
+        assert action.toolTip() == tooltip
+        assert action.icon().isNull() != has_icon
+        assert action.isEnabled() == enabled
 
     def press_toolbar_button(self, index):
-        raise pytest.skip("Toolbar is not implemented on Qt yet")
+        self.window._impl.toolbar_native.actions()[index].trigger()

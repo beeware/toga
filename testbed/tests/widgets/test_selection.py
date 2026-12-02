@@ -6,6 +6,7 @@ import toga
 from toga.constants import CENTER
 from toga.sources import ListSource
 
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
     test_background_color,
@@ -20,6 +21,12 @@ from .properties import (  # noqa: F401
     test_text_align,
 )
 
+skip_on_backends(
+    "toga_textual",
+    reason="Selection is not implemented on Textual.",
+    allow_module_level=True,
+)
+
 # FIXME: 2023-05-31 GTK's focus APIs are completely broken for GTK.ComboBox. The
 # widget *can* accept focus, but invoking `grab_focus()` doesn't trigger any of
 # the usual focus infrastructure, it doesn't send focus-in/out-event even when
@@ -27,7 +34,7 @@ from .properties import (  # noqa: F401
 # make out, there's an internal private widget that actually gets the focus, but
 # that widget isn't visible to GObject. We can't use test_focus_noop because
 # the textinput *does* lose focus when focus() is invoked on selection.
-if toga.platform.current_platform == "linux":
+if toga.platform.backend == "toga_gtk":
     pass
 elif toga.platform.current_platform == "android":
     # This widget can't be given focus on Android.
@@ -55,7 +62,6 @@ def verify_vertical_text_align():
 test_cleanup = build_cleanup_test(
     toga.Selection,
     kwargs={"items": ["first", "second", "third"]},
-    xfail_platforms=("android", "windows"),
 )
 
 
@@ -171,6 +177,23 @@ async def test_selection_change(widget, probe):
     on_change_handler.assert_called_once_with(widget)
 
 
+async def test_selection_change_same_text(widget, probe):
+    """Selection signals are emitted even if only text changes"""
+    widget.items = ["Dubnium", "Dubnium"]
+
+    on_change_handler = Mock()
+    widget.on_change = on_change_handler
+
+    # Change the selection via GUI action
+    await probe.select_item()
+    await probe.redraw(
+        "An item with the same text has been selected by user interaction"
+    )
+
+    assert widget.value == "Dubnium"
+    on_change_handler.assert_called_once_with(widget)
+
+
 async def test_source_changes(widget, probe):
     """The selection responds to changes in the source."""
     on_change_handler = Mock()
@@ -282,6 +305,48 @@ async def test_source_changes(widget, probe):
     on_change_handler.reset_mock()
 
 
+async def test_source_change_while_open(widget, probe):
+    """An open selection is closed when the source changes, if the backend does so."""
+    if not probe.closes_on_source_change:
+        pytest.skip("This backend doesn't close the selection on a source change")
+
+    widget._accessor = "name"
+    source = ListSource(
+        accessors=["name", "value"],
+        data=[
+            {"name": "first", "value": 111},
+            {"name": "second", "value": 222},
+            {"name": "third", "value": 333},
+        ],
+    )
+    widget.items = source
+    await probe.redraw("Item list has been updated to use a source")
+
+    # Claim focus; inserting an item loses focus
+    await probe.ensure_focus()
+    source.append({"name": "new", "value": 999})
+    await probe.redraw("Item has been inserted into selection")
+    assert not probe.has_focus
+
+    # Regain focus; updating an item loses focus
+    await probe.ensure_focus()
+    source[0].name = "updated"
+    await probe.redraw("Item in selection has been changed")
+    assert not probe.has_focus
+
+    # Regain focus; removing an item loses focus
+    await probe.ensure_focus()
+    source.remove(source[1])
+    await probe.redraw("Item has been removed from selection")
+    assert not probe.has_focus
+
+    # Regain focus; clearing the selection loses focus
+    await probe.ensure_focus()
+    source.clear()
+    await probe.redraw("Selection has been cleared")
+    assert not probe.has_focus
+
+
 async def test_resize_on_content_change(widget, probe):
     """The size of the widget adapts to the longest element."""
     # This test will be an xfail on some platforms.
@@ -311,3 +376,39 @@ async def test_resize_on_content_change(widget, probe):
     await probe.redraw("The long item has been renamed")
     if probe.shrink_on_resize:
         assert probe.width == original_width
+
+
+async def test_flex_width_after_items_change(widget, probe):
+    """A flexible widget keeps its layout width after its items are replaced."""
+    widget.style.flex = 1
+    widget.items = ["first", "second", "third"]
+
+    # Allow any deferred native size adjustment to run.
+    await probe.redraw("Items have been replaced", delay=0.1)
+    assert probe.width > 350
+
+
+@pytest.mark.parametrize(
+    "method_name,args",
+    [
+        ("clear", {}),
+        ("change", {"item": "item"}),
+        ("insert", {"index": 0, "item": "item"}),
+        ("remove", {"index": 0, "item": "item"}),
+    ],
+)
+async def test_deprecated_methods(widget, method_name, args):
+    """Does the widget warn about the old ListListener API"""
+    impl = widget._impl
+    mock_method = Mock()
+    setattr(impl, f"source_{method_name}", mock_method)
+    method = getattr(impl, method_name)
+    warning_pattern = (
+        f"The {method_name}\\(\\) method is deprecated. "
+        f"Use source_{method_name}\\(\\) instead."
+    )
+
+    with pytest.warns(DeprecationWarning, match=warning_pattern):
+        method(**args)
+
+    mock_method.assert_called_once_with(**args)

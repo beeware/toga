@@ -1,10 +1,11 @@
+import os
 from pathlib import Path
 
 import PIL.Image
 import pytest
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QCursor
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtWidgets import QApplication, QDialog, QSystemTrayIcon
 from toga_qt.keys import qt_to_toga_key, toga_to_qt_key
 from toga_qt.libs import IS_WAYLAND
 
@@ -14,11 +15,16 @@ from .probe import BaseProbe
 
 
 class AppProbe(BaseProbe):
+    formal_name = "Toga Testbed (Qt)"
     supports_key = True
     supports_key_mod3 = True
     supports_current_window_assignment = True
     supports_dark_mode = True
     edit_menu_noop_enabled = True
+    supports_psutil = True
+    # Qt doesn't always beep immediately.
+    beep_delay = 5
+    control_key = toga.Key.MOD_1
 
     def __init__(self, app):
         super().__init__()
@@ -33,19 +39,48 @@ class AppProbe(BaseProbe):
 
     @property
     def config_path(self):
-        return Path.home() / ".config/testbed_qt"
+        return (
+            Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
+            / "testbed-qt"
+        )
 
     @property
     def data_path(self):
-        return Path.home() / ".local/share/testbed_qt"
+        return (
+            Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local/share"))
+            / "testbed-qt"
+        )
 
     @property
     def cache_path(self):
-        return Path.home() / ".cache/testbed_qt"
+        return (
+            Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
+            / "testbed-qt"
+        )
 
     @property
     def logs_path(self):
-        return Path.home() / ".local/state/testbed_qt/log"
+        return (
+            Path(os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local/state"))
+            / "testbed-qt/log"
+        )
+
+    # The CI environment resolves user-space folders to the default names.
+    @property
+    def desktop_path(self):
+        return Path.home() / "Desktop"
+
+    @property
+    def documents_path(self):
+        return Path.home() / "Documents"
+
+    @property
+    def downloads_path(self):
+        return Path.home() / "Downloads"
+
+    @property
+    def pictures_path(self):
+        return Path.home() / "Pictures"
 
     @property
     def is_cursor_visible(self):
@@ -81,7 +116,7 @@ class AppProbe(BaseProbe):
         self._activate_menu_item(["File", "Quit"])
 
     def activate_menu_about(self):
-        self._activate_menu_item(["Help", "About Toga Testbed"])
+        self._activate_menu_item(["Help", "About Toga Testbed (Qt)"])
 
     async def close_about_dialog(self):
         self.impl._about_dialog.done(QDialog.DialogCode.Accepted)
@@ -106,7 +141,10 @@ class AppProbe(BaseProbe):
         assert actual_titles == expected
 
     def assert_system_menus(self):
-        self.assert_menu_item(["Settings", "Configure Toga Testbed"], enabled=False)
+        self.assert_menu_item(
+            ["Settings", "Configure Toga Testbed (Qt)"],
+            enabled=False,
+        )
         self.assert_menu_item(["File", "Quit"], enabled=True)
 
         self.assert_menu_item(["File", "New Example Document"], enabled=True)
@@ -116,7 +154,7 @@ class AppProbe(BaseProbe):
         self.assert_menu_item(["File", "Save As..."], enabled=True)
         self.assert_menu_item(["File", "Save All"], enabled=True)
 
-        self.assert_menu_item(["Help", "About Toga Testbed"], enabled=True)
+        self.assert_menu_item(["Help", "About Toga Testbed (Qt)"], enabled=True)
 
         self.assert_menu_item(["Edit", "Undo"])
         self.assert_menu_item(["Edit", "Redo"])
@@ -147,16 +185,34 @@ class AppProbe(BaseProbe):
         pytest.xfail("Qt doesn't support opening documents by drag")
 
     def has_status_icon(self, status_icon):
-        pytest.skip("Status Icons not yet implemented on Qt")
+        return status_icon._impl.native is not None
 
     def status_menu_items(self, status_icon):
-        pytest.skip("Status Icons not yet implemented on Qt")
+        menu = status_icon._impl.native.contextMenu()
+        if menu is None:
+            return None
+        else:
+            return [
+                {
+                    "": "---",
+                    "About Toga Testbed (Qt)": "**ABOUT**",
+                    "Quit": "**EXIT**",
+                }.get(action.text(), action.text())
+                for action in menu.actions()
+            ]
 
     def activate_status_icon_button(self, item_id):
-        pytest.skip("Status Icons not yet implemented on Qt")
+        self.app.status_icons[item_id]._impl.native.activated.emit(
+            QSystemTrayIcon.ActivationReason.Trigger
+        )
 
     def activate_status_menu_item(self, item_id, title):
-        pytest.skip("Status Icons not yet implemented on Qt")
+        menu = self.app.status_icons[item_id]._impl.native.contextMenu()
+        item = {action.text(): action for action in menu.actions()}[title]
+        item.triggered.emit()
 
     def perform_edit_action(self, action):
         self._activate_menu_item(["Edit", action])
+
+    async def assert_event_loop(self):
+        pytest.skip("Test not implemented for this platform")

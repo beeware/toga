@@ -66,6 +66,7 @@ class Node(Row[T]):
             raise ValueError(f"{self} is a leaf node")
 
         child = self._children[index]
+        self._source.notify("pre_remove", parent=self, index=index, item=child)
         del self._children[index]
 
         # Child isn't part of this source, or a child of this node anymore.
@@ -107,10 +108,11 @@ class Node(Row[T]):
             raise ValueError(f"{self} is a leaf node")
 
         old_node = self._children[index]
+        self._source.notify("pre_change", item=old_node)
+        node = self._source._create_node(parent=self, data=data)
+
         old_node._parent = None
         old_node._source = None
-
-        node = self._source._create_node(parent=self, data=data)
         self._children[index] = node
         self._source.notify("change", item=node)
 
@@ -132,6 +134,7 @@ class Node(Row[T]):
             index = min(len(self), index)
 
         node = self._source._create_node(parent=self, data=data, children=children)
+        self._source.notify("pre_insert", parent=self, index=index, item=node)
         self._children.insert(index, node)
         self._source.notify("insert", parent=self, index=index, item=node)
         return node
@@ -199,26 +202,40 @@ class Node(Row[T]):
             accessors=self._source._accessors,
             start=start,
             error=f"No child matching {data!r} in {self}",
+            value_type="node",
         )
 
 
 class TreeSource(Source):
     _roots: list[Node]
+    _accessors: list[str] | None
 
-    def __init__(self, accessors: Iterable[str], data: object | None = None):
+    def __init__(
+        self,
+        accessors: Iterable[str] | None = None,
+        data: object | None = None,
+    ):
         super().__init__()
-        if isinstance(accessors, str) or not hasattr(accessors, "__iter__"):
-            raise ValueError("accessors should be a list of attribute names")
-
-        # Copy the list of accessors
-        self._accessors = list(accessors)
-        if len(self._accessors) == 0:
-            raise ValueError("TreeSource must be provided a list of accessors")
+        match accessors:
+            case None:
+                self._accessors = None
+            case Iterable() if not isinstance(accessors, str):
+                # Copy the list of accessors
+                self._accessors = list(accessors)
+            case _:
+                raise ValueError("accessors should be a list of attribute names")
 
         if data is not None:
             self._roots = self._create_nodes(parent=None, value=data)
         else:
             self._roots = []
+
+    @property
+    def accessors(self) -> list[str] | None:
+        """The attribute names for accessing the value in each column of a row."""
+        if self._accessors is None:
+            return None
+        return self._accessors.copy()
 
     ######################################################################
     # Methods required by the TreeSource interface
@@ -232,6 +249,7 @@ class TreeSource(Source):
 
     def __delitem__(self, index: int) -> None:
         node = self._roots[index]
+        self.notify("pre_remove", parent=None, index=index, item=node)
         del self._roots[index]
         node._source = None
         self.notify("remove", parent=None, index=index, item=node)
@@ -248,10 +266,13 @@ class TreeSource(Source):
     ) -> Node:
         if isinstance(data, Mapping):
             node = Node(**data)
-        elif hasattr(data, "__iter__") and not isinstance(data, str):
-            node = Node(**dict(zip(self._accessors, data, strict=False)))
+        elif self._accessors is not None:
+            if hasattr(data, "__iter__") and not isinstance(data, str):
+                node = Node(**dict(zip(self._accessors, data, strict=False)))
+            else:
+                node = Node(**{self._accessors[0]: data})
         else:
-            node = Node(**{self._accessors[0]: data})
+            raise ValueError("TreeSource requires accessors for non-mapping node data")
 
         node._parent = parent
         node._source = self
@@ -262,18 +283,19 @@ class TreeSource(Source):
         return node
 
     def _create_nodes(self, parent: Node | None, value: object) -> list[Node]:
-        if isinstance(value, Mapping):
-            return [
-                self._create_node(parent=parent, data=data, children=children)
-                for data, children in value.items()
-            ]
-        elif hasattr(value, "__iter__") and not isinstance(value, str):
-            return [
-                self._create_node(parent=parent, data=item[0], children=item[1])
-                for item in value
-            ]
-        else:
-            return [self._create_node(parent=parent, data=value)]
+        match value:
+            case Mapping():
+                return [
+                    self._create_node(parent=parent, data=data, children=children)
+                    for data, children in value.items()
+                ]
+            case Iterable() if not isinstance(value, str):
+                return [
+                    self._create_node(parent=parent, data=item[0], children=item[1])
+                    for item in value
+                ]
+            case _:
+                return [self._create_node(parent=parent, data=value)]
 
     ######################################################################
     # Utility methods to make TreeSources more list-like
@@ -287,15 +309,17 @@ class TreeSource(Source):
             into a Node object.
         """
         old_root = self._roots[index]
+        self.notify("pre_change", item=old_root)
+        root = self._create_node(parent=None, data=data)
+
         old_root._parent = None
         old_root._source = None
-
-        root = self._create_node(parent=None, data=data)
         self._roots[index] = root
         self.notify("change", item=root)
 
     def clear(self) -> None:
         """Clear all data from the data source."""
+        self.notify("pre_clear")
         self._roots = []
         self.notify("clear")
 
@@ -317,6 +341,7 @@ class TreeSource(Source):
             index = min(len(self), index)
 
         node = self._create_node(parent=None, data=data, children=children)
+        self.notify("pre_insert", parent=None, index=index, item=node)
         self._roots.insert(index, node)
         node._parent = None
         self.notify("insert", parent=None, index=index, item=node)
@@ -390,4 +415,5 @@ class TreeSource(Source):
             accessors=self._accessors,
             start=start,
             error=f"No root node matching {data!r} in {self}",
+            value_type="node",
         )

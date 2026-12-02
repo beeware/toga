@@ -1,11 +1,12 @@
-from abc import abstractmethod
+from abc import ABC, abstractmethod
+from contextlib import contextmanager
 
 from toga.colors import TRANSPARENT
 from toga_cocoa.colors import native_color
 from toga_cocoa.constraints import Constraints
 
 
-class Widget:
+class Widget(ABC):
     def __init__(self, interface):
         super().__init__()
         self.interface = interface
@@ -17,10 +18,10 @@ class Widget:
     @abstractmethod
     def create(self): ...
 
-    def set_app(self, app):
+    def set_app(self, app):  # noqa B027
         pass
 
-    def set_window(self, window):
+    def set_window(self, window):  # noqa B027
         pass
 
     @property
@@ -59,16 +60,16 @@ class Widget:
         # print(f"SET BOUNDS ON {self.interface} {width}x{height} @ ({x},{y})")
         self.constraints.update(x, y, width, height)
 
-    def set_text_align(self, alignment):
+    def set_text_align(self, alignment):  # noqa B027
         pass
 
     def set_hidden(self, hidden):
         self.native.setHidden(hidden)
 
-    def set_font(self, font):
+    def set_font(self, font):  # noqa B027
         pass
 
-    def set_color(self, color):
+    def set_color(self, color):  # noqa B027
         pass
 
     def set_background_color(self, color):
@@ -88,6 +89,21 @@ class Widget:
     def focus(self):
         if not self.has_focus and self.interface.window:
             self.interface.window._impl.native.makeFirstResponder(self.native)
+
+    @contextmanager
+    def focus_safe(self):
+        if self.has_focus:
+            # Some operations in Cocoa like changing text alignment does not work
+            # if we have focus. Drop focus, then restore once the operation is done.
+            self.interface.window._impl.native.makeFirstResponder(None)
+            restore_focus = True
+        else:
+            restore_focus = False
+
+        yield
+
+        if restore_focus:
+            self.focus()
 
     def get_tab_index(self):
         self.interface.factory.not_implemented("Widget.get_tab_index()")

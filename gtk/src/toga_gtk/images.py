@@ -1,25 +1,23 @@
 from pathlib import Path
 
+from toga.images import ImageLoadError
 from toga_gtk.libs import GdkPixbuf, Gio, GLib
 
 
 class Image:
     RAW_TYPE = GdkPixbuf.Pixbuf
 
-    def __init__(self, interface, path=None, data=None, raw=None):
+    def __init__(self, interface, data=None, raw=None):
         self.interface = interface
 
-        if path:
+        if data:
             try:
-                self.native = GdkPixbuf.Pixbuf.new_from_file(str(path))
-            except GLib.GError as exc:
-                raise ValueError(f"Unable to load image from {path}") from exc
-        elif data:
-            try:
-                input_stream = Gio.MemoryInputStream.new_from_data(data, None)
+                input_stream = Gio.MemoryInputStream.new_from_bytes(
+                    GLib.Bytes.new(data)
+                )
                 self.native = GdkPixbuf.Pixbuf.new_from_stream(input_stream, None)
             except GLib.GError as exc:
-                raise ValueError("Unable to load image from data") from exc
+                raise ImageLoadError from exc
         else:
             self.native = raw
 
@@ -53,4 +51,15 @@ class Image:
                 f"Don't know how to save image of type {path.suffix!r}"
             ) from exc
 
-        self.native.savev(str_path, filetype)
+        native = self.native
+        if filetype == "jpeg" and native.get_has_alpha():
+            # JPEG can't store alpha, and glycin-based encoders reject RGBA input.
+            width, height = native.get_width(), native.get_height()
+            rgb = GdkPixbuf.Pixbuf.new(
+                GdkPixbuf.Colorspace.RGB, False, 8, width, height
+            )
+            native.composite(
+                rgb, 0, 0, width, height, 0, 0, 1, 1, GdkPixbuf.InterpType.NEAREST, 255
+            )
+            native = rgb
+        native.savev(str_path, filetype)

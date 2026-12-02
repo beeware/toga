@@ -2,6 +2,8 @@
 
 ## Usage
 
+A Divider can be used to distinguish two sections of content in a layout.
+
 To separate two labels stacked vertically with a horizontal line:
 
 ```python
@@ -16,7 +18,7 @@ box = toga.Box(
     ],
     direction=COLUMN,
     flex=1,
-    margin=10
+    margin=10,
 )
 ```
 

@@ -88,16 +88,29 @@ class Font:
                 raise ValueError(msg) from exc
 
             ttfont = TTFont(font_path)
-            # Preserve the Postscript font name contained in the
-            # font file.
-            font_name = ttfont["name"].getBestFullName()
+            # Use the PostScript name (OpenType name ID 6) to register the
+            # font. UIKit's fontWithName: only matches fonts by their
+            # PostScript name, unlike macOS's AppKit which can also match
+            # by the full human-readable name. Fall back to the best full
+            # name if no PostScript name is available.
+            font_name = (
+                ttfont["name"].getDebugName(6) or ttfont["name"].getBestFullName()
+            )
             _CUSTOM_FONT_NAMES[font_path] = font_name
 
         self._assign_native(font_name)
 
     def load_arbitrary_system_font(self):
         """Use a font available on the system."""
-        raise UnknownFontError("Arbitrary system fonts not yet supported on iOS")
+        self._assign_native(self.interface.family)
+        # Fonts *can* fail safe - creating a font object where the family doesn't match
+        # the requested name. If a font wasn't loaded, or the loaded font name doesn't
+        # match the font request, assume the font wasn't found.
+        if self.native is None or self.native.fontName != self.interface.family:
+            # If it wasn't a match, purge the font cache of the loaded font
+            self.native = None
+            del _IMPL_CACHE[self.interface]
+            raise UnknownFontError(f"Unknown system font: {self.interface.family}")
 
     def _assign_native(self, font_name):
         if self.interface.size == SYSTEM_DEFAULT_FONT_SIZE:

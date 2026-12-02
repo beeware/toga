@@ -1,7 +1,7 @@
 [build-system]
 requires = [
-    "setuptools==77.0.3",
-    "setuptools_scm==8.1.0",
+    "setuptools==84.2.1",
+    "setuptools_scm==10.3.4",
     "setuptools_dynamic_dependencies==1.0.0",
 ]
 build-backend = "setuptools.build_meta"
@@ -10,11 +10,11 @@ build-backend = "setuptools.build_meta"
 dynamic = ["version", "dependencies"]
 name = "toga-demo"
 description = "A demonstration of the capabilities of the Toga widget toolkit."
-readme = "README.rst"
-requires-python = ">= 3.10"
+readme = "README.md"
+requires-python = ">= 3.11"
 license = "BSD-3-Clause"
 license-files = [
-    "LICENSE"
+    "LICENSE",
 ]
 authors = [
     {name="Russell Keith-Magee", email="russell@keith-magee.com"},
@@ -42,11 +42,11 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Software Development",
     "Topic :: Software Development :: User Interfaces",
@@ -56,10 +56,10 @@ classifiers = [
 [project.urls]
 Homepage = "https://beeware.org/project/projects/libraries/toga/"
 Funding = "https://beeware.org/contributing/membership/"
-Documentation = "https://toga.readthedocs.io/"
+Documentation = "https://toga.beeware.org/"
 Tracker = "https://github.com/beeware/toga/issues"
 Source = "https://github.com/beeware/toga"
-Changelog = "https://toga.readthedocs.io/en/stable/background/project/releases"
+Changelog = "https://toga.beeware.org/en/stable/background/project/releases"
 
 [project.scripts]
 toga-demo = "toga_demo.__main__:run"
@@ -70,38 +70,6 @@ root = ".."
 [tool.setuptools_dynamic_dependencies]
 dependencies = [
     "toga == {version}",
-]
-
-[tool.briefcase]
-project_name = "Toga Demo"
-bundle = "org.beeware"
-version = "0.0.1"
-url = "https://beeware.org"
-license.file = "LICENSE"
-author = "Tiberius Yak"
-author_email = "tiberius@beeware.org"
-
-[tool.briefcase.app.toga-demo]
-formal_name = "Toga Demo"
-description = "A demonstration of the capabilities of the Toga widget toolkit."
-sources = ["toga_demo"]
-
-[tool.briefcase.app.toga-demo.macOS]
-
-[tool.briefcase.app.toga-demo.linux]
-
-[tool.briefcase.app.toga-demo.windows]
-
-# Mobile deployments
-[tool.briefcase.app.toga-demo.iOS]
-
-[tool.briefcase.app.toga-demo.android]
-
-base_theme = "Theme.MaterialComponents.Light.DarkActionBar"
-
-build_gradle_dependencies = [
-    "com.google.android.material:material:1.12.0",
-    "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0",
 ]
 
 [tool.check-wheel-contents]

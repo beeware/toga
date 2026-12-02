@@ -67,6 +67,11 @@ class TextInput(Widget):
 
     def set_readonly(self, value):
         self.native.set_property("editable", not value)
+        if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+            self.native.set_can_focus(not value)
+        else:  # pragma: no-cover-if-gtk3
+            self.native.set_focusable(not value)
+            self.native.get_delegate().set_focusable(not value)
 
     def get_placeholder(self):
         return self.native.get_placeholder_text()
@@ -75,7 +80,7 @@ class TextInput(Widget):
         self.native.set_placeholder_text(value)
 
     def set_text_align(self, value):
-        xalign, justify = gtk_text_align(value)
+        xalign, _justify = gtk_text_align(value)
         self.native.set_alignment(
             xalign
         )  # Aligns the whole text block within the widget.
@@ -110,7 +115,7 @@ class TextInput(Widget):
             #     self.native.get_preferred_size()[0].width,
             #     self.native.get_preferred_size()[0].height,
             # )
-            min_size, size = self.native.get_preferred_size()
+            min_size, _size = self.native.get_preferred_size()
 
             self.interface.intrinsic.width = at_least(
                 max(min_size.width, self.interface._MIN_WIDTH)

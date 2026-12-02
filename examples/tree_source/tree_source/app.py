@@ -142,7 +142,7 @@ class TreeSourceApp(toga.App):
         self.fs_source = FileSystemSource(Path.cwd())
 
         self.tree = toga.Tree(
-            headings=["Name", "Date Modified"],
+            columns=["Name", "Date Modified"],
             data=self.fs_source,
             flex=1,
             multiple_select=True,
@@ -169,7 +169,7 @@ class TreeSourceApp(toga.App):
 
 
 def main():
-    return TreeSourceApp("Tree Source", "org.beeware.toga.examples.tree_source")
+    return TreeSourceApp("Tree Source Demo", "org.beeware.toga.examples.tree_source")
 
 
 if __name__ == "__main__":

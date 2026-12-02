@@ -1,12 +1,27 @@
+from rubicon.objc import ObjCClass
+
 from toga.colors import TRANSPARENT
-from toga_cocoa.libs import NSRange, NSScrollView, NSTextView
+from toga_cocoa.libs import (
+    NSAttributedString,
+    NSColor,
+    NSFont,
+    NSFontAttributeName,
+    NSMutableDictionary,
+    NSRange,
+    NSScrollView,
+    NSTextView,
+)
 
 from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
 
+NSPasteboard = ObjCClass("NSPasteboard")
+
 
 class MultilineTextInputProbe(SimpleProbe):
     native_class = NSScrollView
+    redo_available = True
+    supports_simulate_mouse_wheel = False
 
     def __init__(self, widget):
         super().__init__(widget)
@@ -44,7 +59,10 @@ class MultilineTextInputProbe(SimpleProbe):
         if self.native_text.drawsBackground:
             # Confirm the scroll container is also opaque
             assert self.native.drawsBackground
-            if self.native_text.backgroundColor:
+            # None as a background color is misconfigured, and produces
+            # incorrect results.
+            assert self.native_text.backgroundColor is not None
+            if self.native_text.backgroundColor != NSColor.textBackgroundColor:
                 return toga_color(self.native_text.backgroundColor)
             else:
                 return None
@@ -99,3 +117,34 @@ class MultilineTextInputProbe(SimpleProbe):
 
     def set_cursor_at_end(self):
         self.native.selectedRange = NSRange(len(self.value), 0)
+
+    def paste_rich_text(self, text):
+        "Paste bold, large text through a private pasteboard."
+        attributes = NSMutableDictionary.alloc().init()
+        attributes[NSFontAttributeName] = NSFont.boldSystemFontOfSize(36)
+        styled = NSAttributedString.alloc().initWithString(text, attributes=attributes)
+        pasteboard = NSPasteboard.pasteboardWithUniqueName()
+        pasteboard.clearContents()
+        pasteboard.setData(
+            styled.RTFFromRange(NSRange(0, styled.length()), documentAttributes={}),
+            forType="public.rtf",
+        )
+        pasteboard.setString(text, forType="public.utf8-plain-text")
+        try:
+            assert self.native_text.readSelectionFromPasteboard(pasteboard)
+        finally:
+            pasteboard.releaseGlobally()
+
+    @property
+    def text_fonts(self):
+        storage = self.native_text.textStorage
+        fonts = [
+            storage.attribute(NSFontAttributeName, atIndex=i, effectiveRange=None)
+            for i in range(storage.length())
+        ]
+        return [(str(font.fontName), float(font.pointSize)) for font in fonts]
+
+    @property
+    def typing_font(self):
+        font = self.native_text.typingAttributes[NSFontAttributeName]
+        return str(font.fontName), float(font.pointSize)

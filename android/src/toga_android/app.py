@@ -1,18 +1,23 @@
 import asyncio
 import warnings
+from typing import ClassVar
 
 from android.content import Context
 from android.graphics.drawable import BitmapDrawable
 from android.media import RingtoneManager
 from android.os import Build
 from android.view import Menu, MenuItem
+from androidx.activity import OnBackPressedDispatcherKt
 from androidx.core.content import ContextCompat
 from java import dynamic_proxy
+from kotlin import Unit
+from kotlin.jvm.functions import Function1
 from org.beeware.android import IPythonApp, MainActivity
 
 import toga
 from toga.command import Group, Separator
 from toga.dialogs import InfoDialog
+from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
 from .screens import Screen as ScreenImpl
@@ -20,9 +25,9 @@ from .screens import Screen as ScreenImpl
 
 class TogaApp(dynamic_proxy(IPythonApp)):
     last_requestcode = -1  # A unique ID for native background requests
-    running_intents = {}  # dictionary for currently running Intents
-    permission_requests = {}  # dictionary for outstanding permission requests
-    menuitem_mapping = {}  # dictionary for mapping menuitems to commands
+    running_intents: ClassVar[dict] = {}  # currently running Intents
+    permission_requests: ClassVar[dict] = {}  # outstanding permission requests
+    menuitem_mapping: ClassVar[dict] = {}  # maps menuitems to commands
 
     def __init__(self, app):
         super().__init__()
@@ -32,43 +37,28 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         print("Python app launched & stored in Android Activity class")
 
     def onCreate(self):
-        print("Toga app: onCreate")
+        self._impl.android_onCreate()
 
     def onStart(self):
-        print("Toga app: onStart")
-        self._impl.interface.current_window.on_show()
+        self._impl.android_onStart()
 
     def onResume(self):  # pragma: no cover
-        print("Toga app: onResume")
-        # onTopResumedActivityChanged is not available on android versions less than Q
-        # (API level 29). onResume is the best indicator for the gain input focus event.
-        # https://developer.android.com/reference/android/app/Activity#onWindowFocusChanged(boolean):~:text=If%20the%20intent,the%20best%20indicator.
-        if Build.VERSION.SDK_INT < 29:
-            self._impl.interface.current_window.on_gain_focus()
+        self._impl.android_onResume()
 
     def onPause(self):  # pragma: no cover
-        print("Toga app: onPause")
-        # onTopResumedActivityChanged is not available on android versions less than Q
-        # (API level 29). onPause is the best indicator for the lost input focus event.
-        if Build.VERSION.SDK_INT < 29:
-            self._impl.interface.current_window.on_lose_focus()
+        self._impl.android_onPause()
 
     def onStop(self):  # pragma: no cover
-        print("Toga app: onStop")
-        self._impl.interface.current_window.on_hide()
+        self._impl.android_onStop()
 
-    def onDestroy(self):
-        print("Toga app: onDestroy")  # pragma: no cover
+    def onDestroy(self):  # pragma: no cover
+        self._impl.android_onDestroy()
 
-    def onRestart(self):
-        print("Toga app: onRestart")  # pragma: no cover
+    def onRestart(self):  # pragma: no cover
+        self._impl.android_onRestart()
 
     def onTopResumedActivityChanged(self, isTopResumedActivity):  # pragma: no cover
-        print("Toga app: onTopResumedActivityChanged")
-        if isTopResumedActivity:
-            self._impl.interface.current_window.on_gain_focus()
-        else:
-            self._impl.interface.current_window.on_lose_focus()
+        self._impl.android_onTopResumedActivityChanged(isTopResumedActivity)
 
     def onActivityResult(self, requestCode, resultCode, resultData):
         print(f"Toga app: onActivityResult {requestCode=} {resultCode=} {resultData=}")
@@ -99,8 +89,8 @@ class TogaApp(dynamic_proxy(IPythonApp)):
             # permission that we didn't request.
             print(f"No permission request matching request code {requestCode}")
 
-    def onConfigurationChanged(self, new_config):
-        pass  # pragma: no cover
+    def onConfigurationChanged(self, new_config):  # pragma: no cover
+        self._impl.android_onConfigurationChanged(new_config)
 
     def onOptionsItemSelected(self, menuitem):
         itemid = menuitem.getItemId()
@@ -201,6 +191,19 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         return True
 
 
+class BackPressedHandler(dynamic_proxy(Function1)):
+    # OnBackPressedCallback is an abstract class, which can't be subclassed with
+    # dynamic_proxy; AndroidX's Kotlin addCallback() helper wraps a Function1
+    # (an interface) in a concrete OnBackPressedCallback instead.
+    def __init__(self, impl):
+        super().__init__()
+        self.impl = impl
+
+    def invoke(self, callback):
+        self.impl.android_handleOnBackPressed()
+        return Unit.INSTANCE
+
+
 class App:
     # Android apps exit when the last window is closed
     CLOSE_ON_LAST_WINDOW = True
@@ -212,8 +215,11 @@ class App:
         self.interface = interface
         self.interface._impl = self
         self._listener = None
+        self._exiting_presentation = False
 
         self.loop = events.AndroidEventLoop()
+
+        register_webbrowser()
 
     @property
     def native(self):
@@ -224,8 +230,74 @@ class App:
         # the app's `.native` is the listener's native Java class.
         self._listener = TogaApp(self)
 
+        # Register a back callback, disabled by default, so the system's default
+        # Back behavior is unchanged until the app enables it.
+        self.back_callback = OnBackPressedDispatcherKt.addCallback(
+            self.native.getOnBackPressedDispatcher(),
+            self.native,
+            False,
+            BackPressedHandler(self),
+        )
+
         # Call user code to populate the main window
         self.interface._startup()
+
+    ######################################################################
+    # Platform-specific app lifecycle hooks
+    ######################################################################
+
+    def android_onCreate(self):
+        """Invoked by `onCreate()`. No-op by default."""
+
+    def android_onStart(self):
+        """Invoked by `onStart()`. By default, this triggers `on_show` on the
+        current window."""
+        self.interface.current_window.on_show()
+
+    def android_onRestart(self):
+        """Invoked by `onRestart()`. No-op by default."""
+
+    def android_onResume(self):  # pragma: no cover
+        """Invoked by `onResume()`. On Android versions before 10 (API level 29),
+        this triggers `on_gain_focus` on the current window by default."""
+        # onTopResumedActivityChanged is not available on android versions less than Q
+        # (API level 29). onResume is the best indicator for the gain input focus event.
+        # https://developer.android.com/reference/android/app/Activity#onWindowFocusChanged(boolean):~:text=If%20the%20intent,the%20best%20indicator.
+        if Build.VERSION.SDK_INT < 29:
+            self.interface.current_window.on_gain_focus()
+
+    def android_onPause(self):  # pragma: no cover
+        """Invoked by `onPause()`. On Android versions before 10 (API level 29),
+        this triggers `on_lose_focus` on the current window by default."""
+        # onTopResumedActivityChanged is not available on android versions less than Q
+        # (API level 29). onPause is the best indicator for the lost input focus event.
+        if Build.VERSION.SDK_INT < 29:
+            self.interface.current_window.on_lose_focus()
+
+    def android_onStop(self):  # pragma: no cover
+        """Invoked by `onStop()`. By default, this triggers `on_hide` on the
+        current window."""
+        self.interface.current_window.on_hide()
+
+    def android_onDestroy(self):
+        """Invoked by `onDestroy()`. No-op by default."""
+
+    def android_onTopResumedActivityChanged(
+        self, isTopResumedActivity
+    ):  # pragma: no cover
+        """Invoked by `onTopResumedActivityChanged()`. By default, this triggers
+        `on_gain_focus` or `on_lose_focus` on the current window."""
+        if isTopResumedActivity:
+            self.interface.current_window.on_gain_focus()
+        else:
+            self.interface.current_window.on_lose_focus()
+
+    def android_onConfigurationChanged(self, new_config):
+        """Invoked by `onConfigurationChanged()`. No-op by default."""
+
+    def android_handleOnBackPressed(self):
+        """Invoked by `handleOnBackPressed()` on `back_callback`, when the user
+        presses Back while that callback is enabled. No-op by default."""
 
     ######################################################################
     # Commands and menus

@@ -107,7 +107,7 @@ class TableApp(toga.App):
         self.load_data()
 
         self.table = toga.Table(
-            headings=["Title", "Year", "Rating", "Genre"],
+            columns=["Title", "Year", "Rating", "Genre"],
             data=self.initial_data,
             flex=1,
             margin=5,
@@ -178,7 +178,7 @@ class TableApp(toga.App):
 
 
 def main():
-    return TableApp("Table", "org.beeware.toga.examples.table")
+    return TableApp("Table Demo", "org.beeware.toga.examples.table")
 
 
 if __name__ == "__main__":

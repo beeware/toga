@@ -1,55 +1,110 @@
-from rubicon.objc import objc_method
+from rubicon.objc import objc_method, objc_property
 from rubicon.objc.eventloop import RubiconEventLoop, iOSLifecycle
 
 import toga
-from toga_iOS.libs import UIResponder, UIScreen, av_foundation
+from toga_iOS.libs import (
+    UIResponder,
+    UISceneConfiguration,
+    UIScreen,
+    UIWindowScene,
+    UIWindowSceneDelegate,
+    UIWindowSceneSessionRoleApplication,
+    av_foundation,
+)
 
 from .screens import Screen as ScreenImpl
 
 
-class PythonAppDelegate(UIResponder):
+class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
+    # UIWindowSceneDelegate requires a 'window' property
+    window = objc_property()
+
     @objc_method
-    def applicationDidBecomeActive_(self, application) -> None:
-        print("App became active.")
+    def scene_willConnectToSession_options_(self, scene, session, options) -> None:
+        assert isinstance(scene, UIWindowScene), "iOS should provide UIWindowScene"
+
+        # Associate pre-created single main window with the scene
+        window = App.app.interface.current_window._impl.native
+        window.windowScene = scene
+
+        self.window = window
+        window.makeKeyAndVisible()
+
+    @objc_method
+    def sceneDidBecomeActive_(self, scene) -> None:
+        print("Scene became active.")
         App.app.interface.current_window.on_gain_focus()
 
     @objc_method
-    def applicationWillResignActive_(self, application) -> None:
-        print("App about to leave foreground.", flush=True)
+    def sceneWillResignActive_(self, scene) -> None:
+        print("Scene about to leave foreground.", flush=True)
         App.app.interface.current_window.on_lose_focus()
 
     @objc_method
-    def applicationDidEnterBackground_(self, application) -> None:
-        print("App entered background.")
+    def sceneDidEnterBackground_(self, scene) -> None:
+        print("Scene entered background.")
         App.app.interface.current_window.on_hide()
 
     @objc_method
-    def applicationWillEnterForeground_(self, application) -> None:
-        print("App about to enter foreground.")
+    def sceneWillEnterForeground_(self, scene) -> None:
+        print("Scene about to enter foreground.")
         App.app.interface.current_window.on_show()
+
+
+class PythonAppDelegate(UIResponder):
+    @objc_method
+    def application_configurationForConnectingSceneSession_options_(
+        self, application, connectingSceneSession, options
+    ):
+        configuration = UISceneConfiguration.alloc().initWithName_sessionRole_(
+            "Default Configuration", UIWindowSceneSessionRoleApplication
+        )
+        configuration.delegateClass = PythonSceneDelegate
+        return configuration
+
+    @objc_method
+    def application_willFinishLaunchingWithOptions_(
+        self, application, launchOptions
+    ) -> bool:
+        return App.app.uikit_application_willFinishLaunchingWithOptions(
+            application, launchOptions
+        )
 
     @objc_method
     def application_didFinishLaunchingWithOptions_(
         self, application, launchOptions
     ) -> bool:
-        print("App finished launching.")
-        App.app.native = application
-        App.app.create()
-        App.app.interface.current_window.on_show()
-        return True
+        return App.app.uikit_application_didFinishLaunchingWithOptions(
+            application, launchOptions
+        )
+
+    @objc_method
+    def applicationDidReceiveMemoryWarning_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationDidReceiveMemoryWarning(application)
+
+    @objc_method
+    def applicationSignificantTimeChange_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationSignificantTimeChange(application)
+
+    @objc_method
+    def applicationProtectedDataWillBecomeUnavailable_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationProtectedDataWillBecomeUnavailable(application)
+
+    @objc_method
+    def applicationProtectedDataDidBecomeAvailable_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationProtectedDataDidBecomeAvailable(application)
 
     @objc_method
     def applicationWillTerminate_(self, application) -> None:
-        print("App about to Terminate.")
-
-    @objc_method
-    def application_didChangeStatusBarOrientation_(
-        self, application, oldStatusBarOrientation: int
-    ) -> None:
-        """This callback is invoked when rotating the device from landscape to portrait
-        and vice versa."""
-        App.app.interface.current_window.on_resize()
-        App.app.interface.main_window.content.refresh()
+        App.app.uikit_applicationWillTerminate(application)
 
 
 class App:
@@ -62,17 +117,63 @@ class App:
     def __init__(self, interface):
         self.interface = interface
         self.interface._impl = self
+
         # Native instance doesn't exist until the lifecycle completes.
         self.native = None
 
         # Add a reference for the PythonAppDelegate class to use.
         App.app = self
 
+        self._exiting_presentation = False
+
         self.loop = RubiconEventLoop()
 
     def create(self):
         """Calls the startup method on the interface."""
         self.interface._startup()
+
+    ######################################################################
+    # Platform-specific app lifecycle hooks
+    ######################################################################
+
+    def uikit_application_willFinishLaunchingWithOptions(
+        self, application, launchOptions
+    ) -> bool:
+        """Invoked by `application:willFinishLaunchingWithOptions:`.
+
+        Returns `True` by default. The return value is passed back to iOS.
+        """
+        return True
+
+    def uikit_application_didFinishLaunchingWithOptions(
+        self, application, launchOptions
+    ) -> bool:
+        """Invoked by `application:didFinishLaunchingWithOptions:`.
+
+        By default, this creates the app and shows the main window. An override
+        must call the base implementation and return its result.
+        """
+        self.native = application
+        self.create()
+        self.interface.current_window.on_show()
+        return True
+
+    def uikit_applicationDidReceiveMemoryWarning(self, application):
+        """Invoked by `applicationDidReceiveMemoryWarning:`. No-op by default."""
+
+    def uikit_applicationSignificantTimeChange(self, application):
+        """Invoked by `applicationSignificantTimeChange:`. No-op by default."""
+
+    def uikit_applicationProtectedDataWillBecomeUnavailable(self, application):
+        """Invoked by `applicationProtectedDataWillBecomeUnavailable:`. No-op by
+        default."""
+
+    def uikit_applicationProtectedDataDidBecomeAvailable(self, application):
+        """Invoked by `applicationProtectedDataDidBecomeAvailable:`. No-op by
+        default."""
+
+    def uikit_applicationWillTerminate(self, application):
+        """Invoked by `applicationWillTerminate:`. No-op by default."""
 
     ######################################################################
     # Commands and menus
@@ -120,8 +221,11 @@ class App:
     ######################################################################
 
     def get_dark_mode_state(self):
-        self.interface.factory.not_implemented("dark mode state")
-        return None
+        # UIUserInterfaceStyle is an enum with the following values:
+        # 0: Unspecified
+        # 1: Light
+        # 2: Dark
+        return UIScreen.mainScreen.traitCollection.userInterfaceStyle == 2
 
     ######################################################################
     # App capabilities
@@ -134,7 +238,6 @@ class App:
 
     def open_document(self, fileURL):  # pragma: no cover
         """Add a new document to this app."""
-        pass
 
     def show_about_dialog(self):
         self.interface.factory.not_implemented("App.show_about_dialog()")

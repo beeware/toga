@@ -2,13 +2,17 @@
 
 ## Usage
 
+The range is shown as a horizontal line, and the selected value is shown as a draggable marker.
+
 A slider can either be continuous (allowing any value within the range), or discrete (allowing a fixed number of equally-spaced values). For example:
 
 ```python
 import toga
 
+
 def my_callback(slider):
     print(slider.value)
+
 
 # Continuous slider, with an event handler.
 toga.Slider(min=-5, max=10, value=7, on_change=my_callback)

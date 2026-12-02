@@ -10,6 +10,7 @@ from toga_dummy.utils import (
     assert_action_performed,
     assert_action_performed_with,
     attribute_value,
+    attribute_values,
 )
 from toga_dummy.widgets.webview import WebView as DummyWebView
 
@@ -34,12 +35,14 @@ def test_widget_created():
 def test_create_with_values():
     """A WebView can be created with initial values."""
     on_webview_load = Mock()
+    on_navigation_starting = Mock()
 
     widget = toga.WebView(
         id="foobar",
         url="https://beeware.org",
         user_agent="Custom agent",
         on_webview_load=on_webview_load,
+        on_navigation_starting=on_navigation_starting,
         # A style property
         width=256,
     )
@@ -50,6 +53,7 @@ def test_create_with_values():
     assert widget.url == "https://beeware.org"
     assert widget.user_agent == "Custom agent"
     assert widget.on_webview_load._raw == on_webview_load
+    assert widget.on_navigation_starting._raw == on_navigation_starting
     assert widget.style.width == 256
 
 
@@ -78,7 +82,7 @@ def test_webview_load_disabled(monkeypatch):
         # Setting the handler raises a warning
         with pytest.warns(
             toga.NotImplementedWarning,
-            match=r"\[Dummy\] Not implemented: WebView\.on_webview_load",
+            match=r"\[toga_dummy\] Not implemented: WebView\.on_webview_load",
         ):
             widget.on_webview_load = handler
 
@@ -162,6 +166,18 @@ async def test_load_url(widget, url):
     assert attribute_value(widget, "loaded_future") is None
 
 
+def test_url_empty(widget):
+    """An empty URL clears the WebView, as None does."""
+    # Assert an actual value for the URL
+    widget.url = "https://example.com"
+    assert widget.url == "https://example.com"
+    # Set the URL to an empty value
+    widget.url = ""
+    assert widget.url is None
+    # The backend is given None, not ""
+    assert attribute_values(widget, "url")[-1] is None
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -184,13 +200,21 @@ async def test_invalid_url(widget, url):
         await widget.load_url(url)
 
 
-def test_set_content(widget):
+@pytest.mark.parametrize(
+    ("content_url", "root_url"),
+    [
+        ("https://example.com", "https://example.com"),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_set_content(widget, content_url, root_url):
     """Static HTML content can be loaded into the page."""
-    widget.set_content("https://example.com", "<h1>Fancy page</h1>")
+    widget.set_content(content_url, "<h1>Fancy page</h1>")
     assert_action_performed_with(
         widget,
         "set content",
-        root_url="https://example.com",
+        root_url=root_url,
         content="<h1>Fancy page</h1>",
     )
 
@@ -330,3 +354,151 @@ async def test_retrieve_cookies(widget):
     assert cookie.path == "/"
     assert cookie.secure is True
     assert cookie.expires is None
+
+
+def test_webview_navigation_starting_disabled(monkeypatch):
+    """If the backend doesn't support on_navigation_starting, a warning is raised."""
+    # Temporarily set the feature attribute on the backend
+    monkeypatch.setattr(
+        DummyWebView,
+        "SUPPORTS_ON_NAVIGATION_STARTING",
+        False,
+        raising=False,
+    )
+
+    # Instantiate a new widget with a hobbled backend.
+    widget = toga.WebView()
+    handler = Mock()
+
+    # Setting the handler raises a warning
+    with pytest.warns(
+        toga.NotImplementedWarning,
+        match=r"\[toga_dummy\] Not implemented: WebView\.on_navigation_starting",
+    ):
+        widget.on_navigation_starting = handler
+
+
+def test_webview_navigation_starting_not_configured(monkeypatch, capsys):
+    """A warning is printed if the backend isn't fully configured."""
+    # Temporarily set the feature attribute on the backend
+    monkeypatch.setattr(
+        DummyWebView,
+        "SUPPORTS_ON_NAVIGATION_STARTING",
+        False,
+        raising=False,
+    )
+    monkeypatch.setattr(
+        DummyWebView,
+        "ON_NAVIGATION_CONFIG_MISSING_ERROR",
+        "WEBVIEW NOT CONFIGURED",
+        raising=False,
+    )
+
+    # Instantiate a new widget with a hobbled backend.
+    widget = toga.WebView()
+    handler = Mock()
+
+    # Setting the handler produce
+    widget.on_navigation_starting = handler
+
+    # The error was output
+    assert "WEBVIEW NOT CONFIGURED" in capsys.readouterr().out
+
+
+def test_navigation_starting_no_handler(widget):
+    """When no handler is set, navigation should be allowed"""
+    widget.url = None
+    widget._impl.simulate_navigation_starting("https://beeware.org")
+    assert widget.url == "https://beeware.org"
+
+
+@pytest.mark.parametrize(
+    ("initial_url", "url", "final_url"),
+    [
+        (None, None, None),
+        (None, "https://beeware.org", "https://beeware.org"),
+        (None, "https://example.com", None),
+        ("https://beeware.org", "https://example.com", "https://beeware.org"),
+    ],
+)
+def test_navigation_starting_sync(widget, initial_url, url, final_url):
+    """Navigation can be controlled by a synchronous handler."""
+
+    def handler(widget, url, **kwargs):
+        return url == "https://beeware.org"
+
+    widget.url = initial_url
+    widget.on_navigation_starting = handler
+
+    # test navigation to the URL
+    widget._impl.simulate_navigation_starting(url)
+    assert widget.url == final_url
+
+
+def test_navigation_starting_sync_loads_once(widget):
+    """A synchronous handler that allows navigation doesn't start it again."""
+
+    def handler(widget, url, **kwargs):
+        return True
+
+    widget.on_navigation_starting = handler
+
+    widget._impl.simulate_navigation_starting("https://beeware.org")
+    assert widget.url == "https://beeware.org"
+    # The backend's own navigation is the only one; the URL isn't set a second time.
+    assert attribute_values(widget, "url").count("https://beeware.org") == 1
+
+
+async def test_navigation_starting_generator_keeps_url(widget):
+    """A (deprecated) generator handler's result doesn't clear the URL."""
+
+    def handler(widget, url, **kwargs):
+        yield 0
+        return True
+
+    widget.url = "https://beeware.org"
+    widget.on_navigation_starting = handler
+    widget._impl.simulate_navigation_starting("https://example.com")
+    # A short sleep to ensure the generator handler completes
+    with pytest.warns(DeprecationWarning, match="Use of generators"):
+        await asyncio.sleep(0.05)
+    assert widget.url == "https://beeware.org"
+
+
+def test_navigation_starting_sync_non_http(widget, capsys):
+    """A synchronous handler can allow a URL that can't be set directly."""
+
+    def handler(widget, url, **kwargs):
+        return True
+
+    widget.on_navigation_starting = handler
+
+    # e.g., a backend asking about the about:blank base URL used by `content`
+    widget._impl.simulate_navigation_starting("about:blank")
+    assert widget.url == "about:blank"
+    assert "Error in handler cleanup" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("initial_url", "url", "final_url"),
+    [
+        (None, None, None),
+        (None, "https://beeware.org", "https://beeware.org"),
+        (None, "https://example.com", None),
+        ("https://beeware.org", "https://example.com", "https://beeware.org"),
+    ],
+)
+async def test_navigation_starting_async(widget, initial_url, url, final_url):
+    """Navigation can be controlled by an async handler."""
+
+    async def handler(widget, url, **kwargs):
+        return url == "https://beeware.org"
+
+    widget.url = initial_url
+    widget.on_navigation_starting = handler
+
+    widget._impl.simulate_navigation_starting(url)
+    # A short sleep to ensure the async handler completes
+    await asyncio.sleep(0.01)
+
+    assert widget.url == final_url

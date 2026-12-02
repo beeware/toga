@@ -1,4 +1,4 @@
-{{ component_header("Location services") }}
+{{ component_header("Location") }}
 
 ## Usage
 
@@ -9,8 +9,10 @@ The Location API is *asynchronous*. This means the methods that have long-runnin
 ```python
 import toga
 
+
 class MyApp(toga.App):
     ...
+
     async def determine_location(self, widget, **kwargs):
         location = await self.location.current_location()
 ```
@@ -26,6 +28,7 @@ To continuously track location, add an `on_change` handler to the location servi
 ```python
 class MyApp(toga.App):
     ...
+
     async def location_update(self, location, altitude, **kwargs):
         print(f"You are now at {location}, with altitude {altitude} meters")
 
@@ -42,7 +45,7 @@ class MyApp(toga.App):
 
 If you no longer wish to receive location updates, call [`Location.stop_tracking()`][toga.hardware.location.Location.stop_tracking].
 
-## System requirements  { #location-system-requires }
+## System requirements { #location-system-requires }
 
 - Using location services on Linux requires that the user has installed the system packages for GeoClue2, plus the GObject Introspection bindings for GeoClue2. The name of the system package required is distribution dependent:
     - Ubuntu and Debian: `gir1.2-geoclue-2.0`

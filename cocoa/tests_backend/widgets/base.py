@@ -15,6 +15,8 @@ from .properties import toga_color
 
 class SimpleProbe(BaseProbe, FontMixin):
     invalid_size_while_hidden = False
+    supports_tab_index = False
+    allows_readonly_focus = False
 
     def __init__(self, widget):
         super().__init__()
@@ -42,12 +44,12 @@ class SimpleProbe(BaseProbe, FontMixin):
     def assert_text_align(self, expected):
         assert self.text_align == expected
 
-    async def redraw(self, message=None, delay=0):
+    async def redraw(self, message=None, delay=0, wait_for=None):
         """Request a redraw of the app, waiting until that redraw has completed."""
         # Force a widget repaint
         self.widget.window.content._impl.native.displayIfNeeded()
 
-        await super().redraw(message=message, delay=delay)
+        await super().redraw(message=message, delay=delay, wait_for=wait_for)
 
     @property
     def enabled(self):
@@ -109,6 +111,11 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def is_hidden(self):
         return self.native.isHidden()
+
+    async def ensure_focus(self, message=None):
+        self.widget.focus()
+        await self.redraw("Widget has been given focus" if message is None else message)
+        assert self.has_focus
 
     @property
     def has_focus(self):
