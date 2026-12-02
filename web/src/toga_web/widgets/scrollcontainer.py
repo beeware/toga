@@ -16,9 +16,6 @@ class ScrollContainer(Widget):
             "div",
             classes=["container"],
         )
-        # The content div isn't a Toga widget, so it mustn't get the
-        # ScrollContainer's DOM ID, classes or style. The NativeProxy lets
-        # set_content() append a widget's NativeProxy to it.
         self._content_div = NativeProxy(
             create_element("div", classes=["toga-scroll-content"])
         )
