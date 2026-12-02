@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import importlib
 import os
 import sys
 import warnings
 from email.utils import getaddresses
 from functools import cache, cached_property
 from importlib.metadata import distributions, entry_points
-from types import ModuleType
 
 from . import NotImplementedWarning
 
@@ -138,41 +136,6 @@ def get_backend():
                     )
 
 
-@cache
-def get_platform_factory() -> ModuleType:
-    """Determine the current host platform and import the platform factory.
-
-    **DEPRECATED**: Use get_factory() and entry points instead of factory modules.
-
-    If the `TOGA_BACKEND` environment variable is set, the factory will be loaded
-    from that module.
-
-    Raises [`RuntimeError`][] if an appropriate host platform cannot be identified.
-
-    :returns: The factory for the host platform.
-    """
-    warnings.warn(
-        "The 'get_platform_factory' function is deprecated, use 'get_factory' instead.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    backend = get_backend()
-    try:
-        factory = importlib.import_module(f"{backend}.factory")
-    except ModuleNotFoundError as exc:  # pragma: no cover
-        # This is difficult to test now that it is not used directly.
-        toga_backends_values = ", ".join([f"{b.value!r}" for b in find_backends()])
-        # Android doesn't report Python exception chains in crashes
-        # (https://github.com/chaquo/chaquopy/issues/890), so include the original
-        # exception message in case the backend does exist but throws a
-        # ModuleNotFoundError from one of its internal imports.
-        raise RuntimeError(
-            f"The backend specified by TOGA_BACKEND ({backend!r}) could "
-            f"not be loaded ({exc}). It should be one of: {toga_backends_values}."
-        ) from exc
-    return factory
-
-
 class Factory:
     """An object that lazily loads backend implementations from entry points."""
 
@@ -262,7 +225,7 @@ class Factory:
             )
 
 
-def get_factory(interface: str | None = None) -> Factory | ModuleType:
+def get_factory(interface: str | None = None) -> Factory:
     """Return the implementation factory for an interface group.
 
     The object that is returned is a namespace whose attributes are the implementation
@@ -280,34 +243,18 @@ def get_factory(interface: str | None = None) -> Factory | ModuleType:
 
 
 @cache
-def _get_factory(interface: str, backend: str) -> Factory | ModuleType:
+def _get_factory(interface: str, backend: str) -> Factory:
     # This is the internal implementation of get_factory(). It is split into two
     # parts because the @cache decorator keys on the full parameter list, but we
     # need `get_factory()`, `get_factory(None)`, and `get_factory('toga_core')`
     # to all return the same cache entry.
     factory = Factory(interface)
-
-    # -------------------------------------------------------------------------
-    # 2026-02: Backwards compatibility for version <= 0.5.3
-    # -------------------------------------------------------------------------
-    # If we can't find the entrypoint group we expect, drop back to the old system using
-    # a factory module
     if interface == "toga_core" and len(entry_points(group=factory.group)) == 0:
-        try:
-            factory = importlib.import_module(f"{backend}.factory")
-        except ModuleNotFoundError as exc:
-            toga_backends_values = ", ".join([f"{b.value!r}" for b in find_backends()])
-            # Android doesn't report Python exception chains in crashes
-            # (https://github.com/chaquo/chaquopy/issues/890), so include the original
-            # exception message in case the backend does exist but throws a
-            # ModuleNotFoundError from one of its internal imports.
-            raise RuntimeError(
-                f"The backend specified by TOGA_BACKEND ({backend!r}) could "
-                f"not be loaded ({exc}). It should be one of: {toga_backends_values}."
-            ) from exc
-    # -------------------------------------------------------------------------
-    # End backwards compatibility
-    # -------------------------------------------------------------------------
+        toga_backends_values = ", ".join([f"{b.value!r}" for b in find_backends()])
+        raise RuntimeError(
+            f"The backend specified by TOGA_BACKEND ({backend!r}) could "
+            f"not be loaded. It should be one of: {toga_backends_values}."
+        )
     return factory
 
 
@@ -325,15 +272,7 @@ def register_impl(name: str, interface: str | None = None):
     """
 
     def decorator(cls):
-        factory = get_factory(interface)
-        try:
-            factory.register(name, cls)
-        except AttributeError:
-            raise RuntimeError(
-                f"Implementations can't be registered with the {factory.__name__} "
-                "module. The backend must define its implementations using entry "
-                "points."
-            ) from None
+        get_factory(interface).register(name, cls)
 
         return cls
 

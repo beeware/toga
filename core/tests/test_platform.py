@@ -14,7 +14,6 @@ from toga.platform import (
     get_backend,
     get_current_platform,
     get_factory,
-    get_platform_factory,
 )
 from toga_dummy.app import App
 
@@ -24,42 +23,40 @@ def clean_env(monkeypatch):
     monkeypatch.delenv("TOGA_BACKEND")
 
 
-@pytest.fixture
-def platform_factory_1():
-    return Mock()
-
-
-@pytest.fixture
-def platform_factory_2():
-    return Mock()
-
-
 def patch_platforms(monkeypatch, platforms):
-    monkeypatch.setattr(
-        sys,
-        "modules",
-        {f"{name}_module.factory": factory for name, factory, _ in platforms},
-    )
+    """Install mock backends.
 
+    Each platform is a `(name, is_current)` tuple. A backend module named
+    `<name>_module` is registered in the `toga.backends` group, and provides an `App`
+    implementation via the `toga_core.backend.<name>_module` group.
+    """
     backend_group = "toga.backends"
-    entry_points = [
-        EntryPoint(
-            name=current_platform if is_current else name,
-            value=f"{name}_module",
-            group=backend_group,
+    entry_points = []
+    for name, is_current in platforms:
+        module_name = f"{name}_module"
+        module = ModuleType(module_name)
+        module.App = type(f"{name}_App", (), {})
+        monkeypatch.setitem(sys.modules, module_name, module)
+
+        entry_points.extend(
+            [
+                EntryPoint(
+                    name=current_platform if is_current else name,
+                    value=module_name,
+                    group=backend_group,
+                ),
+                EntryPoint(
+                    name="App",
+                    value=f"{module_name}:App",
+                    group=f"toga_core.backend.{module_name}",
+                ),
+            ]
         )
-        for name, _, is_current in platforms
-    ]
 
     def mock_entry_points(group):
-        if group == backend_group:
-            return entry_points
-        else:
-            return [
-                entry_point
-                for entry_point in entry_points
-                if entry_point.group == group
-            ]
+        return [
+            entry_point for entry_point in entry_points if entry_point.group == group
+        ]
 
     monkeypatch.setattr(
         toga.platform,
@@ -142,12 +139,10 @@ def test_get_current_platform_freebsd(monkeypatch, value):
 
 
 def _get_backend():
-    get_platform_factory.cache_clear()
     get_backend.cache_clear()
     if hasattr(toga.platform, "backend"):
         del toga.platform.backend
     backend = get_backend()
-    get_platform_factory.cache_clear()
     get_backend.cache_clear()
     if hasattr(toga.platform, "backend"):
         del toga.platform.backend
@@ -156,7 +151,6 @@ def _get_backend():
 
 def _get_factory():
     get_factory.cache_clear()
-    get_platform_factory.cache_clear()
     get_backend.cache_clear()
     if hasattr(toga.platform, "backend"):
         del toga.platform.backend
@@ -164,28 +158,12 @@ def _get_factory():
         return get_factory()
     finally:
         get_factory.cache_clear()
-        get_platform_factory.cache_clear()
-        get_backend.cache_clear()
-        if hasattr(toga.platform, "backend"):
-            del toga.platform.backend
-
-
-def _get_platform_factory():
-    get_platform_factory.cache_clear()
-    get_backend.cache_clear()
-    if hasattr(toga.platform, "backend"):
-        del toga.platform.backend
-    try:
-        return get_platform_factory()
-    finally:
-        get_platform_factory.cache_clear()
         get_backend.cache_clear()
         if hasattr(toga.platform, "backend"):
             del toga.platform.backend
 
 
 def _import_backend():
-    get_platform_factory.cache_clear()
     get_backend.cache_clear()
     if hasattr(toga.platform, "backend"):
         del toga.platform.backend
@@ -196,7 +174,6 @@ def _import_backend():
     finally:
         if hasattr(toga.platform, "backend"):
             del toga.platform.backend
-        get_platform_factory.cache_clear()
         get_backend.cache_clear()
 
 
@@ -225,12 +202,12 @@ def test_no_platforms(monkeypatch, clean_env):
 
 def test_one_platform_installed(monkeypatch, clean_env):
     """Test we find backend when one platform available."""
-    only_platform_factory = Mock()
-    only_platform_factory.__package__ = "only_platform_module"
-    patch_platforms(monkeypatch, [("only_platform", only_platform_factory, False)])
+    patch_platforms(monkeypatch, [("only_platform", False)])
 
     factory = _get_factory()
-    assert factory == only_platform_factory
+    assert isinstance(factory, Factory)
+    assert factory.group == "toga_core.backend.only_platform_module"
+    assert factory.App is sys.modules["only_platform_module"].App
 
     backend = _get_backend()
     assert backend == "only_platform_module"
@@ -241,20 +218,18 @@ def test_one_platform_installed(monkeypatch, clean_env):
 
 def test_multiple_platforms_installed(monkeypatch, clean_env):
     """Test we find backend when multiple platforms installed."""
-    current_platform_factory = Mock()
-    current_platform_factory.__package__ = "current_platform_module"
-    other_platform_factory = Mock()
-    other_platform_factory.__package__ = "only_platform_module"
     patch_platforms(
         monkeypatch,
         [
-            ("other_platform", other_platform_factory, False),
-            ("current_platform", current_platform_factory, True),
+            ("other_platform", False),
+            ("current_platform", True),
         ],
     )
 
     factory = _get_factory()
-    assert factory == current_platform_factory
+    assert isinstance(factory, Factory)
+    assert factory.group == "toga_core.backend.current_platform_module"
+    assert factory.App is sys.modules["current_platform_module"].App
 
     backend = _get_backend()
     assert backend == "current_platform_module"
@@ -265,15 +240,11 @@ def test_multiple_platforms_installed(monkeypatch, clean_env):
 
 def test_multiple_platforms_installed_fail_both_appropriate(monkeypatch, clean_env):
     """Test we error backend when multiple platforms appropriate platforms installed."""
-    current_platform_factory_1 = Mock()
-    current_platform_factory_1.__package__ = "current_platform_module_1"
-    current_platform_factory_2 = Mock()
-    current_platform_factory_2.__package__ = "current_platform_module_2"
     patch_platforms(
         monkeypatch,
         [
-            ("current_platform_1", current_platform_factory_1, True),
-            ("current_platform_2", current_platform_factory_2, True),
+            ("current_platform_1", True),
+            ("current_platform_2", True),
         ],
     )
 
@@ -310,15 +281,11 @@ def test_multiple_platforms_installed_fail_both_appropriate(monkeypatch, clean_e
 
 def test_multiple_platforms_installed_fail_none_appropriate(monkeypatch, clean_env):
     """Test we error backend when multiple platforms installed but inappropriate."""
-    other_platform_factory_1 = Mock()
-    other_platform_factory_1.__package__ = "other_platform_module_1"
-    other_platform_factory_2 = Mock()
-    other_platform_factory_2.__package__ = "other_platform_module_2"
     patch_platforms(
         monkeypatch,
         [
-            ("other_platform_1", other_platform_factory_1, False),
-            ("other_platform_2", other_platform_factory_2, False),
+            ("other_platform_1", False),
+            ("other_platform_2", False),
         ],
     )
 
@@ -474,19 +441,6 @@ def test_factory_class_warns_unofficial_interface(monkeypatch, tmp_path):
         Factory("toga_unofficial")
 
 
-def test_get_platform_factory_deprecated():
-    """Test old get_platform_factory is deprecated."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=(
-            r"The 'get_platform_factory' function is deprecated, "
-            r"use 'get_factory' instead."
-        ),
-    ):
-        factory = _get_platform_factory()
-        assert factory.__name__ == "toga_dummy.factory"
-
-
 @pytest.fixture
 def clean_factory():
     """Ensure that registrations made by a test don't leak into other tests."""
@@ -611,21 +565,3 @@ def test_register_impl_interface(clean_factory):
     assert get_factory("togax_dummy").CustomThing is CustomThing
     with pytest.raises(NotImplementedError):
         _ = get_factory().CustomThing
-
-
-def test_register_impl_legacy_factory(monkeypatch):
-    """Registration isn't possible with a legacy factory module."""
-    legacy = ModuleType("legacy_backend.factory")
-    monkeypatch.setattr(toga.platform, "get_factory", lambda interface=None: legacy)
-
-    with pytest.raises(
-        RuntimeError,
-        match=(
-            r"Implementations can't be registered with the legacy_backend\.factory "
-            r"module\."
-        ),
-    ):
-
-        @toga.register_impl("App")
-        class Custom:
-            pass
