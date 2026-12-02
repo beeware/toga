@@ -2,6 +2,10 @@
 
 The [Canvas](/reference/api/widgets/canvas.md) widget's interface has changed quite a bit in Toga v0.5.4. We aim to maintain compatibility with user code that's been written for earlier versions; however, you'll likely see a lot of deprecation warnings. Support for deprecated usage will eventually be removed, so it's a good idea to update your code. This page explains how the interface has changed, and how to adapt existing code to it.
 
+/// admonition | Deprecated API removed in Toga 0.6.0
+The deprecated Canvas API described on this page was removed in Toga 0.6.0. Code that still uses it will raise errors rather than deprecation warnings, and must be updated as described below.
+///
+
 /// admonition | Something not working?
 If, in addition to warnings, the update functionally breaks your code, please consider [filing an issue on GitHub](https://github.com/beeware/toga/issues) so we can investigate and fix the incompatibility.
 ///
@@ -46,7 +50,7 @@ canvas.move_to(20, 20)
 canvas.line_to(160, 20)
 canvas.stroke()
 
-with canvas.context.state():
+with canvas.state():
     canvas.line_to(160, 20)
 ```
 
