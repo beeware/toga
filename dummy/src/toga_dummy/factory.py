@@ -1,7 +1,7 @@
 from toga import NotImplementedWarning
 
 from . import dialogs
-from .app import App, DocumentApp
+from .app import App
 from .command import Command
 from .fonts import Font
 from .hardware.camera import Camera
@@ -54,7 +54,6 @@ __all__ = [
     "DateInput",
     "DetailedList",
     "Divider",
-    "DocumentApp",
     "Font",
     "Icon",
     "Image",
