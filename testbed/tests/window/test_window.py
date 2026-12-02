@@ -1390,10 +1390,18 @@ async def test_as_image(main_window, main_window_probe):
     """The window can be captured as a screenshot"""
 
     if main_window_probe.supports_as_image:
-        screenshot = main_window.as_image()
-        main_window_probe.assert_image_size(
-            screenshot.size,
-            main_window_probe.content_size,
-            screen=main_window.screen,
-            window=main_window,
-        )
+        orig_content = main_window.content
+        try:
+            # A margin on the root content is part of the window's content area.
+            main_window.content = toga.Box(style=Pack(margin=10))
+            await main_window_probe.wait_for_window("Window content has a margin")
+
+            screenshot = main_window.as_image()
+            main_window_probe.assert_image_size(
+                screenshot.size,
+                main_window_probe.content_size,
+                screen=main_window.screen,
+                window=main_window,
+            )
+        finally:
+            main_window.content = orig_content

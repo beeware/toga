@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from typing import Any, Protocol
 
 from toga.handlers import AsyncResult, OnResultT, wrapped_handler
@@ -93,6 +94,8 @@ class WebView(Widget):
 
     def _set_url(self, url: str | None, future: asyncio.Future | None) -> None:
         # Utility method for validating and setting the URL with a future.
+        # An empty URL means no URL, as it does for set_content().
+        url = url or None
         if (url is not None) and not url.startswith(("https://", "http://")):
             raise ValueError("WebView can only display http:// and https:// URLs")
 
@@ -142,26 +145,20 @@ class WebView(Widget):
     @on_navigation_starting.setter
     def on_navigation_starting(self, handler):
         """Set the handler to invoke when the webview starts navigating."""
+        cleanup = None
         if handler:
-            if getattr(self._impl, "SUPPORTS_ON_NAVIGATION_STARTING", True):
-
-                def cleanup(widget, result, url=None, **kwargs):
-                    if result is True:
-                        # navigate to the url
-                        self.url = url
-
-            else:
-                cleanup = None
+            if not getattr(self._impl, "SUPPORTS_ON_NAVIGATION_STARTING", True):
                 try:
-                    # Some backends (e.g., Android) will dynamically disable
-                    # SUPPORTS_ON_NAVIGATION_STARTING based on configuration.
-                    # If that happens, display an appropriate error; fall back
-                    # to a simple "non implemented" otherwise.
                     print(self._impl.ON_NAVIGATION_CONFIG_MISSING_ERROR)
                 except AttributeError:
                     self.factory.not_implemented("WebView.on_navigation_starting")
-        else:
-            cleanup = None
+
+            # Only async handlers re-navigate, sync ones trigger immediately
+            if inspect.iscoroutinefunction(handler):
+
+                def cleanup(widget, result, url=None, **kwargs):
+                    if result is True:
+                        self.url = url
 
         self._on_navigation_starting = wrapped_handler(self, handler, cleanup=cleanup)
 
@@ -207,17 +204,20 @@ class WebView(Widget):
     def user_agent(self, value: str) -> None:
         self._impl.set_user_agent(value)
 
-    def set_content(self, root_url: str, content: str) -> None:
+    def set_content(self, root_url: str | None, content: str) -> None:
         """Set the HTML content of the WebView.
 
         **Note:** On Android and Windows, the `root_url` argument is ignored. Calling
         this method will set the `url` property to `None`.
 
         :param root_url: A URL which will be returned by the `url` property,
-            and used to resolve any relative URLs in the content.
+            and used to resolve any relative URLs in the content. An empty string
+            or `None` means the content has no root URL; the `url` property will
+            then be `None`, as it is for a cleared WebView.
         :param content: The HTML content for the WebView
         """
-        self._impl.set_content(root_url, content)
+        # Backends receive "" for "no root URL", however the caller spelled it.
+        self._impl.set_content(root_url or "", content)
 
     @property
     def content(self):

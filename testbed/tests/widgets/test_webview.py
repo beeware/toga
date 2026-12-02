@@ -504,6 +504,18 @@ async def test_on_navigation_starting_sync(widget, probe, on_load):
         on_load=on_load,
     )
 
+    # The content property has no root URL either. The handler would deny
+    # about:blank, but it isn't asked about the content's own URL.
+    widget.content = "<h1>Third page</h1>"
+    await assert_content_change(
+        widget,
+        probe,
+        message="Webview has static content from the content property",
+        url=None,
+        content="<h1>Third page</h1>",
+        on_load=on_load,
+    )
+
     # test url allowed by code
     await wait_for(
         widget.load_url("https://github.com/beeware/"),
