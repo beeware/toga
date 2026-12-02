@@ -53,12 +53,7 @@ class ProgressBar(ContainedWidget):
         self.native.setLayoutParams(layout_params)
 
     def create(self):
-        if LinearProgressIndicator is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import LinearProgressIndicator. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(LinearProgressIndicator, "LinearProgressIndicator")
 
         self.native = LinearProgressIndicator(self._native_activity)
 
