@@ -45,8 +45,6 @@ class Selection(Widget):
 
     def source_insert(self, *, index, item):
         display_text = self.interface._title_for_item(item)
-        # An option is part of the Selection, not a Toga widget, so it
-        # mustn't get the Selection's DOM ID, classes or style.
         option = NativeProxy(create_element("wa-option"))
         option.value = str(index)
         option.textContent = display_text
