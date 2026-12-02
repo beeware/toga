@@ -47,7 +47,9 @@ See [Registering implementations at runtime][register-impl-at-runtime] for more 
 
 Each hook receives the same arguments as the underlying delegate method (the `UIApplication` instance, plus any additional arguments). `uikit_application_didFinishLaunchingWithOptions()` already implements behavior required by Toga's cross-platform API (creating the app and showing the main window); if you override it, call the base implementation and return its result, as shown in the example above.
 
-Toga uses the scene-based lifecycle, so iOS does not deliver the deprecated app-level activation and background notifications (such as `applicationDidBecomeActive:` or `applicationDidEnterBackground:`); no hooks are provided for them.
+Toga uses the scene-based lifecycle, so iOS does not deliver the deprecated app-level activation and background notifications (such as `applicationDidBecomeActive:` or `applicationDidEnterBackground:`). Instead, iOS calls the equivalent methods on a `UIWindowSceneDelegate`, and Toga hands each of these off in the same way, to a `uikit_`-prefixed method on the iOS `App` implementation class. For example, `sceneDidEnterBackground:` is handled by `uikit_sceneDidEnterBackground()`. Each scene hook receives the `UIWindowScene` (plus any additional arguments).
+
+`uikit_scene_willConnectToSession_options()` attaches Toga's main window to the scene, and the activation and foreground/background hooks deliver Toga's window focus and visibility events (`on_gain_focus`, `on_lose_focus`, `on_show` and `on_hide`). If you override one of these, call the base implementation. `uikit_scene_willConnectToSession_options()` also receives the scene delegate as its first argument, so that the window can be assigned to its `window` property.
 
 ## Reference
 
@@ -64,3 +66,9 @@ Toga uses the scene-based lifecycle, so iOS does not deliver the deprecated app-
             - uikit_applicationProtectedDataWillBecomeUnavailable
             - uikit_applicationProtectedDataDidBecomeAvailable
             - uikit_applicationWillTerminate
+            - uikit_scene_willConnectToSession_options
+            - uikit_sceneDidDisconnect
+            - uikit_sceneDidBecomeActive
+            - uikit_sceneWillResignActive
+            - uikit_sceneDidEnterBackground
+            - uikit_sceneWillEnterForeground
