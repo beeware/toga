@@ -14,12 +14,7 @@ except ImportError:  # pragma: no cover
 
 class ActivityIndicator(Widget):
     def create(self):
-        if CircularProgressIndicator is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import CircularProgressIndicator. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(CircularProgressIndicator, "CircularProgressIndicator")
 
         self.native = CircularProgressIndicator(self._native_activity)
         # Always set as running and we just control visibility.
