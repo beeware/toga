@@ -2,12 +2,11 @@ from unittest.mock import call
 
 import pytest
 
-from .style_classes import VALUE1, VALUE2, VALUE3, DeprecatedStyle, Style
+from .style_classes import VALUE1, VALUE2, VALUE3, Style
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_apply(StyleClass):
-    style = StyleClass(explicit_const=VALUE2, implicit=VALUE3)
+def test_apply():
+    style = Style(explicit_const=VALUE2, implicit=VALUE3)
     assert style.apply.mock_calls == [call("explicit_const"), call("implicit")]
     style.apply.reset_mock()
 
@@ -24,9 +23,8 @@ def test_apply(StyleClass):
         ("implicit", None),
     ],
 )
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_property(name, initial, StyleClass):
-    style = StyleClass()
+def test_property(name, initial):
+    style = Style()
 
     # Default value
     assert style[name] == initial
@@ -71,10 +69,9 @@ def test_property(name, initial, StyleClass):
     style.apply.assert_not_called()
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_set_delete_initial_no_apply(StyleClass):
+def test_set_delete_initial_no_apply():
     """Assigning or deleting a value equal to the initial value shouldn't apply."""
-    style = StyleClass()
+    style = Style()
 
     # 0 is the initial value
     style.explicit_value = 0
@@ -84,9 +81,8 @@ def test_set_delete_initial_no_apply(StyleClass):
     style.apply.assert_not_called()
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_set_multiple_properties(StyleClass):
-    style = StyleClass()
+def test_set_multiple_properties():
+    style = Style()
 
     # Set a pair of properties
     style.update(explicit_value=20, explicit_none=10)
@@ -126,10 +122,9 @@ def test_set_multiple_properties(StyleClass):
     style.apply.assert_not_called()
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_set_to_initial(StyleClass):
+def test_set_to_initial():
     """A property set to its initial value is distinct from an unset property."""
-    style = StyleClass()
+    style = Style()
 
     # explicit_const's initial value is VALUE1.
     assert style.explicit_const == VALUE1
@@ -137,7 +132,7 @@ def test_set_to_initial(StyleClass):
 
     # The unset property shouldn't affect the value when overlaid over a style with
     # that property set.
-    non_initial_style = StyleClass(explicit_const=VALUE2)
+    non_initial_style = Style(explicit_const=VALUE2)
     union = non_initial_style | style
     assert union.explicit_const == VALUE2
     assert "explicit_const" in union
