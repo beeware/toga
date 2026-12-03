@@ -47,7 +47,7 @@ class TextDialog(BaseDialog):
         self.native_builder.setTitle(title)
         self.native_builder.setMessage(message)
         if icon is not None:
-            self.native_builder.setIcon(icon)
+            self.native_builder.setIconAttribute(icon)
 
         self.native_builder.setPositiveButton(
             positive_text,
@@ -101,7 +101,7 @@ class ErrorDialog(TextDialog):
             title=title,
             message=message,
             positive_text="OK",
-            icon=R.drawable.ic_dialog_alert,
+            icon=R.attr.alertDialogIcon,
         )
 
 
