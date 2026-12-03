@@ -13,12 +13,7 @@ except ImportError:  # pragma: no cover
 
 class Divider(Widget):
     def create(self):
-        if MaterialDivider is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import MaterialDivider. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(MaterialDivider, "MaterialDivider")
 
         # MaterialDivider draws a line that fills the whole view, so a view that's
         # narrow and tall gives a vertical divider.
