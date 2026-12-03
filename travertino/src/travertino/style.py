@@ -80,7 +80,7 @@ class BaseStyle(ABC):
             return
 
         if self._batched_mode:
-            if name:
+            if name is not None:
                 self._batched_names.add(name)
         else:
             self._apply({name} if name else self._PROPERTIES)
