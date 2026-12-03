@@ -7,12 +7,11 @@ class TextInput(Widget):
     def create(self):
         self._return_listener = None
         self.native = self._create_native_widget("wa-input")
-        self.native.onkeyup = self.dom_onkeyup
-        self.native.addEventListener("onkeyup", create_proxy(self.dom_onkeyup))
+        self.native.addEventListener("input", create_proxy(self.dom_input))
         self.native.addEventListener("change", create_proxy(self.dom_change))
 
-    def dom_onkeyup(self, event):
-        self.interface.on_change()
+    def dom_input(self, event):
+        self.interface._value_changed()
 
     def dom_change(self, event):
         self.interface.on_confirm()
@@ -29,6 +28,7 @@ class TextInput(Widget):
 
     def set_value(self, value):
         self.native.value = value
+        self.interface._value_changed()
 
     def set_font(self, font):
         pass
