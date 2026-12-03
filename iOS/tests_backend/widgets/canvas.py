@@ -39,7 +39,6 @@ class CanvasProbe(SimpleProbe):
             "transparency",
             "write_text",
             "write_text_and_path",
-            "deprecated_tutorial",
             "reset_transform",
             "endor_font_variants",
             "roboto_font_variants",

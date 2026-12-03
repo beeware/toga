@@ -167,8 +167,8 @@ class WebView(Widget):
         result.set_result(cookie_jar)
         return result
 
-    def evaluate_javascript(self, javascript, on_result=None):
-        result = JavaScriptResult(on_result)
+    def evaluate_javascript(self, javascript):
+        result = JavaScriptResult()
 
         handler = JavaScriptHandler(result)
         page = self.native.page()

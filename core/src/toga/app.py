@@ -6,7 +6,6 @@ import locale
 import os
 import signal
 import sys
-import warnings
 import webbrowser
 from collections.abc import Coroutine, Iterator
 from pathlib import Path
@@ -29,9 +28,6 @@ if TYPE_CHECKING:
     from toga.icons import IconContentT
     from toga.screens import Screen
     from toga.widgets.base import Widget
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
 
 
 class AppStartupMethod(Protocol):
@@ -69,16 +65,6 @@ class OnExitHandler(Protocol):
             future versions.
         :returns: `True` if the app is allowed to exit; `False` if the app is not
             allowed to exit.
-        """
-
-
-class BackgroundTask(Protocol):
-    def __call__(self, app: App, **kwargs: Any) -> object:
-        """Code that should be executed as a background task.
-
-        :param app: The app that is handling the background task.
-        :param kwargs: Ensures compatibility with additional arguments introduced in
-            future versions.
         """
 
 
@@ -955,111 +941,3 @@ class App:
 
         If necessary, the overridden method can be defined as an `async` coroutine.
         """
-
-    ######################################################################
-    # 2024-06: Backwards compatibility for <= 0.4.5
-    ######################################################################
-
-    def add_background_task(self, handler: BackgroundTask) -> None:
-        """**DEPRECATED** – Use [`asyncio.create_task`][], or override/assign
-        [`App.on_running()`][toga.App.on_running]."""
-        warnings.warn(
-            (
-                "App.add_background_task is deprecated. Use asyncio.create_task(), "
-                "or set an App.on_running() handler"
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
-        self.loop.call_soon_threadsafe(wrapped_handler(self, handler))
-
-    ######################################################################
-    # 2024-12: Backwards compatibility for < 0.5.0
-    ######################################################################
-
-    def exit_full_screen(self) -> None:
-        """**DEPRECATED** – Use
-        [`App.exit_presentation_mode()`][toga.App.exit_presentation_mode]."""
-        warnings.warn(
-            (
-                "`App.exit_full_screen()` is deprecated. "
-                "Use `App.exit_presentation_mode()` instead."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        if self.in_presentation_mode:
-            self.exit_presentation_mode()
-
-    @property
-    def is_full_screen(self) -> bool:
-        """**DEPRECATED** – Use
-        [`App.in_presentation_mode`][toga.App.in_presentation_mode]."""
-        warnings.warn(
-            (
-                "`App.is_full_screen` is deprecated. "
-                "Use `App.in_presentation_mode` instead."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.in_presentation_mode
-
-    def set_full_screen(self, *windows: Window) -> None:
-        """**DEPRECATED** – Use
-        [`App.enter_presentation_mode()`][toga.App.enter_presentation_mode] and
-        [`App.exit_presentation_mode()`][toga.App.exit_presentation_mode]."""
-        warnings.warn(
-            (
-                "`App.set_full_screen()` is deprecated. "
-                "Use `App.enter_presentation_mode()` instead."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        self.exit_presentation_mode()
-        if windows:
-            self.enter_presentation_mode(list(windows))
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
-
-
-######################################################################
-# 2024-08: Backwards compatibility for <= 0.4.5
-######################################################################
-
-
-class DocumentApp(App):
-    def __init__(self, *args, **kwargs):
-        """**DEPRECATED** - [`toga.DocumentApp`][] can be replaced with
-        [`toga.App`][].
-        """
-        warnings.warn(
-            "toga.DocumentApp is no longer required. Use toga.App instead",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        # Convert document types from dictionary format to list format.
-        # The old API guaranteed that document_types was provided
-        kwargs["document_types"] = list(kwargs["document_types"].values())
-
-        super().__init__(*args, **kwargs)
-
-    @property
-    def document_types(self) -> dict[str, type[Document]]:
-        """**DEPRECATED** - Use `documents.types`; extensions can be
-        obtained from the individual document classes itself.
-        """
-        warnings.warn(
-            "App.document_types is deprecated. Use App.documents.types",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return {
-            extension: doc_type
-            for doc_type in self.documents.types
-            for extension in doc_type.extensions
-        }

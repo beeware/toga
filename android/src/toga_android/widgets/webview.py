@@ -145,8 +145,8 @@ class WebView(Widget):
 
         return result
 
-    def evaluate_javascript(self, javascript, on_result=None):
-        result = JavaScriptResult(on_result)
+    def evaluate_javascript(self, javascript):
+        result = JavaScriptResult()
 
         self.native.evaluateJavascript(javascript, ReceiveString(result))
         return result

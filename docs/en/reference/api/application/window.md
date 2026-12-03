@@ -37,8 +37,4 @@ Once a window has been closed (either by user action, or programmatically with [
 
 ::: toga.app.WindowSet
 
-::: toga.window.Dialog
-
 ::: toga.window.OnCloseHandler
-
-::: toga.window.DialogResultHandler

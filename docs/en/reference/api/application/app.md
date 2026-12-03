@@ -105,8 +105,6 @@ For details on how to define and register document types, refer to [the document
 
 ::: toga.app.AppStartupMethod
 
-::: toga.app.BackgroundTask
-
 ::: toga.app.OnRunningHandler
 
 ::: toga.app.OnExitHandler

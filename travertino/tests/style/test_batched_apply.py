@@ -32,6 +32,24 @@ def test_batched_apply_no_names():
     style._apply.assert_not_called()
 
 
+def test_batched_apply_no_argument():
+    """Calling apply() with no name while batching doesn't add anything to the batch."""
+    style = Style()
+    style._applicator = Mock()
+    style._apply.reset_mock()
+
+    with style.batch_apply():
+        style.apply()
+
+    style._apply.assert_not_called()
+
+    with style.batch_apply():
+        style.apply()
+        style.apply("implicit")
+
+    style._apply.assert_called_once_with({"implicit"})
+
+
 def test_batched_apply_nested():
     """Nesting batch_apply() does nothing; _apply is only called when all are exited."""
     style = Style()

@@ -4,7 +4,7 @@ import asyncio
 import inspect
 from typing import Any, Protocol
 
-from toga.handlers import AsyncResult, OnResultT, wrapped_handler
+from toga.handlers import AsyncResult, wrapped_handler
 
 from .base import StyleT, Widget
 
@@ -249,11 +249,7 @@ class WebView(Widget):
         """
         return self._impl.get_cookies()
 
-    def evaluate_javascript(
-        self,
-        javascript: str,
-        on_result: OnResultT | None = None,
-    ) -> JavaScriptResult:
+    def evaluate_javascript(self, javascript: str) -> JavaScriptResult:
         """Evaluate a JavaScript expression.
 
         **This is an asynchronous method**. There is no guarantee that the JavaScript
@@ -265,6 +261,5 @@ class WebView(Widget):
         exception will be provided.
 
         :param javascript: The JavaScript expression to evaluate.
-        :param on_result: **DEPRECATED** `await` the return value of this method.
         """
-        return self._impl.evaluate_javascript(javascript, on_result=on_result)
+        return self._impl.evaluate_javascript(javascript)
