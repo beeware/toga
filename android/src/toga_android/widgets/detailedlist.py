@@ -2,7 +2,6 @@ import weakref
 from dataclasses import dataclass
 
 from android import R
-from android.app import AlertDialog
 from android.content import DialogInterface
 from android.graphics import Color, Rect
 from android.view import Gravity, View
@@ -17,6 +16,13 @@ except ImportError:  # pragma: no cover
     # Import will fail if SwipeRefreshLayout is not listed in dependencies
     # No cover due to not being able to test in CI
     SwipeRefreshLayout = None
+
+try:
+    from com.google.android.material.dialog import MaterialAlertDialogBuilder
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialAlertDialogBuilder = None
 
 
 class DetailedListOnClickListener(dynamic_proxy(View.OnClickListener)):
@@ -69,7 +75,7 @@ class DetailedListOnLongClickListener(dynamic_proxy(View.OnLongClickListener)):
 
             if actions:
                 row = self.interface.data[self.row_number]
-                AlertDialog.Builder(self.impl._native_activity).setItems(
+                MaterialAlertDialogBuilder(self.impl._native_activity).setItems(
                     [action.name for action in actions],
                     DetailedListActionListener(actions, row),
                 ).show()
@@ -108,6 +114,12 @@ class DetailedList(Widget):
                 "Refresh Layout widget package "
                 "(androidx.swiperefreshlayout:swiperefreshlayout:1.1.0) is listed in "
                 "your app's dependencies."
+            )
+        if MaterialAlertDialogBuilder is None:  # pragma: no cover
+            raise RuntimeError(
+                "Unable to import MaterialAlertDialogBuilder. Ensure that the Material "
+                "system package (com.google.android.material:material:1.12.0) "
+                "is listed in your app's dependencies."
             )
         # get the selection color from the current theme
         self.color_selected = self.get_theme_color(R.attr.colorControlHighlight)
