@@ -1,7 +1,7 @@
 import pytest
 from pytest import raises
 
-from toga.style.pack import CENTER, COLUMN, END, ROW
+from toga.style.pack import CENTER, COLUMN, END, ROW, Pack
 
 from . import (
     assert_name_in,
@@ -122,3 +122,15 @@ def test_align(css_name, row_alias, column_alias, default, style_with, get_fn, d
     style.update(**{row_alias: END, "direction": ROW})
     assert get_fn(style, row_alias) == END
     assert get_fn(style, css_name) == END
+
+
+def test_bogus_property_name():
+    """Invalid property name in brackets should be an error."""
+    style = Pack()
+
+    with raises(KeyError):
+        style["bogus"] = 1
+    with raises(KeyError):
+        style["bogus"]
+    with raises(KeyError):
+        del style["bogus"]

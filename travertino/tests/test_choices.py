@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from warnings import catch_warnings, filterwarnings
 
 import pytest
 
 from travertino.colors import NAMED_COLOR, rgb
 from travertino.constants import GOLDENROD, NONE, REBECCAPURPLE, TOP
-from travertino.properties.choices import Choices
 from travertino.properties.validated import validated_property
 from travertino.style import BaseStyle
 
@@ -40,43 +38,6 @@ class Style(BaseStyle):
         pass
 
 
-with catch_warnings():
-    filterwarnings("ignore", category=DeprecationWarning)
-
-    @mock_apply
-    class DeprecatedStyle(BaseStyle):
-        def _apply(self, names):
-            pass
-
-        def layout(self, viewport):
-            pass
-
-    DeprecatedStyle.validated_property(
-        "none", choices=Choices(NONE, REBECCAPURPLE), initial=NONE
-    )
-    DeprecatedStyle.validated_property(
-        "allow_string", choices=Choices(string=True), initial="start"
-    )
-    DeprecatedStyle.validated_property(
-        "allow_integer", choices=Choices(integer=True), initial=0
-    )
-    DeprecatedStyle.validated_property(
-        "allow_number", choices=Choices(number=True), initial=0
-    )
-    DeprecatedStyle.validated_property(
-        "allow_color", choices=Choices(color=True), initial="goldenrod"
-    )
-    DeprecatedStyle.validated_property(
-        "values", choices=Choices("a", "b", NONE), initial="a"
-    )
-    DeprecatedStyle.validated_property(
-        "multiple_choices",
-        choices=Choices("a", "b", NONE, number=True, color=True),
-        initial=None,
-    )
-    DeprecatedStyle.validated_property("string_symbol", choices=Choices(TOP, NONE))
-
-
 def assert_property(obj, name, value):
     assert getattr(obj, name) == value
 
@@ -84,9 +45,8 @@ def assert_property(obj, name, value):
     obj.apply.reset_mock()
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_none(StyleClass):
-    style = StyleClass()
+def test_none():
+    style = Style()
     assert style.none == NONE
 
     with pytest.raises(ValueError):
@@ -132,9 +92,8 @@ def test_none(StyleClass):
         style.none = "invalid"
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_allow_string(StyleClass):
-    style = StyleClass()
+def test_allow_string():
+    style = Style()
     assert style.allow_string == "start"
 
     with pytest.raises(ValueError):
@@ -174,9 +133,8 @@ def test_allow_string(StyleClass):
         style.allow_string = 99
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_allow_integer(StyleClass):
-    style = StyleClass()
+def test_allow_integer():
+    style = Style()
     assert style.allow_integer == 0
 
     style.allow_integer = 10
@@ -222,9 +180,8 @@ def test_allow_integer(StyleClass):
         style.allow_integer = "invalid"
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_allow_number(StyleClass):
-    style = StyleClass()
+def test_allow_number():
+    style = Style()
     assert style.allow_number == 0
 
     style.allow_number = 10
@@ -267,9 +224,8 @@ def test_allow_number(StyleClass):
         style.allow_number = "invalid"
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_allow_color(StyleClass):
-    style = StyleClass()
+def test_allow_color():
+    style = Style()
     assert style.allow_color == NAMED_COLOR[GOLDENROD]
 
     with pytest.raises(ValueError):
@@ -312,9 +268,8 @@ def test_allow_color(StyleClass):
         style.allow_color = "invalid"
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_values(StyleClass):
-    style = StyleClass()
+def test_values():
+    style = Style()
     assert style.values == "a"
 
     with pytest.raises(ValueError):
@@ -353,9 +308,8 @@ def test_values(StyleClass):
         style.values = "invalid"
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_multiple_choices(StyleClass):
-    style = StyleClass()
+def test_multiple_choices():
+    style = Style()
 
     style.multiple_choices = 10
     assert_property(style, "multiple_choices", 10.0)
@@ -398,9 +352,8 @@ def test_multiple_choices(StyleClass):
         style.multiple_choices = "invalid"
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_string_symbol(StyleClass):
-    style = StyleClass()
+def test_string_symbol():
+    style = Style()
 
     # Set a symbolic value using the string value of the symbol
     # We can't just use the string directly, though - that would

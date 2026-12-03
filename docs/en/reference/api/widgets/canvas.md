@@ -1,7 +1,7 @@
 {{ component_header("Canvas", width=300) }}
 
-/// admonition | Seeing deprecation warnings?
-If you've updated Toga from 0.5.3 to 0.5.4 or newer and are seeing deprecation warnings from your existing code that uses Canvas, check the [migration guide](/how-to/upgrading/canvas-v0.5.4.md) for info on how to update to the new API.
+/// admonition | Upgrading from Toga 0.5.3 or earlier?
+The Canvas API changed significantly in Toga 0.5.4, and the deprecated API was removed in Toga 0.6.0. If your existing code that uses Canvas no longer works, check the [migration guide](/how-to/upgrading/canvas-v0.5.4.md) for info on how to update to the new API.
 ///
 
 ## Usage

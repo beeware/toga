@@ -4,72 +4,25 @@ import asyncio
 import inspect
 import sys
 import traceback
-import warnings
 import weakref
 from abc import ABC
 from collections.abc import Awaitable, Callable, Generator
-from typing import TYPE_CHECKING, Any, NoReturn, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, NoReturn, TypeVar
 
 if TYPE_CHECKING:
     from typing import TypeAlias
 
     T = TypeVar("T")
 
-    GeneratorReturnT = TypeVar("GeneratorReturnT")
-    HandlerGeneratorReturnT: TypeAlias = Generator[
-        float | None, object, GeneratorReturnT
-    ]
-
     HandlerSyncT: TypeAlias = Callable[..., object]
     HandlerAsyncT: TypeAlias = Callable[..., Awaitable[object]]
-    HandlerGeneratorT: TypeAlias = Callable[..., HandlerGeneratorReturnT[object]]
-    HandlerT: TypeAlias = HandlerSyncT | HandlerAsyncT | HandlerGeneratorT
+    HandlerT: TypeAlias = HandlerSyncT | HandlerAsyncT
     WrappedHandlerT: TypeAlias = Callable[..., object]
 
 
 class NativeHandler:
     def __init__(self, handler: Callable[..., object]):
         self.native = handler
-
-
-async def long_running_task(
-    interface: object,
-    generator: HandlerGeneratorReturnT[object],
-    cleanup: HandlerSyncT | None,
-) -> object | None:
-    """Run a generator as an asynchronous coroutine.
-
-    **DEPRECATED** - use async co-routines instead of generators.
-    """
-    ######################################################################
-    # 2025-02: Deprecated in 0.5.0
-    ######################################################################
-    warnings.warn(
-        (
-            "Use of generators for async handlers has been deprecated; convert "
-            "the handler to an async co-routine that uses `asyncio.sleep()`."
-        ),
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    try:
-        try:
-            while True:
-                delay = next(generator)
-                await asyncio.sleep(delay if delay else 0)
-        except StopIteration as e:
-            result = e.value
-    except Exception as e:
-        print("Error in long running handler:", e, file=sys.stderr)
-        traceback.print_exc()
-    else:
-        if cleanup:
-            try:
-                cleanup(interface, result)
-            except Exception as e:
-                print("Error in long running handler cleanup:", e, file=sys.stderr)
-                traceback.print_exc()
-        return result
 
 
 async def handler_with_cleanup(
@@ -140,10 +93,6 @@ def wrapped_handler(
     If the handler is a bound method, or function, invoke it as it, and return
     the result.
 
-    If the handler is a generator, invoke it asynchronously, with the yield
-    values from the generator representing the duration to sleep between
-    iterations.
-
     If the handler is a coroutine, install it on the asynchronous event loop.
 
     Returns either the native handler, or a wrapped function that will invoke
@@ -152,7 +101,7 @@ def wrapped_handler(
     `_raw` attribute.
 
     :param interface: The interface object on which the handler will operate.
-    :param handler: The handler method/generator/coroutine.
+    :param handler: The handler method/coroutine.
     :param process_args: Optional; a synchronous handler-like object that will
         be invoked to pre-process arguments passed to the handler. If defined,
         it will be invoked prior to attempting to call/schedule the handler,
@@ -186,8 +135,9 @@ def wrapped_handler(
                     traceback.print_exc()
                 else:
                     if inspect.isgenerator(result):
-                        return asyncio.ensure_future(
-                            long_running_task(interface, result, cleanup)
+                        raise ValueError(
+                            "Generators cannot be used as handlers; "
+                            "use an async co-routine instead."
                         )
                     else:
                         try:
@@ -197,7 +147,7 @@ def wrapped_handler(
                         except Exception as e:
                             print("Error in handler cleanup:", e, file=sys.stderr)
                             traceback.print_exc()
-                    return result
+                        return result
 
         _handler._raw = handler
 
@@ -217,49 +167,20 @@ def wrapped_handler(
     return _handler
 
 
-class OnResultT(Protocol):
-    def __call__(self, result: Any, exception: Exception | None = None) -> object: ...
-
-
 class AsyncResult(ABC):
     RESULT_TYPE: str
 
-    def __init__(self, on_result: OnResultT | None = None) -> None:
+    def __init__(self) -> None:
         loop = asyncio.get_event_loop()
         self.future = loop.create_future()
-
-        ######################################################################
-        # 2023-12: Backwards compatibility for <= 0.4.0
-        ######################################################################
-        self.on_result: OnResultT | None
-        if on_result:
-            warnings.warn(
-                (
-                    "Synchronous `on_result` handlers have been deprecated; "
-                    "use `await` on the asynchronous result"
-                ),
-                DeprecationWarning,
-                stacklevel=2,
-            )
-
-            self.on_result = on_result
-        else:
-            self.on_result = None
-        ######################################################################
-        # End backwards compatibility.
-        ######################################################################
 
     def set_result(self, result: object) -> None:
         if not self.future.cancelled():
             self.future.set_result(result)
-            if self.on_result:
-                self.on_result(result)
 
     def set_exception(self, exc: Exception) -> None:
         if not self.future.cancelled():
             self.future.set_exception(exc)
-            if self.on_result:
-                self.on_result(None, exception=exc)
 
     def __repr__(self) -> str:
         return f"<Async {self.RESULT_TYPE} result; future={self.future}>"
@@ -269,10 +190,7 @@ class AsyncResult(ABC):
 
     # All the comparison dunder methods are disabled
     def _raise_unwrapable(self, *args: object) -> NoReturn:
-        raise RuntimeError(
-            f"Can't check {self.RESULT_TYPE} result directly; "
-            "use await or an on_result handler"
-        )
+        raise RuntimeError(f"Can't check {self.RESULT_TYPE} result directly; use await")
 
     def __bool__(self) -> NoReturn:
         return self._raise_unwrapable()
