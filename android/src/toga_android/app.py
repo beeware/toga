@@ -457,35 +457,6 @@ class App:
     # Platform-specific APIs
     ######################################################################
 
-    ######################################################################
-    # 2024-2: Backwards compatibility for < 0.4.1
-    ######################################################################
-
-    async def intent_result(self, intent):  # pragma: no cover
-        warnings.warn(
-            "intent_result has been deprecated; use start_activity",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        try:
-            result_future = asyncio.Future()
-
-            def complete_handler(code, data):
-                result_future.set_result({"resultCode": code, "resultData": data})
-
-            self.start_activity(intent, on_complete=complete_handler)
-
-            await result_future
-            return result_future.result()
-        except AttributeError as exc:
-            raise RuntimeError(
-                "No appropriate Activity found to handle this intent."
-            ) from exc
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
-
     def _native_startActivityForResult(
         self, activity, code, *options
     ):  # pragma: no cover

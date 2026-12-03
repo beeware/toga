@@ -311,6 +311,10 @@ async def test_paths(canvas, probe):
     canvas.close_path()
     canvas.stroke(stroke_style=RED)
 
+    # An empty path should not appear when filled, either.
+    canvas.begin_path()
+    canvas.fill(fill_style=RED)
+
     # A path containing only move_to commands should not appear.
     canvas.begin_path()
     canvas.move_to(140, 140)

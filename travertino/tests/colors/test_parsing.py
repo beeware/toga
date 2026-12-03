@@ -1,6 +1,6 @@
 import pytest
 
-from travertino.colors import Color, color, hsl, rgb
+from travertino.colors import Color, hsl, rgb
 
 from ..utils import assert_equal_color
 
@@ -83,12 +83,3 @@ def test_other_invalid_inputs(value):
     """Other random junk doesn't work either."""
     with pytest.raises(ValueError):
         Color.parse(value)
-
-
-def test_deprecated():
-    """The color() function is deprecated."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"The color\(\) function is deprecated\. Use Color\.parse\(\) instead\.",
-    ):
-        color("#FFF")

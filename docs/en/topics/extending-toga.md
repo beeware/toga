@@ -193,16 +193,17 @@ When it comes time to write the interface class for `Toggle` we can base it dire
 from functools import cached_property
 
 from toga import Switch
+from toga.platform import get_factory
 
-class Toggle(Switch)
 
+class Toggle(Switch):
     @cached_property
     def factory(self):
         # ensure we get the factory for the "togax_extra_switches" entry points
         return get_factory("togax_extra_switches")
 
     def _create(self):
-        self.factory.Toggle(interface=self)
+        return self.factory.Toggle(interface=self)
 ```
 
 Once this is written, we can add the entry points to the `pyproject.toml`:

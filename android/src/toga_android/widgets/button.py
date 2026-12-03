@@ -31,12 +31,7 @@ class Button(TextViewWidget):
     focusable = False
 
     def create(self):
-        if MaterialButton is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import MaterialButton. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(MaterialButton, "MaterialButton")
 
         self.native = MaterialButton(self._native_activity)
         # A button shows text or an icon, never both, so it doesn't need a gap

@@ -59,7 +59,6 @@ android = "toga_android"
 
 [project.entry-points."toga_core.backend.toga_android"]
 App = "toga_android.app:App"
-# DocumentApp = "toga_dummy.app:DocumentApp"
 Command = "toga_android.command:Command"
 Font = "toga_android.fonts:Font"
 Icon = "toga_android.icons:Icon"

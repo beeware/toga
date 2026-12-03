@@ -76,16 +76,21 @@ class TableApp(toga.App):
 
     def toggle_handler(self, widget, **kwargs):
         try:
-            # Try to delete the "genre" column by accessor.
-            # If the column doesn't exist, this will raise a ValueError,
+            # Try to find the "genre" column by accessor, and delete it.
+            # If the column doesn't exist, this will raise a StopIteration,
             # which means we need to add it.
-            self.table.remove_column("genre")
+            genre_column = next(
+                column
+                for column in self.table.columns
+                if getattr(column, "accessor", None) == "genre"
+            )
+            self.table.remove_column(genre_column)
             self.btn_toggle.text = "Restore genre column"
-        except ValueError:
+        except StopIteration:
             # Add the genre column. We provide the column *title*,
             # which is automatically converted into the data accessor `genre`.
             # If the data accessor can't be determined from the column title,
-            # you could manually specify the accessor here, too.
+            # you could pass `AccessorColumn("Genre", "<accessor>")` instead.
             self.table.append_column("Genre")
             self.btn_toggle.text = "Remove genre column"
 

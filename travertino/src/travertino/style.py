@@ -1,28 +1,13 @@
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Mapping
 from contextlib import contextmanager
 from typing import ClassVar
-from warnings import filterwarnings, warn
-
-from .compat import _toga_lt_5
-from .properties.shorthand import directional_property
-from .properties.validated import validated_property
-
-# Make sure deprecation warnings are shown by default
-filterwarnings("default", category=DeprecationWarning)
-
-_DEPRECATION_MSG = (
-    "You're probably seeing this because you've updated Travertino to 0.5.x but are "
-    "using Toga <= 0.4.8; to fix, either update Toga to >= 0.5.0, or pin Travertino to "
-    "0.3.0."
-)
 
 
-# 2026-1: Backwards compatibility for Toga < 0.5.0; can eventually remove noqa
-class BaseStyle(ABC):  # noqa: B024
+class BaseStyle(ABC):
     """A base class for style declarations.
 
     Exposes a dict-like interface. Designed for subclasses to be decorated
@@ -42,37 +27,6 @@ class BaseStyle(ABC):  # noqa: B024
         cls._PROPERTIES = cls._BASE_PROPERTIES[cls]
         cls._ALL_PROPERTIES = cls._BASE_ALL_PROPERTIES[cls]
 
-    ###################################################
-    # 03-2025: Backwards compatibility for Toga < 0.5.0
-    ###################################################
-
-    # Fallback in case subclass isn't decorated as dataclass (probably from using
-    # previous API).
-    def __init__(self, **properties):
-        try:
-            self.update(**properties)
-            self.__post_init__()
-        except NameError as error:
-            # It still makes sense for update() to raise a NameError. However, here we
-            # simulate the behavior of the dataclass-generated __init__() for
-            # consistency.
-            for name in properties:
-                # This is redoing work, but it should only ever happen when a property
-                # name is invalid, and only in outdated Python or Toga, and only once.
-                if name not in self._ALL_PROPERTIES:
-                    raise TypeError(
-                        f"{type(self).__name__}.__init__() got an unexpected keyword "
-                        f"argument '{name}'"
-                    ) from error
-            # The above for loop should never run to completion, so that needs to be
-            # excluded from coverage and Ruff checks.
-            else:  # pragma: no cover # noqa: PLW0120
-                pass
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
-
     @property
     def _applicator(self):
         return getattr(self, "_assigned_applicator", None)
@@ -82,97 +36,33 @@ class BaseStyle(ABC):  # noqa: B024
         self._assigned_applicator = value
 
         if value is not None:
-            ######################################################################
-            # 8-2025: Backwards compatibility for Toga < 0.5.0
-            ######################################################################
-
-            # Once this shim is removed, it still wouldn't be a bad idea to raise the
-            # more specific RuntimeError.
-
             try:
-                # By default, call the apply(). In the event of a TypeError, if Toga's <
-                # 0.5.0, silently pass, since properties can't be successfully applied
-                # yet. (They'll all get applied later, in each backend.)
-                try:
-                    self.apply()
-                except TypeError:
-                    if _toga_lt_5():  # pragma: no cover
-                        # Style properties can't be applied yet.
-                        pass
-                    else:
-                        raise
-
+                self.apply()
             except Exception as exc:
-                msg = (
+                raise RuntimeError(
                     "Failed to apply style when assigning applicator, or when "
                     "assigning a new style once applicator is present. Node should "
                     "be sufficiently initialized to apply its style before it is "
                     "assigned an applicator."
-                )
-                if _toga_lt_5():  # pragma: no cover
-                    import toga
+                ) from exc
 
-                    if isinstance(value.node, toga.Widget):
-                        warn(
-                            (
-                                f"{msg}\n{_DEPRECATION_MSG}\n"
-                                "This will be an exception in a future version."
-                            ),
-                            RuntimeWarning,
-                            stacklevel=2,
-                        )
-                        return
-                # If either Toga's >= 0.5.0 *or* the node isn't a Toga widget, raise the
-                # exception.
-                raise RuntimeError(msg) from exc
-
-                ######################################################################
-                # End backwards compatibility
-                ######################################################################
-
-    def copy(self, applicator=None):
+    def copy(self):
         """Create a duplicate of this style declaration."""
         dup = self.__class__()
         dup.update(**self)
-
-        ######################################################################
-        # 10-2024: Backwards compatibility for Toga < 0.5.0
-        ######################################################################
-
-        if applicator is not None:
-            warn(
-                (
-                    "Providing an applicator to BaseStyle.copy() is deprecated. Set "
-                    f"applicator afterward on the returned copy.\n{_DEPRECATION_MSG}"
-                ),
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            dup._applicator = applicator
-
-        ######################################################################
-        # End backwards compatibility
-        ######################################################################
-
         return dup
 
     ######################################################################
     # Interface that style declarations must define
     ######################################################################
 
-    def _apply(self, names: set):  # pragma: no cover
+    @abstractmethod
+    def _apply(self, names: set):
         """Apply the properties whose names are supplied."""
 
-        # 2026-1: Backwards compatibility for Toga < 0.5.0: This should eventually be
-        # marked as @abstractmethod, and the error and no-cover removed.
-        raise NotImplementedError
-
-    def layout(self, viewport):  # pragma: no cover
+    @abstractmethod
+    def layout(self, viewport):
         """Lay out this style's node in the supplied viewport."""
-
-        # 2026-1: Backwards compatibility for Toga < 0.5.0: This should eventually be
-        # marked as @abstractmethod, and the error and no-cover removed.
-        raise NotImplementedError
 
     ######################################################################
     # Support for batching calls to apply()
@@ -185,40 +75,15 @@ class BaseStyle(ABC):  # noqa: B024
         self._batched_mode = False
         self._batched_names = set()
 
-    # After deprecation is removed, this should be the signature:
-    # def apply(self, name: str | None = None) -> None:
-    def apply(self, *names: list[str]) -> None:
+    def apply(self, name: str | None = None) -> None:
         if not self._applicator:
             return
 
-        ######################################################################
-        # 03-2025: Backwards compatibility for Toga 0.5.1
-        ######################################################################
-
-        if len(names) > 1:
-            cls = type(self).__name__
-            warn(
-                (
-                    f"Calling {cls}.apply() with multiple arguments is deprecated. "
-                    f'Use the "with {cls}.batch_apply():" context manager instead.'
-                ),
-                DeprecationWarning,
-                stacklevel=2,
-            )
-
         if self._batched_mode:
-            self._batched_names.update(names)
+            if name is not None:
+                self._batched_names.add(name)
         else:
-            self._apply({*names} if names else self._PROPERTIES)
-
-        ######################################################################
-        # End backwards compatibility
-        ######################################################################
-
-        # if self._batched_mode:
-        #     self._batched_names.add(name)
-        # else:
-        #     self._apply({name} if name else self._PROPERTIES)
+            self._apply({name} if name is not None else self._PROPERTIES)
 
     @contextmanager
     def batch_apply(self):
@@ -333,56 +198,3 @@ class BaseStyle(ABC):  # noqa: B024
             f"{name}={value!r}" for name, value in sorted(self.items())
         )
         return f"{type(self).__name__}({properties})"
-
-    ######################################################################
-    # Backwards compatibility for Toga < 0.5.0
-    ######################################################################
-
-    def reapply(self):
-        warn(
-            (
-                "BaseStyle.reapply() is deprecated; call .apply with no arguments "
-                f"instead.\n{_DEPRECATION_MSG}"
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        for prop_name in self._PROPERTIES:
-            self.apply(prop_name, self[prop_name])
-
-    @classmethod
-    def validated_property(cls, name, choices, initial=None):
-        warn(
-            (
-                "Defining style properties with class methods is deprecated; use class "
-                f"attributes instead.\n{_DEPRECATION_MSG}"
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        prop = validated_property(
-            *choices.constants,
-            string=choices.string,
-            integer=choices.integer,
-            number=choices.number,
-            color=choices.color,
-            initial=initial,
-        )
-        setattr(cls, name, prop)
-        prop.__set_name__(cls, name)
-
-    @classmethod
-    def directional_property(cls, name):
-        warn(
-            (
-                "Defining style properties with class methods is deprecated; use class "
-                f"attributes instead.\n{_DEPRECATION_MSG}"
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        name_format = name % "{}"
-        name = name_format.format("")
-        prop = directional_property(name_format)
-        setattr(cls, name, prop)
-        prop.__set_name__(cls, name)
