@@ -90,7 +90,7 @@ class TableApp(toga.App):
             # Add the genre column. We provide the column *title*,
             # which is automatically converted into the data accessor `genre`.
             # If the data accessor can't be determined from the column title,
-            # you could manually specify the accessor here, too.
+            # you could pass `AccessorColumn("Genre", "<accessor>")` instead.
             self.table.append_column("Genre")
             self.btn_toggle.text = "Remove genre column"
 

@@ -1,20 +1,20 @@
 # Changes to Canvas in v0.5.4
 
-The [Canvas](/reference/api/widgets/canvas.md) widget's interface has changed quite a bit in Toga v0.5.4. We aim to maintain compatibility with user code that's been written for earlier versions; however, you'll likely see a lot of deprecation warnings. Support for deprecated usage will eventually be removed, so it's a good idea to update your code. This page explains how the interface has changed, and how to adapt existing code to it.
+The [Canvas](/reference/api/widgets/canvas.md) widget's interface changed quite a bit in Toga v0.5.4. Toga v0.5.4 and later 0.5.x releases continued to support code written for earlier versions, raising deprecation warnings when the old API was used. This page explains how the interface changed, and how to adapt existing code to it.
 
 /// admonition | Deprecated API removed in Toga 0.6.0
 The deprecated Canvas API described on this page was removed in Toga 0.6.0. Code that still uses it will raise errors rather than deprecation warnings, and must be updated as described below.
 ///
 
 /// admonition | Something not working?
-If, in addition to warnings, the update functionally breaks your code, please consider [filing an issue on GitHub](https://github.com/beeware/toga/issues) so we can investigate and fix the incompatibility.
+If you've updated your code as described on this page and it still doesn't work as expected, please consider [filing an issue on GitHub](https://github.com/beeware/toga/issues) so we can investigate and fix the incompatibility.
 ///
 
 ## Updated names
 
 The names of several classes and methods have changed.
 
-- Previously, in addition to the "one-shot" [`fill`][toga.Canvas.fill], [`stroke`][toga.Canvas.stroke], and [`close_path`][toga.Canvas.close_path] methods, there were analogous methods (`Fill`, `Stroke`, and `ClosedPath`) that functioned as [context managers](https://docs.python.org/3/reference/datamodel.html#context-managers). These capitalized names (and the "close"/"closed" difference) are deprecated; the lower-case methods now double as both standalone commands *and* context managers.
+- Previously, in addition to the "one-shot" [`fill`][toga.Canvas.fill], [`stroke`][toga.Canvas.stroke], and [`close_path`][toga.Canvas.close_path] methods, there were analogous methods (`Fill`, `Stroke`, and `ClosedPath`) that functioned as [context managers](https://docs.python.org/3/reference/datamodel.html#context-managers). These capitalized names (and the "close"/"closed" difference) were deprecated, and have since been removed; the lower-case methods now double as both standalone commands *and* context managers.
 - Previously, the current state of the drawing context was represented by a class named `Context`; all context managers inherited from it. The same idea is now represented by the [`State`][toga.widgets.canvas.State] class, and other context managers inherit from its abstract [`BaseState`][toga.widgets.canvas.BaseState] parent class.
 - Accordingly, the canvas's top-level state object has been moved from `Canvas.context` to [`Canvas.root_state`][toga.Canvas.root_state], and the `Context()` method that saved and restores state has been renamed to [`state()`][toga.Canvas.state].
 - `DrawingObject` has been renamed to [`DrawingAction`][toga.widgets.canvas.DrawingAction].
@@ -87,7 +87,7 @@ One optional parameter shared between [`fill`][toga.Canvas.fill] and [`stroke`][
 
 ## No list-like methods or automatic redrawing
 
-While calling drawing methods (including context managers) on the canvas itself is the primary API for drawing, the lower-level lists that record drawing commands are still available. However, there's been a change in how they can be modified. `Context` objects (now [`State`][toga.widgets.canvas.State] or other subclasses of [`BaseState`][toga.widgets.canvas.BaseState]) previously had list-like methods for [manipulating their stored lists of drawing actions][creating-and-adding-new-drawing-actions]. These methods handled redrawing the canvas when changes were made. These methods are now deprecated; if you want to alter a state's [`drawing_actions`][toga.widgets.canvas.BaseState.drawing_actions] list, the way to do so is now to manipulate it directly. You'll need to manually call the canvas's [`redraw()`][toga.Canvas.redraw] method afterward; this is now consistent with the behavior when [modifying attributes][modifying-attributes-of-drawing-actions] of a [`DrawingAction`][toga.widgets.canvas.DrawingAction].
+While calling drawing methods (including context managers) on the canvas itself is the primary API for drawing, the lower-level lists that record drawing commands are still available. However, there's been a change in how they can be modified. `Context` objects (now [`State`][toga.widgets.canvas.State] or other subclasses of [`BaseState`][toga.widgets.canvas.BaseState]) previously had list-like methods for [manipulating their stored lists of drawing actions][creating-and-adding-new-drawing-actions]. These methods handled redrawing the canvas when changes were made. These methods were deprecated, and have since been removed; if you want to alter a state's [`drawing_actions`][toga.widgets.canvas.BaseState.drawing_actions] list, the way to do so is now to manipulate it directly. You'll need to manually call the canvas's [`redraw()`][toga.Canvas.redraw] method afterward; this is now consistent with the behavior when [modifying attributes][modifying-attributes-of-drawing-actions] of a [`DrawingAction`][toga.widgets.canvas.DrawingAction].
 
 Existing code might look something like this:
 
