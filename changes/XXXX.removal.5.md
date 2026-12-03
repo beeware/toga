@@ -1,0 +1,1 @@
+Backend `factory` modules and `toga.platform.get_platform_factory()` (deprecated in 0.5.4) have been removed; use `toga.platform.get_factory()` instead. Backends must now register their implementations using `toga_core.backend.<backend>` entry points; Toga no longer falls back to importing a `<backend>.factory` module.
