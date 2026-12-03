@@ -63,7 +63,6 @@ freeBSD = "toga_textual"
 
 [project.entry-points."toga_core.backend.toga_textual"]
 App = "toga_textual.app:App"
-# DocumentApp = "toga_textual.app:DocumentApp"
 Command = "toga_textual.command:Command"
 Font = "toga_textual.fonts:Font"
 Icon = "toga_textual.icons:Icon"

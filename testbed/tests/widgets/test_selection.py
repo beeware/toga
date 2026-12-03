@@ -386,29 +386,3 @@ async def test_flex_width_after_items_change(widget, probe):
     # Allow any deferred native size adjustment to run.
     await probe.redraw("Items have been replaced", delay=0.1)
     assert probe.width > 350
-
-
-@pytest.mark.parametrize(
-    "method_name,args",
-    [
-        ("clear", {}),
-        ("change", {"item": "item"}),
-        ("insert", {"index": 0, "item": "item"}),
-        ("remove", {"index": 0, "item": "item"}),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**args)

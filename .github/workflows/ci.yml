@@ -220,38 +220,6 @@ jobs:
         name: html-coverage-report
         path: ${{ matrix.package }}/htmlcov
 
-  travertino-backwards-compatibility:
-    name: Test Travertino backwards compatibility with Toga 0.4.8
-    runs-on: "ubuntu-24.04"
-    needs: [ pre-commit, towncrier, package ]
-
-    steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      with:
-        fetch-depth: 0
-        persist-credentials: false
-
-    - name: Set up Python
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-      with:
-        python-version: ${{ env.min_python_version }}
-
-    - name: Install Tox
-      run: python -m pip install --group tox-uv
-
-    - name: Get Package
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-      with:
-        pattern: "Packages-toga-travertino"
-        merge-multiple: true
-        path: dist
-
-    - name: Test
-      run: |
-        export TRAVERTINO_INSTALL_COMMAND="uv pip install ../$(ls dist/travertino-*.whl)"
-        tox -e trav-compat
-
   testbed:
     name: Testbed (${{ matrix.backend }})
     needs: [ core-and-travertino ]
