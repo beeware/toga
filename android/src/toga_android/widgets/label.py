@@ -20,7 +20,8 @@ def set_textview_font(textview, font, default_typeface, default_size):
 
 class TextViewWidget(Widget):
     def cache_textview_defaults(self):
-        self._default_text_color = self.native.getCurrentTextColor()
+        # Keep the colors for every state, so that disabled text looks disabled.
+        self._default_text_color = self.native.getTextColors()
         self._default_text_size = self.native.getTextSize()
         self._default_typeface = self.native.getTypeface()
 

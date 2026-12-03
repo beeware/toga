@@ -1,11 +1,11 @@
 from unittest.mock import Mock
 
-from pytest import approx, fixture
+from pytest import approx, fixture, skip
 
 import toga
-from toga.colors import TRANSPARENT
+from toga.colors import BLUE, RED, TRANSPARENT
 
-from ..assertions import assert_background_color
+from ..assertions import assert_background_color, assert_color
 from ..data import TEXTS
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
@@ -107,3 +107,22 @@ async def test_background_color_transparent(widget, probe):
     widget.style.background_color = TRANSPARENT
     await probe.redraw("Button background color should be reset to the default color")
     assert_background_color(probe.background_color, original_background_color)
+
+
+async def test_disabled_colors(widget, probe):
+    "A disabled button uses the theme's disabled colors, even if it has custom colors."
+    if toga.platform.current_platform != "android":
+        skip("Custom colors are only overridden by disabled colors on Android")
+
+    enabled_color = probe.color
+    widget.enabled = False
+    await probe.redraw("Button should use the theme's disabled colors")
+    disabled_color = probe.color
+    disabled_background_color = probe.background_color
+    assert disabled_color != enabled_color
+
+    widget.style.color = RED
+    widget.style.background_color = BLUE
+    await probe.redraw("Button should still use the theme's disabled colors")
+    assert_color(probe.color, disabled_color)
+    assert_background_color(probe.background_color, disabled_background_color)
