@@ -71,12 +71,7 @@ class Slider(ContainedWidget, IntSliderImpl):
         self.native.setLayoutParams(layout_params)
 
     def create(self):
-        if MaterialSlider is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import the Material Slider. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(MaterialSlider, "the Material Slider")
 
         self.native = MaterialSlider(self._native_activity)
         self.native.setStepSize(1)
