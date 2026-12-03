@@ -2,9 +2,6 @@ from typing import ClassVar
 from unittest.mock import Mock
 
 import pytest
-from travertino.layout import BaseBox
-from travertino.size import BaseIntrinsicSize
-from travertino.style import BaseStyle
 
 
 class EventLog:
@@ -226,19 +223,6 @@ class LoggedObject:
         :param data: Any data associated with the action.
         """
         EventLog.log(EventLog.ACTION, instance=self, action=action, **data)
-
-
-class TestStyle(BaseStyle):
-    __test__ = False
-
-    class IntrinsicSize(BaseIntrinsicSize):
-        pass
-
-    class Box(BaseBox):
-        pass
-
-    def layout(self, root, viewport):
-        pass
 
 
 ###########################################################################

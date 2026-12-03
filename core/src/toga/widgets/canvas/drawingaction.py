@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
-from dataclasses import KW_ONLY, InitVar, dataclass, fields, is_dataclass
+from dataclasses import KW_ONLY, dataclass, fields, is_dataclass
 from enum import Enum
 from math import pi
 from typing import TYPE_CHECKING, Any
-from warnings import filterwarnings, warn
 
 from toga.colors import Color
 from toga.constants import Baseline
@@ -21,37 +20,6 @@ from .geometry import CornerRadiusT
 
 if TYPE_CHECKING:
     from toga.colors import ColorT
-
-# Make sure deprecation warnings are shown by default
-filterwarnings("default", category=DeprecationWarning)
-
-######################################################################
-# 03-2025: Backwards compatibility for Toga <= 0.5.1
-######################################################################
-
-
-def _determine_counterclockwise(anticlockwise, counterclockwise):
-    num_supplied = sum(value is not None for value in [anticlockwise, counterclockwise])
-    if num_supplied == 0:
-        return False
-    if num_supplied == 1:
-        if anticlockwise is not None:
-            warn(
-                "Parameter 'anticlockwise' is deprecated. Use 'counterclockwise' "
-                "instead.",
-                DeprecationWarning,
-                stacklevel=3,
-            )
-            return anticlockwise
-
-        return counterclockwise
-
-    raise TypeError("Received both 'anticlockwise' and 'counterclockwise' arguments")
-
-
-######################################################################
-# End backwards compatibility
-######################################################################
 
 
 class DrawingAction(ABC):
@@ -289,21 +257,7 @@ class Arc(DrawingAction):
     radius: float
     startangle: float = 0.0
     endangle: float = 2 * pi
-    counterclockwise: bool | None = None
-    anticlockwise: InitVar[bool | None] = None  # DEPRECATED
-
-    ######################################################################
-    # 03-2025: Backwards compatibility for Toga <= 0.5.1
-    ######################################################################
-
-    def __post_init__(self, anticlockwise):
-        self.counterclockwise = _determine_counterclockwise(
-            anticlockwise, self.counterclockwise
-        )
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
+    counterclockwise: bool = False
 
     def _draw(self, context: Any) -> None:
         context.arc(
@@ -329,22 +283,7 @@ class Ellipse(DrawingAction):
     rotation: float = 0.0
     startangle: float = 0.0
     endangle: float = 2 * pi
-    counterclockwise: bool | None = None
-    anticlockwise: InitVar[bool | None] = None  # DEPRECATED
-
-    ######################################################################
-    # 03-2025: Backwards compatibility for Toga <= 0.5.1
-    ######################################################################
-
-    def __post_init__(self, anticlockwise):
-        self.counterclockwise = _determine_counterclockwise(
-            anticlockwise,
-            self.counterclockwise,
-        )
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
+    counterclockwise: bool = False
 
     def _draw(self, context: Any) -> None:
         context.ellipse(
@@ -393,44 +332,6 @@ class RoundRect(DrawingAction):
 ###########################################################################
 # Text drawing
 ###########################################################################
-
-
-@dataclass(repr=False)
-class WriteText(DrawingAction):
-    def __post_init__(self):
-        warn(
-            (
-                "The WriteText drawing action is deprecated. Use FillText and/or "
-                "StrokeText instead."
-            ),
-            DeprecationWarning,
-            stacklevel=3,
-        )
-
-    text: str
-    x: float = 0.0
-    y: float = 0.0
-    font: Font | None = None
-    baseline: Baseline = Baseline.ALPHABETIC
-    line_height: float | None = None
-
-    def _draw(self, context: Any) -> None:
-        args = (
-            str(self.text),
-            self.x,
-            self.y,
-            (
-                self.font._impl
-                if self.font is not None
-                else Font(family=SYSTEM, size=SYSTEM_DEFAULT_FONT_SIZE)._impl
-            ),
-            self.baseline,
-            self.line_height,
-        )
-        if context.in_fill:
-            context.fill_text(*args)
-        if context.in_stroke:
-            context.stroke_text(*args)
 
 
 @dataclass(repr=False)
