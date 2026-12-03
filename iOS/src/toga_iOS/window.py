@@ -256,18 +256,27 @@ class Window:
     ):
         """Invoked by `scene:willConnectToSession:options:`.
 
-        By default, this attaches this window to the scene, assigns it to the
-        scene delegate's `window` property, and makes it key and visible. An
-        override must call the base implementation.
+        By default, this replaces the window's native `UIWindow` with one made
+        for the scene, assigns it to the scene delegate's `window` property, and
+        makes it key and visible. An override must call the base implementation.
 
         Unlike the other scene hooks, this also receives the `UIWindowSceneDelegate`
         instance as `delegate`, because the window must be assigned to it.
         """
         assert isinstance(scene, UIWindowScene), "iOS should provide UIWindowScene"
 
-        # Associate this window with the scene
-        window = self.native
-        window.windowScene = scene
+        # The window is created before UIKit connects a scene. A UIWindow
+        # created with initWithFrame: and attached to a scene afterwards keeps
+        # its portrait safe area insets after the device rotates; one created
+        # with initWithWindowScene: follows the scene. Move the content into a
+        # window created for the scene.
+        old = self.native
+        window = UIWindow.alloc().initWithWindowScene(scene)
+        window.backgroundColor = old.backgroundColor
+        root = old.rootViewController
+        old.rootViewController = None
+        window.rootViewController = root
+        self.native = window
 
         delegate.window = window
         window.makeKeyAndVisible()
