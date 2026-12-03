@@ -382,7 +382,7 @@ class Window:
         `bool` saying whether the action was handled. By default, it is called
         with `False`.
         """
-        completionHandler(False)
+        completionHandler(False)  # pragma: no cover
 
     def uikit_windowScene_userDidAcceptCloudKitShareWithMetadata(
         self, windowScene, cloudKitShareMetadata
