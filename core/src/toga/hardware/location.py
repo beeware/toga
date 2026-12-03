@@ -75,7 +75,7 @@ class Location:
         :returns: An asynchronous result; when awaited, returns True if the app has
             permission to capture the user's location; False otherwise.
         """
-        result = PermissionResult(None)
+        result = PermissionResult()
 
         if has_permission := self.has_permission:
             result.set_result(has_permission)
@@ -117,7 +117,7 @@ class Location:
         :raises PermissionError: If the app has not already requested and received
             permission to use location services.
         """
-        result = PermissionResult(None)
+        result = PermissionResult()
         if not self.has_permission:
             result.set_exception(
                 PermissionError(
@@ -190,7 +190,7 @@ class Location:
         :raises PermissionError: If the app has not requested and received permission to
             use location services.
         """
-        location = LocationResult(None)
+        location = LocationResult()
         if self.has_permission:
             self._impl.current_location(location)
         else:

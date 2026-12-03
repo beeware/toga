@@ -43,10 +43,6 @@ class Context:
         self.impl = impl
         self.path = Path()
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
         fill = Paint()
         fill.setAntiAlias(True)
         fill.setStyle(Paint.Style.FILL)

@@ -524,10 +524,10 @@ class App:
         NSBeep()
 
     def open_document(self, fileURL):
-        """No-op when the app is not a ``DocumentApp``."""
+        """No-op."""
 
     def select_file(self, **kwargs):
-        """No-op when the app is not a ``DocumentApp``."""
+        """No-op."""
 
     def show_about_dialog(self):
         options = NSMutableDictionary.alloc().init()

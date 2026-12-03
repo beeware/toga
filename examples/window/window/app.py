@@ -154,10 +154,12 @@ class WindowDemoApp(toga.App):
 
     async def do_save_screenshot(self, screen, window, **kwargs):
         screenshot = screen.as_image()
-        path = await self.main_window.save_file_dialog(
-            "Save screenshot",
-            suggested_filename=f"Screenshot_{screen.name}.png",
-            file_types=["png"],
+        path = await self.main_window.dialog(
+            toga.SaveFileDialog(
+                "Save screenshot",
+                suggested_filename=f"Screenshot_{screen.name}.png",
+                file_types=["png"],
+            )
         )
         if path is None:
             return
