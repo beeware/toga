@@ -68,6 +68,16 @@ class Widget(ABC, Scalable):
     @abstractmethod
     def create(self): ...
 
+    def require_material(self, native_class, name):
+        # Widgets set their native class to None if it can't be imported. We can't
+        # validate that in CI, so it's marked no cover.
+        if native_class is None:  # pragma: no cover
+            raise RuntimeError(
+                f"Unable to import {name}. Ensure that the Material "
+                "system package (com.google.android.material:material:1.12.0) "
+                "is listed in your app's dependencies."
+            )
+
     def set_app(self, app):
         pass
 

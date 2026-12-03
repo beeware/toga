@@ -18,7 +18,6 @@ class CanvasProbe(SimpleProbe):
             "multiline_text",
             "write_text",
             "write_text_and_path",
-            "deprecated_tutorial",
             "attributes",
             "reset_transform",
             "endor_font_variants",

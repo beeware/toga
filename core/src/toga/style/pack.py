@@ -47,7 +47,6 @@ from toga.fonts import (
     SYSTEM_DEFAULT_FONTS,
 )
 
-from .compat import _alignment_property
 from .layout import PackLogic
 
 NOT_PROVIDED = object()
@@ -360,25 +359,3 @@ class Pack(PackLogic):
     vertical_align_items: str | None = aliased_property(
         source={Condition(direction=ROW): "align_items"}
     )
-
-    ######################################################################
-    # 2024-12: Backwards compatibility for Toga < 0.5.0
-    ######################################################################
-
-    padding: (
-        int
-        | tuple[int]
-        | tuple[int, int]
-        | tuple[int, int, int]
-        | tuple[int, int, int, int]
-    ) = aliased_property(source="margin", deprecated=True)
-    padding_top: int = aliased_property(source="margin_top", deprecated=True)
-    padding_right: int = aliased_property(source="margin_right", deprecated=True)
-    padding_bottom: int = aliased_property(source="margin_bottom", deprecated=True)
-    padding_left: int = aliased_property(source="margin_left", deprecated=True)
-
-    alignment: str | None = _alignment_property(TOP, RIGHT, BOTTOM, LEFT, CENTER)
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################

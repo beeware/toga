@@ -6,7 +6,6 @@ from .style_classes import (
     VALUE2,
     VALUE3,
     VALUES,
-    DeprecatedStyle,
     Style,
 )
 
@@ -21,29 +20,26 @@ def test_invalid_style():
         list_property(*VALUES, integer=True, initial=["something"])
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_positional_argument(StyleClass):
+def test_positional_argument():
     # Could be the subclass or inherited __init__, depending on Python version / API
     # used.
     with pytest.raises(
         TypeError, match=r"__init__\(\) takes 1 positional argument but 2 were given"
     ):
-        StyleClass(5)
+        Style(5)
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_constructor_invalid_property(StyleClass):
+def test_constructor_invalid_property():
     """Whether dataclass or not, the error should be the same."""
     with pytest.raises(
         TypeError,
         match=r"Style\.__init__\(\) got an unexpected keyword argument 'bogus'",
     ):
-        StyleClass(explicit_const=5, bogus=None)
+        Style(explicit_const=5, bogus=None)
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_create_and_copy(StyleClass):
-    style = StyleClass(explicit_const=VALUE2, implicit=VALUE3)
+def test_create_and_copy():
+    style = Style(explicit_const=VALUE2, implicit=VALUE3)
 
     dup = style.copy()
     assert dup.explicit_const == VALUE2
@@ -51,9 +47,8 @@ def test_create_and_copy(StyleClass):
     assert dup.implicit == VALUE3
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_str(StyleClass):
-    style = StyleClass()
+def test_str():
+    style = Style()
 
     style.update(
         explicit_const=VALUE2,

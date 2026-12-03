@@ -1,13 +1,9 @@
 from __future__ import annotations
 
 import string
-import warnings
 from abc import ABC, abstractmethod
 
 from .constants import *  # noqa: F403
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
 
 
 def _clamp(value, lower, upper):
@@ -386,25 +382,6 @@ class hsl(Color):
 # As in CSS, hsla is simply a direct alias for hsl.
 hsla = hsl
 
-######################################################################
-# 12-2025: Backwards compatibility for Travertino/Toga < 0.5.4
-######################################################################
-
-
-def color(value: Color | str) -> Color:
-    warnings.warn(
-        "The color() function is deprecated. Use Color.parse() instead.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return Color.parse(value)
-
-
-######################################################################
-# End backwards compatibility
-######################################################################
-
-
 NAMED_COLOR = {
     ALICEBLUE: rgb(0xF0, 0xF8, 0xFF),  # noqa: F405
     ANTIQUEWHITE: rgb(0xFA, 0xEB, 0xD7),  # noqa: F405
@@ -563,7 +540,6 @@ __all__ = [
     "rgb",
     "hsla",
     "hsl",
-    "color",  # Backwards compatibility for Toga < 0.5.0
     "NAMED_COLOR",
     "TRANSPARENT",  # noqa: F405
 ] + [name.upper() for name in NAMED_COLOR]
