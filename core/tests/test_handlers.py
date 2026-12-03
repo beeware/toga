@@ -372,6 +372,33 @@ async def test_coroutine_handler_with_cleanup_error(capsys):
     )
 
 
+async def test_generator_handler():
+    """A generator cannot be used as a handler."""
+    obj = Mock()
+    handler_call = {}
+
+    def handler(*args, **kwargs):
+        handler_call["args"] = args
+        handler_call["kwargs"] = kwargs
+        yield 0.01  # A short sleep
+        handler_call["slept"] = True
+        yield  # A yield without a sleep
+        handler_call["done"] = True
+        return 42
+
+    wrapped = wrapped_handler(obj, handler)
+
+    # Raw handler is the original generator
+    assert wrapped._raw == handler
+
+    # Invoke the handler; an error will be raised
+    with pytest.raises(
+        ValueError,
+        match=r"Generators cannot be used as handlers",
+    ):
+        wrapped("arg1", "arg2", kwarg1=3, kwarg2=4)
+
+
 def test_native_handler():
     """A native function can be used as a handler."""
     obj = Mock()

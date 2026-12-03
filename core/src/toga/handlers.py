@@ -134,14 +134,20 @@ def wrapped_handler(
                     print("Error in handler:", e, file=sys.stderr)
                     traceback.print_exc()
                 else:
-                    try:
-                        if cleanup:
-                            cleanup(interface, result, *args, **kwargs)
+                    if inspect.isgenerator(result):
+                        raise ValueError(
+                            "Generators cannot be used as handlers; "
+                            "use an async co-routine instead."
+                        )
+                    else:
+                        try:
+                            if cleanup:
+                                cleanup(interface, result, *args, **kwargs)
+                            return result
+                        except Exception as e:
+                            print("Error in handler cleanup:", e, file=sys.stderr)
+                            traceback.print_exc()
                         return result
-                    except Exception as e:
-                        print("Error in handler cleanup:", e, file=sys.stderr)
-                        traceback.print_exc()
-                    return result
 
         _handler._raw = handler
 
