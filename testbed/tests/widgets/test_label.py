@@ -1,8 +1,9 @@
 import pytest
 
 import toga
+from toga.style.pack import COLUMN, PRE, PRE_WRAP
 
-from .conftest import build_cleanup_test
+from .conftest import build_cleanup_test, skip_on_backends
 from .properties import (  # noqa: F401
     test_background_color,
     test_background_color_reset,
@@ -73,3 +74,28 @@ async def test_multiline(widget, probe, alignment):
         )
         # Label should have a significant width.
         assert probe.width > 50
+
+
+async def test_wrap(widget, probe):
+    """If white space is set to wrap, the label resizes vertically to fit its width."""
+    skip_on_backends(
+        "toga_cocoa",
+        "toga_gtk",
+        "toga_iOS",
+        "toga_qt",
+        "toga_textual",
+        "toga_winforms",
+    )
+    widget.parent.style.direction = COLUMN
+    await probe.redraw("Label should be on one line")
+    line_height = probe.height
+
+    widget.text = "hello, this is a label " * 20
+    widget.style.white_space = PRE_WRAP
+    await probe.redraw("Label should wrap to the width of its parent")
+    assert probe.width == pytest.approx(widget.parent.layout.content_width, abs=1)
+    assert probe.height > line_height * 1.5
+
+    widget.style.white_space = PRE
+    await probe.redraw("Label should not wrap")
+    assert probe.height == pytest.approx(line_height, abs=1)

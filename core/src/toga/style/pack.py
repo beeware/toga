@@ -23,6 +23,8 @@ from travertino.constants import (  # noqa: F401
     NONE,
     NORMAL,
     OBLIQUE,
+    PRE,
+    PRE_WRAP,
     RIGHT,
     ROW,
     RTL,
@@ -254,6 +256,23 @@ class Pack(PackLogic):
     **Allowed values:** `"rtl"` or `"ltr"`
 
     **Default value:** `"rtl"`
+    """
+    white_space: str = validated_property(PRE, PRE_WRAP, initial=PRE)
+    """Whether text is allowed to wrap.
+
+    **Allowed values:** `"pre"` or `"pre-wrap"`
+
+    **Default value:** `"pre"`
+
+    Both values preserve spaces and newlines. With a value of `"pre"`, text only starts
+    a new line where it contains a newline. With a value of `"pre-wrap"`, text also
+    wraps to fit the width it is given, and the widget's height adjusts to match.
+
+    Wrapped text takes the width of the column it is in, or its own explicit `width`. In
+    a row, text is always at least as wide as it would be without wrapping. To wrap text
+    in a row, put it inside a column that has a `flex` value.
+
+    This property only affects [`Label`][toga.Label].
     """
     font_family: str | list[str] = list_property(
         *SYSTEM_DEFAULT_FONTS, string=True, initial=[SYSTEM]

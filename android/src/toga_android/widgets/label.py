@@ -7,7 +7,7 @@ from android.view import Gravity, View
 from android.widget import TextView
 from travertino.size import at_least
 
-from toga.constants import JUSTIFY
+from toga.constants import JUSTIFY, PRE_WRAP
 from toga_android.colors import native_color
 
 from .base import Widget, android_text_align
@@ -73,6 +73,21 @@ class Label(TextViewWidget):
         self.interface.intrinsic.width = self.scale_out(
             at_least(self.native.getMeasuredWidth()), ROUND_UP
         )
+        # TextView wraps its text by default; it only needs enough height.
+        self.interface.intrinsic.height_for_width = (
+            self.height_for_width
+            if self.interface.style.white_space == PRE_WRAP
+            else None
+        )
+
+    def height_for_width(self, width):
+        self.native.measure(
+            View.MeasureSpec.makeMeasureSpec(
+                self.scale_in(width), View.MeasureSpec.EXACTLY
+            ),
+            View.MeasureSpec.UNSPECIFIED,
+        )
+        return self.scale_out(self.native.getMeasuredHeight(), ROUND_UP)
 
     def set_text_align(self, value):
         self.set_textview_alignment(value, Gravity.TOP)
