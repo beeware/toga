@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import toga
-from toga.platform import Factory, get_factory
+from toga.platform import get_factory
 
 if TYPE_CHECKING:
     from typing import TypeAlias
@@ -105,13 +105,7 @@ class Icon:
 
             self.system = system
             if self.system:
-                if isinstance(self.factory, Factory):
-                    resource_path = Path(self.factory.resources.__file__).parent
-                else:
-                    # doesn't get covered in core tests
-                    resource_path = (
-                        Path(self.factory.__file__).parent / "resources"
-                    )  # pragma: no cover
+                resource_path = Path(self.factory.resources.__file__).parent
             else:
                 resource_path = toga.App.app.paths.app
 

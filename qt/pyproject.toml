@@ -52,7 +52,6 @@ linux = "toga_qt"
 
 [project.entry-points."toga_core.backend.toga_qt"]
 App = "toga_qt.app:App"
-# DocumentApp = "toga_qt.app:DocumentApp"
 Command = "toga_qt.command:Command"
 Font = "toga_qt.fonts:Font"
 Icon = "toga_qt.icons:Icon"
