@@ -33,86 +33,120 @@ from toga_iOS.libs import (
 from .screens import Screen as ScreenImpl
 
 
+def _window_impl(scene):
+    """The Toga window implementation displayed by `scene`, or None.
+
+    A scene is bound to a window when it connects; iOS may send some scene
+    events (such as geometry updates) before that happens.
+    """
+    for window in toga.App.app.windows:  # pragma: no branch
+        native_scene = window._impl.native.windowScene
+        if native_scene is not None and native_scene.ptr.value == scene.ptr.value:
+            return window._impl
+    return None  # pragma: no cover
+
+
 class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
     # UIWindowSceneDelegate requires a 'window' property
     window = objc_property()
-    # The Toga window implementation that this scene displays
-    impl = objc_property(object, weak=True)
 
     @objc_method
     def scene_willConnectToSession_options_(self, scene, session, options) -> None:
         # iOS apps currently have a single window, created before the scene
         # connects; bind this scene (and its delegate) to that window.
-        self.impl = toga.App.app.current_window._impl
-        self.impl.uikit_scene_willConnectToSession_options(
+        toga.App.app.current_window._impl.uikit_scene_willConnectToSession_options(
             self, scene, session, options
         )
 
     @objc_method
     def sceneDidDisconnect_(self, scene) -> None:  # pragma: no cover
-        self.impl.uikit_sceneDidDisconnect(scene)
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_sceneDidDisconnect(scene)
 
     @objc_method
     def scene_openURLContexts_(self, scene, URLContexts) -> None:  # pragma: no cover
-        self.impl.uikit_scene_openURLContexts(scene, URLContexts)
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_scene_openURLContexts(scene, URLContexts)
 
     @objc_method
     def sceneDidBecomeActive_(self, scene) -> None:
-        self.impl.uikit_sceneDidBecomeActive(scene)
+        impl = _window_impl(scene)
+        if impl is not None:  # pragma: no branch
+            impl.uikit_sceneDidBecomeActive(scene)
 
     @objc_method
     def sceneWillResignActive_(self, scene) -> None:
-        self.impl.uikit_sceneWillResignActive(scene)
+        impl = _window_impl(scene)
+        if impl is not None:  # pragma: no branch
+            impl.uikit_sceneWillResignActive(scene)
 
     @objc_method
     def sceneDidEnterBackground_(self, scene) -> None:
-        self.impl.uikit_sceneDidEnterBackground(scene)
+        impl = _window_impl(scene)
+        if impl is not None:  # pragma: no branch
+            impl.uikit_sceneDidEnterBackground(scene)
 
     @objc_method
     def sceneWillEnterForeground_(self, scene) -> None:
-        self.impl.uikit_sceneWillEnterForeground(scene)
+        impl = _window_impl(scene)
+        if impl is not None:  # pragma: no branch
+            impl.uikit_sceneWillEnterForeground(scene)
 
     @objc_method
     def stateRestorationActivityForScene_(
         self, scene
     ) -> ObjCInstance:  # pragma: no cover
-        return self.impl.uikit_stateRestorationActivityForScene(scene)
+        impl = _window_impl(scene)
+        if impl is not None:
+            return impl.uikit_stateRestorationActivityForScene(scene)
 
     @objc_method
     def scene_restoreInteractionStateWithUserActivity_(
         self, scene, stateRestorationActivity
     ) -> None:  # pragma: no cover
-        self.impl.uikit_scene_restoreInteractionStateWithUserActivity(
-            scene, stateRestorationActivity
-        )
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_scene_restoreInteractionStateWithUserActivity(
+                scene, stateRestorationActivity
+            )
 
     @objc_method
     def scene_willContinueUserActivityWithType_(
         self, scene, userActivityType
     ) -> None:  # pragma: no cover
-        self.impl.uikit_scene_willContinueUserActivityWithType(
-            scene, str(userActivityType)
-        )
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_scene_willContinueUserActivityWithType(
+                scene, str(userActivityType)
+            )
 
     @objc_method
     def scene_continueUserActivity_(
         self, scene, userActivity
     ) -> None:  # pragma: no cover
-        self.impl.uikit_scene_continueUserActivity(scene, userActivity)
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_scene_continueUserActivity(scene, userActivity)
 
     @objc_method
     def scene_didFailToContinueUserActivityWithType_error_(
         self, scene, userActivityType, error
     ) -> None:  # pragma: no cover
-        self.impl.uikit_scene_didFailToContinueUserActivityWithType_error(
-            scene, str(userActivityType), error
-        )
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_scene_didFailToContinueUserActivityWithType_error(
+                scene, str(userActivityType), error
+            )
 
     @objc_method
     def scene_didUpdateUserActivity_(
         self, scene, userActivity
     ) -> None:  # pragma: no cover
-        self.impl.uikit_scene_didUpdateUserActivity(scene, userActivity)
+        impl = _window_impl(scene)
+        if impl is not None:
+            impl.uikit_scene_didUpdateUserActivity(scene, userActivity)
 
     @objc_method
     def windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection_(
@@ -122,38 +156,48 @@ class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
         previousInterfaceOrientation: NSInteger,
         previousTraitCollection,
     ) -> None:  # pragma: no cover
-        self.impl.uikit_windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection(
-            windowScene,
-            previousCoordinateSpace,
-            previousInterfaceOrientation,
-            previousTraitCollection,
-        )
+        impl = _window_impl(windowScene)
+        if impl is not None:
+            impl.uikit_windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection(
+                windowScene,
+                previousCoordinateSpace,
+                previousInterfaceOrientation,
+                previousTraitCollection,
+            )
 
     @objc_method
     def windowScene_didUpdateEffectiveGeometry_(
         self, windowScene, previousEffectiveGeometry
     ) -> None:  # pragma: no cover
-        self.impl.uikit_windowScene_didUpdateEffectiveGeometry(
-            windowScene, previousEffectiveGeometry
-        )
+        impl = _window_impl(windowScene)
+        if impl is not None:
+            impl.uikit_windowScene_didUpdateEffectiveGeometry(
+                windowScene, previousEffectiveGeometry
+            )
 
     @objc_method
     def windowScene_performActionForShortcutItem_completionHandler_(
         self, windowScene, shortcutItem, completionHandler
     ) -> None:  # pragma: no cover
-        self.impl.uikit_windowScene_performActionForShortcutItem_completionHandler(
-            windowScene,
-            shortcutItem,
-            ObjCBlock(completionHandler, None, bool),
-        )
+        impl = _window_impl(windowScene)
+        if impl is not None:
+            impl.uikit_windowScene_performActionForShortcutItem_completionHandler(
+                windowScene,
+                shortcutItem,
+                ObjCBlock(completionHandler, None, bool),
+            )
+        else:
+            ObjCBlock(completionHandler, None, bool)(False)
 
     @objc_method
     def windowScene_userDidAcceptCloudKitShareWithMetadata_(
         self, windowScene, cloudKitShareMetadata
     ) -> None:  # pragma: no cover
-        self.impl.uikit_windowScene_userDidAcceptCloudKitShareWithMetadata(
-            windowScene, cloudKitShareMetadata
-        )
+        impl = _window_impl(windowScene)
+        if impl is not None:
+            impl.uikit_windowScene_userDidAcceptCloudKitShareWithMetadata(
+                windowScene, cloudKitShareMetadata
+            )
 
 
 class Window:
