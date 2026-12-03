@@ -70,7 +70,7 @@ if toga.backend == "toga_iOS":
 
 Each hook receives the same arguments as the underlying delegate method (the scene, plus any additional arguments). Some hooks implement behavior required by Toga's cross-platform API, and an override must call the base implementation:
 
-* `uikit_scene_willConnectToSession_options()` attaches the window to the scene, replacing its `UIWindow` with one created for the scene (so `native` is a different object afterwards). It also receives the scene delegate as its first argument, so that the window can be assigned to the delegate's `window` property. URLs that launched the app are in the `URLContexts` of its `options`.
+* `uikit_scene_willConnectToSession_options()` attaches the window to the scene, replacing its `UIWindow` with one created for the scene, which is the first to hold the window's content (so `native` is a different object afterwards). It also receives the scene delegate as its first argument, so that the window can be assigned to the delegate's `window` property. URLs that launched the app are in the `URLContexts` of its `options`.
 * `uikit_sceneDidBecomeActive()`, `uikit_sceneWillResignActive()`, `uikit_sceneWillEnterForeground()` and `uikit_sceneDidEnterBackground()` deliver the window's `on_gain_focus`, `on_lose_focus`, `on_show` and `on_hide` events.
 
 Hooks whose delegate method takes a completion handler receive it as a Python callable, which must be called exactly once; the base implementations call it with a neutral value. Hooks that return a value to iOS return what iOS would assume if the method were not implemented.
