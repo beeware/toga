@@ -214,8 +214,11 @@ class Window:
         # Set the size of the content to the size of the window
         self.container.native.frame = self.native.bounds
 
-        # Set the window's root controller to be the container's controller
-        self.native.rootViewController = self.container.controller
+        # The container's controller becomes the root controller of the window
+        # made for the scene, when the scene connects (see
+        # uikit_scene_willConnectToSession_options). It isn't given to this
+        # startup window: a controller moved out of a window that has already
+        # been shown gets unbalanced appearance transitions.
 
         # Set the background color of the root content.
         try:
@@ -268,14 +271,11 @@ class Window:
         # The window is created before UIKit connects a scene. A UIWindow
         # created with initWithFrame: and attached to a scene afterwards keeps
         # its portrait safe area insets after the device rotates; one created
-        # with initWithWindowScene: follows the scene. Move the content into a
-        # window created for the scene.
-        old = self.native
+        # with initWithWindowScene: follows the scene. Replace the startup
+        # window with one created for the scene, holding the window's content.
         window = UIWindow.alloc().initWithWindowScene(scene)
-        window.backgroundColor = old.backgroundColor
-        root = old.rootViewController
-        old.rootViewController = None
-        window.rootViewController = root
+        window.backgroundColor = self.native.backgroundColor
+        window.rootViewController = self.container.controller
         self.native = window
 
         delegate.window = window
