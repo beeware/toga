@@ -83,7 +83,7 @@ class BaseStyle(ABC):
             if name is not None:
                 self._batched_names.add(name)
         else:
-            self._apply({name} if name else self._PROPERTIES)
+            self._apply({name} if name is not None else self._PROPERTIES)
 
     @contextmanager
     def batch_apply(self):
