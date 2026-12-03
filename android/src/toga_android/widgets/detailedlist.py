@@ -115,12 +115,7 @@ class DetailedList(Widget):
                 "(androidx.swiperefreshlayout:swiperefreshlayout:1.1.0) is listed in "
                 "your app's dependencies."
             )
-        if MaterialAlertDialogBuilder is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import MaterialAlertDialogBuilder. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(MaterialAlertDialogBuilder, "MaterialAlertDialogBuilder")
         # get the selection color from the current theme
         self.color_selected = self.get_theme_color(R.attr.colorControlHighlight)
 
