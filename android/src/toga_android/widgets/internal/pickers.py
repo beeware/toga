@@ -59,12 +59,7 @@ class PickerBase(TextViewWidget, ABC):
         )
 
     def create(self):
-        if TextInputLayout is None:  # pragma: no cover
-            raise RuntimeError(
-                "Unable to import TextInputLayout. Ensure that the Material "
-                "system package (com.google.android.material:material:1.12.0) "
-                "is listed in your app's dependencies."
-            )
+        self.require_material(TextInputLayout, "TextInputLayout")
 
         self._dialog = None
         self.native_layout = TextInputLayout(self._native_activity)
