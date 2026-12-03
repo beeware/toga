@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from builtins import id as identifier
 from functools import cached_property
 from os import environ
 from typing import TYPE_CHECKING, Any, TypeVar
-from warnings import warn
 
 from travertino.node import Node
 from travertino.style import BaseStyle
@@ -101,25 +100,7 @@ class Widget(Node, PackMixin, ABC):
         self._window: Window | None = None
         self._app: App | None = None
 
-        ##################################################################
-        # 2024-12: Backwards compatibility for Toga < 0.5.0
-        ##################################################################
-
-        # Just in case we're working with a third-party widget created before
-        # the _create() mechanism was added, which has already defined its
-        # implementation. We still want to call _create(), to issue the warning and
-        # inform users about where they should be creating the implementation, but if
-        # there already is one, we don't want to do the assignment and thus replace it
-        # with None.
-
-        impl = self._create()
-
-        if not hasattr(self, "_impl"):
-            self._impl = impl
-
-        #############################
-        # End backwards compatibility
-        #############################
+        self._impl = self._create()
 
         self.applicator = TogaApplicator()
 
@@ -127,29 +108,12 @@ class Widget(Node, PackMixin, ABC):
     def factory(self):
         return get_factory()
 
+    @abstractmethod
     def _create(self) -> Any:
         """Create a platform-specific implementation of this widget.
 
-        A subclass of Widget should redefine this method to return its implementation.
+        A subclass of Widget must define this method to return its implementation.
         """
-        ##################################################################
-        # 2024-12: Backwards compatibility for Toga < 0.5.0
-        ##################################################################
-
-        # When this is removed, _create can be decorated as @abstractmethod.
-
-        warn(
-            (
-                "Widgets should create and return their implementation in ._create(). "
-                "This will be an exception in a future version."
-            ),
-            RuntimeWarning,
-            stacklevel=2,
-        )
-
-        #############################
-        # End backwards compatibility
-        #############################
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__}:0x{identifier(self):x}>"
