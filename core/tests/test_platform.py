@@ -348,8 +348,10 @@ def test_environment_variable_fail(monkeypatch, clean_env):
     try:
         with pytest.raises(
             RuntimeError,
-            match=r"The backend specified by TOGA_BACKEND "
-            r"\('fake_platform_module'\) could not be loaded.",
+            match=r"Backend 'fake_platform_module' doesn't define any "
+            r"'toga_core\.backend\.fake_platform_module' entry points\. "
+            r"Backends must register their implementations using entry points; "
+            r"factory modules are no longer supported\. Valid backends are: ",
         ):
             _get_factory()
 

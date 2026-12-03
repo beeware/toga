@@ -252,8 +252,10 @@ def _get_factory(interface: str, backend: str) -> Factory:
     if interface == "toga_core" and len(entry_points(group=factory.group)) == 0:
         toga_backends_values = ", ".join([f"{b.value!r}" for b in find_backends()])
         raise RuntimeError(
-            f"The backend specified by TOGA_BACKEND ({backend!r}) could "
-            f"not be loaded. It should be one of: {toga_backends_values}."
+            f"Backend {backend!r} doesn't define any {factory.group!r} entry "
+            "points. Backends must register their implementations using entry "
+            "points; factory modules are no longer supported. Valid backends "
+            f"are: {toga_backends_values}."
         )
     return factory
 
