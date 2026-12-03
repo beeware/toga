@@ -1,17 +1,46 @@
 import re
 from abc import ABC, abstractmethod
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta
 
-from android.content import DialogInterface
+from android.widget import GridView
+from com.google.android.material import R as MaterialR
+from java import jclass
 
-from .textinput import TextInputProbe
+from .base import find_view_by_type
+from .label import LabelProbe
+from .properties import toga_color
 
 
 def py_date(native_date):
-    return date.fromtimestamp(native_date / 1000)
+    return datetime.fromtimestamp(native_date / 1000, UTC).date()
 
 
-class DateTimeInputProbe(TextInputProbe, ABC):
+def native_date(py_date):
+    return int(datetime.combine(py_date, time.min, UTC).timestamp() * 1000)
+
+
+class DateTimeInputProbe(LabelProbe, ABC):
+    native_class = jclass("com.google.android.material.textfield.TextInputEditText")
+    default_font_size = 16
+    minimum_required_height = 56
+
+    def assert_container(self, container):
+        assert self.widget._impl.container is container._impl.container
+        assert (
+            self.native_toplevel.getParent() is container._impl.container.native_content
+        )
+        # TextInputLayout puts the field inside an inner frame.
+        assert self.native.getParent().getParent() is self.native_toplevel
+
+    @property
+    def background_color(self):
+        return toga_color(self.native_toplevel.getBoxBackgroundColor())
+
+    @property
+    @abstractmethod
+    def _ok_button_id(self):
+        pass
+
     @abstractmethod
     async def _check_dialog_value(self):
         pass
@@ -23,17 +52,23 @@ class DateTimeInputProbe(TextInputProbe, ABC):
     async def change(self, delta):
         try:
             self.native.performClick()
+            dialog = self._dialog
+
+            # Tapping twice doesn't open a second dialog.
+            self.native.performClick()
+            assert self._dialog is dialog
+
             await self.redraw("Show dialog")
-            assert self._dialog.isShowing()
+            assert dialog.getDialog().isShowing()
 
             await self._check_dialog_value()
             await self._change_dialog_value(delta)
 
-            self._dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            dialog.getDialog().findViewById(self._ok_button_id).performClick()
             await self.redraw("Click OK")
-            assert not self._dialog.isShowing()
+            assert dialog.getDialog() is None
         except Exception:
-            self._dialog.dismiss()  # Clean up for the next test
+            self._dialog.dismissAllowingStateLoss()  # Clean up for the next test
             raise
 
     @property
@@ -43,6 +78,7 @@ class DateTimeInputProbe(TextInputProbe, ABC):
 
 class DateInputProbe(DateTimeInputProbe):
     supports_limits = True
+    _ok_button_id = MaterialR.id.confirm_button
 
     @property
     def value(self):
@@ -52,30 +88,37 @@ class DateInputProbe(DateTimeInputProbe):
 
     @property
     def min_value(self):
-        return py_date(self._picker.getMinDate())
+        value = self.widget.min
+        assert self._can_select(value)
+        assert not self._can_select(value - timedelta(days=1))
+        return value
 
     @property
     def max_value(self):
-        return py_date(self._picker.getMaxDate())
+        value = self.widget.max
+        assert self._can_select(value)
+        assert not self._can_select(value + timedelta(days=1))
+        return value
+
+    def _can_select(self, value):
+        dialog = self.widget._impl._create_dialog()
+        constraints = dialog.getArguments().getParcelable("CALENDAR_CONSTRAINTS_KEY")
+        return constraints.getDateValidator().isValid(native_date(value))
 
     async def _check_dialog_value(self):
-        dialog_value = date(
-            self._picker.getYear(),
-            self._picker.getMonth() + 1,
-            self._picker.getDayOfMonth(),
-        )
-        assert dialog_value == self.value
+        assert py_date(self._dialog.getSelection()) == self.value
 
     async def _change_dialog_value(self, delta):
-        new_day = self._picker.getDayOfMonth() + delta
-        if not (1 <= new_day <= 28):
+        new_value = self.value + timedelta(days=delta)
+        months = self._dialog.getDialog().findViewById(
+            MaterialR.id.mtrl_calendar_months
+        )
+        grid = find_view_by_type(months, GridView)
+        items = [
+            grid.getItemAtPosition(position) for position in range(grid.getCount())
+        ]
+        if native_date(new_value) not in items:
             raise ValueError("Cannot cross month boundaries")
 
-        self._dialog.updateDate(
-            self._picker.getYear(), self._picker.getMonth(), new_day
-        )
+        grid.performItemClick(None, items.index(native_date(new_value)), 0)
         await self.redraw(f"Change value by {delta} days")
-
-    @property
-    def _picker(self):
-        return self._dialog.getDatePicker()
