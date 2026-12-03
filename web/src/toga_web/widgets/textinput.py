@@ -10,12 +10,20 @@ class TextInput(Widget):
         self.native.onkeyup = self.dom_onkeyup
         self.native.addEventListener("onkeyup", create_proxy(self.dom_onkeyup))
         self.native.addEventListener("change", create_proxy(self.dom_change))
+        self.native.addEventListener("focus", create_proxy(self.dom_focus))
+        self.native.addEventListener("blur", create_proxy(self.dom_blur))
 
     def dom_onkeyup(self, event):
         self.interface.on_change()
 
     def dom_change(self, event):
         self.interface.on_confirm()
+
+    def dom_focus(self, event):
+        self.interface.on_gain_focus()
+
+    def dom_blur(self, event):
+        self.interface.on_lose_focus()
 
     def set_readonly(self, value):
         self.native.readOnly = value
@@ -40,12 +48,6 @@ class TextInput(Widget):
         pass
 
     def set_on_change(self, handler):
-        pass
-
-    def set_on_gain_focus(self, handler):
-        pass
-
-    def set_on_lose_focus(self, handler):
         pass
 
     def set_error(self, error_message):
