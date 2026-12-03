@@ -1,11 +1,17 @@
 from rubicon.objc import (
     Block,
+    NSInteger,
     NSPoint,
     NSRect,
     NSSize,
+    ObjCBlock,
+    ObjCInstance,
     objc_id,
+    objc_method,
+    objc_property,
 )
 
+import toga
 from toga.constants import WindowState
 from toga.types import Position, Size
 from toga_iOS.container import NavigationContainer, RootContainer
@@ -15,13 +21,139 @@ from toga_iOS.libs import (
     UIColor,
     UIGraphicsImageRenderer,
     UIImage,
+    UIResponder,
     UIScreen,
     UIWindow,
+    UIWindowScene,
+    UIWindowSceneDelegate,
     core_graphics,
     uikit,
 )
 
 from .screens import Screen as ScreenImpl
+
+
+class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
+    # UIWindowSceneDelegate requires a 'window' property
+    window = objc_property()
+    # The Toga window implementation that this scene displays
+    impl = objc_property(object, weak=True)
+
+    @objc_method
+    def scene_willConnectToSession_options_(self, scene, session, options) -> None:
+        # iOS apps currently have a single window, created before the scene
+        # connects; bind this scene (and its delegate) to that window.
+        self.impl = toga.App.app.current_window._impl
+        self.impl.uikit_scene_willConnectToSession_options(
+            self, scene, session, options
+        )
+
+    @objc_method
+    def sceneDidDisconnect_(self, scene) -> None:  # pragma: no cover
+        self.impl.uikit_sceneDidDisconnect(scene)
+
+    @objc_method
+    def scene_openURLContexts_(self, scene, URLContexts) -> None:  # pragma: no cover
+        self.impl.uikit_scene_openURLContexts(scene, URLContexts)
+
+    @objc_method
+    def sceneDidBecomeActive_(self, scene) -> None:
+        self.impl.uikit_sceneDidBecomeActive(scene)
+
+    @objc_method
+    def sceneWillResignActive_(self, scene) -> None:
+        self.impl.uikit_sceneWillResignActive(scene)
+
+    @objc_method
+    def sceneDidEnterBackground_(self, scene) -> None:
+        self.impl.uikit_sceneDidEnterBackground(scene)
+
+    @objc_method
+    def sceneWillEnterForeground_(self, scene) -> None:
+        self.impl.uikit_sceneWillEnterForeground(scene)
+
+    @objc_method
+    def stateRestorationActivityForScene_(
+        self, scene
+    ) -> ObjCInstance:  # pragma: no cover
+        return self.impl.uikit_stateRestorationActivityForScene(scene)
+
+    @objc_method
+    def scene_restoreInteractionStateWithUserActivity_(
+        self, scene, stateRestorationActivity
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_scene_restoreInteractionStateWithUserActivity(
+            scene, stateRestorationActivity
+        )
+
+    @objc_method
+    def scene_willContinueUserActivityWithType_(
+        self, scene, userActivityType
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_scene_willContinueUserActivityWithType(
+            scene, str(userActivityType)
+        )
+
+    @objc_method
+    def scene_continueUserActivity_(
+        self, scene, userActivity
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_scene_continueUserActivity(scene, userActivity)
+
+    @objc_method
+    def scene_didFailToContinueUserActivityWithType_error_(
+        self, scene, userActivityType, error
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_scene_didFailToContinueUserActivityWithType_error(
+            scene, str(userActivityType), error
+        )
+
+    @objc_method
+    def scene_didUpdateUserActivity_(
+        self, scene, userActivity
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_scene_didUpdateUserActivity(scene, userActivity)
+
+    @objc_method
+    def windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection_(
+        self,
+        windowScene,
+        previousCoordinateSpace,
+        previousInterfaceOrientation: NSInteger,
+        previousTraitCollection,
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection(
+            windowScene,
+            previousCoordinateSpace,
+            previousInterfaceOrientation,
+            previousTraitCollection,
+        )
+
+    @objc_method
+    def windowScene_didUpdateEffectiveGeometry_(
+        self, windowScene, previousEffectiveGeometry
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_windowScene_didUpdateEffectiveGeometry(
+            windowScene, previousEffectiveGeometry
+        )
+
+    @objc_method
+    def windowScene_performActionForShortcutItem_completionHandler_(
+        self, windowScene, shortcutItem, completionHandler
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_windowScene_performActionForShortcutItem_completionHandler(
+            windowScene,
+            shortcutItem,
+            ObjCBlock(completionHandler, None, bool),
+        )
+
+    @objc_method
+    def windowScene_userDidAcceptCloudKitShareWithMetadata_(
+        self, windowScene, cloudKitShareMetadata
+    ) -> None:  # pragma: no cover
+        self.impl.uikit_windowScene_userDidAcceptCloudKitShareWithMetadata(
+            windowScene, cloudKitShareMetadata
+        )
 
 
 class Window:
@@ -67,6 +199,152 @@ class Window:
 
     def set_title(self, title):
         self.container.title = title
+
+    ######################################################################
+    # Platform-specific scene lifecycle hooks
+    #
+    # Each window is displayed by a UIWindowScene; that scene's delegate
+    # forwards each UIWindowSceneDelegate method to the hooks below.
+    ######################################################################
+
+    def uikit_scene_willConnectToSession_options(
+        self, delegate, scene, session, options
+    ):
+        """Invoked by `scene:willConnectToSession:options:`.
+
+        By default, this attaches this window to the scene, assigns it to the
+        scene delegate's `window` property, and makes it key and visible. An
+        override must call the base implementation.
+
+        Unlike the other scene hooks, this also receives the `UIWindowSceneDelegate`
+        instance as `delegate`, because the window must be assigned to it.
+        """
+        assert isinstance(scene, UIWindowScene), "iOS should provide UIWindowScene"
+
+        # Associate this window with the scene
+        window = self.native
+        window.windowScene = scene
+
+        delegate.window = window
+        window.makeKeyAndVisible()
+
+    def uikit_sceneDidDisconnect(self, scene):
+        """Invoked by `sceneDidDisconnect:`. No-op by default."""
+
+    def uikit_scene_openURLContexts(self, scene, URLContexts):
+        """Invoked by `scene:openURLContexts:`. No-op by default.
+
+        iOS calls this when the app is asked to open one or more URLs (for
+        example, a document sent from Files) while the scene is already
+        connected. `URLContexts` is an `NSSet` of `UIOpenURLContext`. URLs that
+        launch the app are instead in the `URLContexts` of the connection
+        options passed to `uikit_scene_willConnectToSession_options()`.
+        """
+
+    def uikit_sceneDidBecomeActive(self, scene):
+        """Invoked by `sceneDidBecomeActive:`.
+
+        By default, this tells the window it has gained focus. An override
+        must call the base implementation.
+        """
+        self.interface.on_gain_focus()
+
+    def uikit_sceneWillResignActive(self, scene):
+        """Invoked by `sceneWillResignActive:`.
+
+        By default, this tells the window it has lost focus. An override must
+        call the base implementation.
+        """
+        self.interface.on_lose_focus()
+
+    def uikit_sceneDidEnterBackground(self, scene):
+        """Invoked by `sceneDidEnterBackground:`.
+
+        By default, this tells the window it has been hidden. An override must
+        call the base implementation.
+        """
+        self.interface.on_hide()
+
+    def uikit_sceneWillEnterForeground(self, scene):
+        """Invoked by `sceneWillEnterForeground:`.
+
+        By default, this tells the window it is being shown. An override must
+        call the base implementation.
+        """
+        self.interface.on_show()
+
+    def uikit_stateRestorationActivityForScene(self, scene):
+        """Invoked by `stateRestorationActivityForScene:`.
+
+        Returns `None` (nothing to restore) by default.
+        """
+
+    def uikit_scene_restoreInteractionStateWithUserActivity(
+        self, scene, stateRestorationActivity
+    ):
+        """Invoked by `scene:restoreInteractionStateWithUserActivity:`. No-op by
+        default."""
+
+    def uikit_scene_willContinueUserActivityWithType(self, scene, userActivityType):
+        """Invoked by `scene:willContinueUserActivityWithType:`. No-op by default.
+
+        `userActivityType` is a `str`.
+        """
+
+    def uikit_scene_continueUserActivity(self, scene, userActivity):
+        """Invoked by `scene:continueUserActivity:`. No-op by default."""
+
+    def uikit_scene_didFailToContinueUserActivityWithType_error(
+        self, scene, userActivityType, error
+    ):
+        """Invoked by `scene:didFailToContinueUserActivityWithType:error:`. No-op by
+        default.
+
+        `userActivityType` is a `str`.
+        """
+
+    def uikit_scene_didUpdateUserActivity(self, scene, userActivity):
+        """Invoked by `scene:didUpdateUserActivity:`. No-op by default."""
+
+    def uikit_windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection(
+        self,
+        windowScene,
+        previousCoordinateSpace,
+        previousInterfaceOrientation,
+        previousTraitCollection,
+    ):
+        """Invoked by
+        `windowScene:didUpdateCoordinateSpace:interfaceOrientation:traitCollection:`,
+        when the scene's size, orientation or traits change. No-op by default.
+
+        The arguments are the *previous* values; read the new ones from
+        `windowScene`. `previousInterfaceOrientation` is an `int`
+        (`UIInterfaceOrientation`).
+        """
+
+    def uikit_windowScene_didUpdateEffectiveGeometry(
+        self, windowScene, previousEffectiveGeometry
+    ):
+        """Invoked by `windowScene:didUpdateEffectiveGeometry:` (iOS 26 and later).
+        No-op by default."""
+
+    def uikit_windowScene_performActionForShortcutItem_completionHandler(
+        self, windowScene, shortcutItem, completionHandler
+    ):
+        """Invoked by `windowScene:performActionForShortcutItem:completionHandler:`,
+        when the user picks a Home Screen quick action.
+
+        `completionHandler` is a callable that must be called exactly once, with a
+        `bool` saying whether the action was handled. By default, it is called
+        with `False`.
+        """
+        completionHandler(False)
+
+    def uikit_windowScene_userDidAcceptCloudKitShareWithMetadata(
+        self, windowScene, cloudKitShareMetadata
+    ):
+        """Invoked by `windowScene:userDidAcceptCloudKitShareWithMetadata:`. No-op by
+        default."""
 
     ######################################################################
     # Window lifecycle
