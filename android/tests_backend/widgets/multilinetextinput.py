@@ -16,11 +16,15 @@ class MultilineTextInputProbe(TextInputProbe):
 
     @property
     def document_width(self):
-        return (
-            self.native.getCompoundPaddingLeft()
-            + self.native.getLayout().getWidth()
-            + self.native.getCompoundPaddingRight()
-        ) / self.scale_factor
+        # Round this in the same way as the width property, so they can be compared.
+        return round(
+            (
+                self.native.getCompoundPaddingLeft()
+                + self.native.getLayout().getWidth()
+                + self.native.getCompoundPaddingRight()
+            )
+            / self.scale_factor
+        )
 
     @property
     def vertical_scroll_position(self):
