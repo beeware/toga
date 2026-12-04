@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 
-from pytest import approx, fixture, skip
+import pytest
 
 import toga
 from toga.colors import BLUE, RED, TRANSPARENT
@@ -27,7 +27,7 @@ else:
     from .properties import test_focus  # noqa: F401
 
 
-@fixture
+@pytest.fixture
 async def widget():
     return toga.Button("Hello")
 
@@ -51,7 +51,7 @@ async def test_text(widget, probe):
         assert widget.text == expected
         assert probe.text == expected
         # GTK/Qt rendering can result in a very minor change in button height
-        assert probe.height == approx(initial_height, abs=2)
+        assert probe.height == pytest.approx(initial_height, abs=2)
 
 
 async def test_icon(widget, probe):
@@ -111,8 +111,8 @@ async def test_background_color_transparent(widget, probe):
 
 async def test_disabled_colors(widget, probe):
     "A disabled button uses the theme's disabled colors, even if it has custom colors."
-    if toga.platform.current_platform != "android":
-        skip("Custom colors are only overridden by disabled colors on Android")
+    # Skip/xfail depending on platform
+    probe.assert_disabled_colors()
 
     enabled_color = probe.color
     widget.enabled = False
