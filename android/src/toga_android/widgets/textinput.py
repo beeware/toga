@@ -1,14 +1,29 @@
 import weakref
 from decimal import ROUND_UP
 
+from android.graphics import Color
 from android.text import InputType, TextWatcher
 from android.view import Gravity, View
-from android.widget import EditText
+from android.widget import LinearLayout
 from java import dynamic_proxy
 
+from toga.colors import TRANSPARENT
+from toga_android.colors import native_color
+
 from ..keys import toga_key
-from .base import ContainedWidget, suppress_reference_error
+from .base import suppress_reference_error
 from .label import TextViewWidget
+
+try:
+    from com.google.android.material.textfield import (
+        TextInputEditText,
+        TextInputLayout,
+    )
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    TextInputEditText = None
+    TextInputLayout = None
 
 
 class TogaTextWatcher(dynamic_proxy(TextWatcher)):
@@ -59,15 +74,46 @@ class TogaFocusListener(dynamic_proxy(View.OnFocusChangeListener)):
                 self.impl._on_lose_focus()
 
 
-class TextInput(ContainedWidget, TextViewWidget):
+class TextInput(TextViewWidget):
+    def __init__(self, interface):
+        super().__init__(interface)
+
+        # TextInputLayout draws the outline around the field. Fill it with the field,
+        # so the outline is the size that the layout gives the widget.
+        self.native_toplevel = self.native_layout
+        self.native_layout.addView(
+            self.native,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+
     def create(self, input_type=InputType.TYPE_CLASS_TEXT):
-        self.native = EditText(self._native_activity)
+        self.require_material(TextInputLayout, "TextInputLayout")
+
+        self.native_layout = TextInputLayout(self._native_activity)
+        # Don't turn the placeholder into a floating label.
+        self.native_layout.setHintEnabled(False)
+
+        # The layout's context has the theme for the field inside it.
+        self.native = TextInputEditText(self.native_layout.getContext())
         self.native.setInputType(input_type)
         self.cache_textview_defaults()
 
         self.native.addTextChangedListener(TogaTextWatcher(self))
         self.native.setOnKeyListener(TogaKeyListener(self))
         self.native.setOnFocusChangeListener(TogaFocusListener(self))
+
+    def set_enabled(self, value):
+        # This also sets the enabled state of the field inside the layout.
+        self.native_layout.setEnabled(value)
+
+    def set_background_color(self, color):
+        # Fill the outline, rather than the rectangle around it.
+        self.native_layout.setBoxBackgroundColor(
+            Color.TRANSPARENT if color in (None, TRANSPARENT) else native_color(color)
+        )
 
     def get_value(self):
         return str(self.native.getText())
@@ -127,7 +173,9 @@ class TextInput(ContainedWidget, TextViewWidget):
         self.interface.on_lose_focus()
 
     def rehint(self):
-        self.native.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        self.native_layout.measure(
+            View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED
+        )
         self.interface.intrinsic.height = self.scale_out(
-            self.native.getMeasuredHeight(), ROUND_UP
+            self.native_layout.getMeasuredHeight(), ROUND_UP
         )

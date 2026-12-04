@@ -3,15 +3,19 @@ from abc import ABC, abstractmethod
 from datetime import date
 
 from android.content import DialogInterface
+from java import jclass
 
-from .textinput import TextInputProbe
+from .label import LabelProbe
 
 
 def py_date(native_date):
     return date.fromtimestamp(native_date / 1000)
 
 
-class DateTimeInputProbe(TextInputProbe, ABC):
+class DateTimeInputProbe(LabelProbe, ABC):
+    native_class = jclass("android.widget.EditText")
+    default_font_size = 18
+
     @abstractmethod
     async def _check_dialog_value(self):
         pass
