@@ -27,7 +27,7 @@ class SelectionProbe(SimpleProbe):
         return toga_color(self.native_toplevel.getBoxBackgroundColor())
 
     def assert_resizes_on_content_change(self):
-        xfail("Selection doesn't resize on content changes on this backend")
+        pass
 
     @property
     def text_align(self):

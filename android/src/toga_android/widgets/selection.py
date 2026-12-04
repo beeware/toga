@@ -6,6 +6,7 @@ from android.text import InputType
 from android.view import View
 from android.widget import AdapterView, ArrayAdapter, LinearLayout
 from java import dynamic_proxy
+from travertino.size import at_least
 
 from toga.colors import TRANSPARENT
 from toga_android.colors import native_color
@@ -115,6 +116,8 @@ class Selection(Widget):
         self.adapter.remove(self.adapter.getItem(index + 1))
         if index == self.last_selection:
             self.show_title(self.adapter.getItem(index))
+        # Changing the item text can change the layout size
+        self.interface.refresh()
 
     def source_remove(self, *, index, item=None):
         self.adapter.remove(self.adapter.getItem(index))
@@ -152,3 +155,24 @@ class Selection(Widget):
         self.interface.intrinsic.height = self.scale_out(
             self.native_layout.getMeasuredHeight(), ROUND_UP
         )
+
+        # The native widget only measures the selected item, so measure every item.
+        paint = self.native.getPaint()
+        text_width = max(
+            (
+                paint.measureText(self.adapter.getItem(index))
+                for index in range(self.adapter.getCount())
+            ),
+            default=0,
+        )
+        # The field's padding doesn't include the drop-down arrow until after the first
+        # layout, so measure the arrow itself.
+        arrow = self.native_layout.findViewById(MaterialR.id.text_input_end_icon)
+        width = self.scale_out(
+            self.native.getPaddingLeft()
+            + text_width
+            + arrow.getLayoutParams().getMarginStart()
+            + arrow.getMeasuredWidth(),
+            ROUND_UP,
+        )
+        self.interface.intrinsic.width = at_least(max(self.interface._MIN_WIDTH, width))
