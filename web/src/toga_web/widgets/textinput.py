@@ -27,9 +27,11 @@ class TextInput(Widget):
     def set_readonly(self, value):
         self.native.readOnly = value
 
+    def get_placeholder(self):
+        return self.native.placeholder
+
     def set_placeholder(self, value):
-        if value:
-            self.native.placeholder = value
+        self.native.placeholder = value
 
     def get_value(self):
         return self.native.value
