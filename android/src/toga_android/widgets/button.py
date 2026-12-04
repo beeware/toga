@@ -1,5 +1,6 @@
 from decimal import ROUND_UP
 
+from android import R
 from android.content.res import ColorStateList
 from android.view import View
 from java import dynamic_proxy
@@ -65,13 +66,31 @@ class Button(TextViewWidget):
     def set_enabled(self, value):
         self.native.setEnabled(value)
 
+    def enabled_color(self, color, default):
+        # Only use the custom color while the button is enabled. While it's disabled,
+        # use the default color, which is faded by the theme.
+        return ColorStateList(
+            [[R.attr.state_enabled], []],
+            [
+                native_color(color),
+                default.getColorForState([], default.getDefaultColor()),
+            ],
+        )
+
+    def set_color(self, color):
+        self.native.setTextColor(
+            self._default_text_color
+            if color is None
+            else self.enabled_color(color, self._default_text_color)
+        )
+
     def set_background_color(self, color):
         # MaterialButton draws its own background, so tint it rather than replacing
         # it. TRANSPARENT resets the button to its default color.
         self.native.setBackgroundTintList(
             self._default_background_tint
             if color in (None, TRANSPARENT)
-            else ColorStateList.valueOf(native_color(color))
+            else self.enabled_color(color, self._default_background_tint)
         )
 
     def rehint(self):

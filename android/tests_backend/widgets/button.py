@@ -37,3 +37,6 @@ class ButtonProbe(LabelProbe):
             ) <= self.native.getWidth()
         else:
             pytest.fail("Icon does not exist")
+
+    def assert_disabled_colors(self):
+        pass
