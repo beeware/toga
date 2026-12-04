@@ -7,28 +7,38 @@ class TextInput(Widget):
     def create(self):
         self._return_listener = None
         self.native = self._create_native_widget("wa-input")
-        self.native.onkeyup = self.dom_onkeyup
-        self.native.addEventListener("onkeyup", create_proxy(self.dom_onkeyup))
+        self.native.addEventListener("input", create_proxy(self.dom_input))
         self.native.addEventListener("change", create_proxy(self.dom_change))
+        self.native.addEventListener("focus", create_proxy(self.dom_focus))
+        self.native.addEventListener("blur", create_proxy(self.dom_blur))
 
-    def dom_onkeyup(self, event):
-        self.interface.on_change()
+    def dom_input(self, event):
+        self.interface._value_changed()
 
     def dom_change(self, event):
         self.interface.on_confirm()
 
+    def dom_focus(self, event):
+        self.interface.on_gain_focus()
+
+    def dom_blur(self, event):
+        self.interface.on_lose_focus()
+
     def set_readonly(self, value):
         self.native.readOnly = value
 
+    def get_placeholder(self):
+        return self.native.placeholder
+
     def set_placeholder(self, value):
-        if value:
-            self.native.placeholder = value
+        self.native.placeholder = value
 
     def get_value(self):
         return self.native.value
 
     def set_value(self, value):
         self.native.value = value
+        self.interface._value_changed()
 
     def set_font(self, font):
         pass
@@ -40,12 +50,6 @@ class TextInput(Widget):
         pass
 
     def set_on_change(self, handler):
-        pass
-
-    def set_on_gain_focus(self, handler):
-        pass
-
-    def set_on_lose_focus(self, handler):
         pass
 
     def set_error(self, error_message):

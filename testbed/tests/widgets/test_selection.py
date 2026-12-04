@@ -156,7 +156,9 @@ async def test_item_titles(widget, probe):
 
 async def test_selection_change(widget, probe):
     """The selection can be changed."""
-    on_change_handler = Mock()
+    # The handler sees the new value.
+    values = []
+    on_change_handler = Mock(side_effect=lambda widget: values.append(widget.value))
     widget.on_change = on_change_handler
 
     # Change the selection programmatically
@@ -175,6 +177,7 @@ async def test_selection_change(widget, probe):
 
     assert widget.value == "second"
     on_change_handler.assert_called_once_with(widget)
+    assert values == ["third", "second"]
 
 
 async def test_selection_change_same_text(widget, probe):
