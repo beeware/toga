@@ -133,7 +133,7 @@ class Window:
     ######################################################################
 
     def get_visible(self):
-        self.interface.factory.not_implemented("Window.get_visible()")
+        return self.native.style.visibility != "hidden"
 
     def hide(self):
         self.native.style = "visibility: hidden;"
