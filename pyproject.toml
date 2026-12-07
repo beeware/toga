@@ -195,7 +195,7 @@ towncrier = [
 ]
 
 tox-uv = [
-    "tox-uv == 1.37.9",
+    "tox-uv == 1.37.10",
 ]
 
 dev = [
