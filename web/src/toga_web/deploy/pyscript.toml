@@ -1,1 +1,5 @@
 plugins = ["!error"]
+# The default PyScript interpreter for PyScript 2026.7.3 is 314.0.3; that
+# version has a bug referencing the deprecated method
+# asyncio.tasks._set_task_name(). Use an interpreter that is known to work.
+interpreter = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs"
