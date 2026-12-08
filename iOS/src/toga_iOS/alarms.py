@@ -12,7 +12,7 @@ from rubicon.objc import (
 )
 
 import toga
-from toga.constants import NotificationLevel
+from toga.constants import NotificationLevel, PushDelivery
 
 # for classes that need to be monkeypatched for testing
 from toga_iOS import libs as iOS
@@ -30,6 +30,8 @@ from toga_iOS.libs import (
     UNNotificationSound,
     UNUserNotificationCenterDelegate,
 )
+
+from .push import push_message
 
 # iOS keeps at most this many pending notifications for an app.
 MAX_PENDING = 64
@@ -49,6 +51,9 @@ class TogaNotificationDelegate(NSObject, protocols=[UNUserNotificationCenterDele
     def userNotificationCenter_willPresentNotification_withCompletionHandler_(
         self, center, notification, completionHandler
     ) -> None:
+        if (message := push_message(notification)) is not None:
+            toga.App.app.push._received(message, PushDelivery.RECEIVED)
+
         # Show the notification even when the app is in the foreground.
         ObjCBlock(completionHandler, None, NSUInteger)(
             UNNotificationPresentationOptions.Banner
@@ -60,7 +65,11 @@ class TogaNotificationDelegate(NSObject, protocols=[UNUserNotificationCenterDele
     def userNotificationCenter_didReceiveNotificationResponse_withCompletionHandler_(
         self, center, response, completionHandler
     ) -> None:
-        toga.App.app.alarms._activated(str(response.notification.request.identifier))
+        notification = response.notification
+        if (message := push_message(notification)) is not None:
+            toga.App.app.push._received(message, PushDelivery.ACTIVATED)
+        else:
+            toga.App.app.alarms._activated(str(notification.request.identifier))
         ObjCBlock(completionHandler, None)()
 
 

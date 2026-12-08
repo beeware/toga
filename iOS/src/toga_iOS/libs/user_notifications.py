@@ -45,6 +45,7 @@ UNNotificationSound = ObjCClass("UNNotificationSound")
 ######################################################################
 # UNNotificationTrigger.h
 UNCalendarNotificationTrigger = ObjCClass("UNCalendarNotificationTrigger")
+UNPushNotificationTrigger = ObjCClass("UNPushNotificationTrigger")
 
 ######################################################################
 # UNUserNotificationCenter.h

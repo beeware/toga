@@ -40,6 +40,20 @@ class TogaTestNotificationResponse(NSObject):
     notification = objc_property(weak=True)
     request = objc_property(weak=True)
     identifier = objc_property()
+    trigger = objc_property()
+    content = objc_property()
+
+
+def notification_response(identifier, trigger=None, content=None):
+    """A stand-in for a notification response, which is also its own notification
+    and request."""
+    response = TogaTestNotificationResponse.alloc().init()
+    response.notification = response
+    response.request = response
+    response.identifier = identifier
+    response.trigger = trigger
+    response.content = content
+    return response
 
 
 class AlarmsProbe(AppProbe):
@@ -123,10 +137,7 @@ class AlarmsProbe(AppProbe):
         return registered
 
     def tap(self, id):
-        response = TogaTestNotificationResponse.alloc().init()
-        response.notification = response
-        response.request = response
-        response.identifier = id
+        response = notification_response(id)
 
         # The delegate is called through the Objective-C runtime, with the
         # completion handler passed as a block.
@@ -152,7 +163,7 @@ class AlarmsProbe(AppProbe):
             self.app._impl.notification_delegate,
             "userNotificationCenter:willPresentNotification:withCompletionHandler:",
             None,
-            None,
+            notification_response("alarm"),
             Block(presented, None, NSUInteger),
             restype=None,
             argtypes=[objc_id, objc_id, objc_block],

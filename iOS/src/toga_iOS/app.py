@@ -116,6 +116,18 @@ class PythonAppDelegate(UIResponder):
     def applicationWillTerminate_(self, application) -> None:
         App.app.uikit_applicationWillTerminate(application)
 
+    @objc_method
+    def application_didRegisterForRemoteNotificationsWithDeviceToken_(
+        self, application, deviceToken
+    ) -> None:
+        App.app.interface.push._impl.registered(deviceToken)
+
+    @objc_method
+    def application_didFailToRegisterForRemoteNotificationsWithError_(
+        self, application, error
+    ) -> None:
+        App.app.interface.push._impl.registration_failed(error)
+
 
 class App:
     # iOS apps exit when the last window is closed
