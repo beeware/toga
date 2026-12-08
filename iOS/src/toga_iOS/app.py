@@ -1,8 +1,11 @@
-from rubicon.objc import objc_method, objc_property
+from rubicon.objc import SEL, objc_method, objc_property
 from rubicon.objc.eventloop import RubiconEventLoop, iOSLifecycle
 
 import toga
+from toga.fonts import _IMPL_CACHE
 from toga_iOS.libs import (
+    NSNotificationCenter,
+    UIContentSizeCategoryDidChangeNotification,
     UIResponder,
     UISceneConfiguration,
     UIScreen,
@@ -74,9 +77,19 @@ class PythonAppDelegate(UIResponder):
     def application_didFinishLaunchingWithOptions_(
         self, application, launchOptions
     ) -> bool:
+        NSNotificationCenter.defaultCenter.addObserver(
+            self,
+            selector=SEL("contentSizeCategoryDidChange:"),
+            name=UIContentSizeCategoryDidChangeNotification,
+            object=None,
+        )
         return App.app.uikit_application_didFinishLaunchingWithOptions(
             application, launchOptions
         )
+
+    @objc_method
+    def contentSizeCategoryDidChange_(self, notification) -> None:
+        App.app.update_fonts()
 
     @objc_method
     def applicationDidReceiveMemoryWarning_(
@@ -219,6 +232,14 @@ class App:
     ######################################################################
     # App state
     ######################################################################
+
+    def update_fonts(self):
+        # The user has changed their preferred text size. The cached fonts were scaled
+        # for the old size, so discard them, then reapply every widget's font so that
+        # it's rebuilt at the new size and the layout is refreshed.
+        _IMPL_CACHE.clear()
+        for widget in self.interface.widgets:
+            widget.style.apply("font_size")
 
     def get_dark_mode_state(self):
         # UIUserInterfaceStyle is an enum with the following values:

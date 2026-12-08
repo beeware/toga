@@ -318,6 +318,9 @@ class Pack(PackLogic):
 
     **Default value:** `-1`; will use the system default size. This is also stored as a
     constant named `SYSTEM_DEFAULT_FONT_SIZE`.
+
+    **Note:** On iOS and Android, font sizes are scaled to follow the user's preferred
+    text size setting.
     """
     font: (
         tuple[int, list[str] | str]
