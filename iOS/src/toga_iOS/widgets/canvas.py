@@ -373,6 +373,11 @@ class Canvas(Widget):
     def redraw(self):
         self.native.setNeedsDisplay()
 
+    def set_alt_text(self, value):
+        super().set_alt_text(value)
+        # VoiceOver skips a plain view unless it's made an accessibility element.
+        self.native.isAccessibilityElement = isinstance(value, str)
+
     def set_background_color(self, color):
         if color == TRANSPARENT or color is None:
             self.native.backgroundColor = UIColor.clearColor

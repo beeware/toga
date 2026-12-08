@@ -66,6 +66,16 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self.native.isEnabled()
 
     @property
+    def alt_text(self):
+        if (
+            self.native_toplevel.getImportantForAccessibility()
+            == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        ):
+            return toga.DECORATIVE
+        description = self.native.getContentDescription()
+        return None if description is None else str(description)
+
+    @property
     def width(self):
         # Return the value in DP
         return round(self.native.getWidth() / self.scale_factor)

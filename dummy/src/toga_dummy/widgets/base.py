@@ -28,6 +28,9 @@ class Widget(LoggedObject):
     def set_enabled(self, value):
         self._set_value("enabled", value)
 
+    def set_alt_text(self, value):
+        self._set_value("alt_text", value)
+
     def focus(self):
         self._action("focus")
 

@@ -3,6 +3,8 @@ from abc import ABC, abstractmethod
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
+from toga.widgets.base import DECORATIVE
+
 from ..colors import native_color, toga_color
 
 
@@ -67,6 +69,12 @@ class Widget(ABC):
 
     def set_enabled(self, value):
         self.native.setEnabled(value)
+
+    def set_alt_text(self, value):
+        if value is DECORATIVE:
+            self.interface.factory.not_implemented("Widget.alt_text = DECORATIVE")
+        # An empty name makes Qt fall back to the widget's own description.
+        self.native.setAccessibleName(value if isinstance(value, str) else "")
 
     @property
     def has_focus(self):

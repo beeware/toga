@@ -13,6 +13,7 @@ from toga.style import Pack
 from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test, safe_create
 from .properties import (  # noqa: F401
+    test_alt_text,
     test_flex_widget_size,
     test_focus,
 )

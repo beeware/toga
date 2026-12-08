@@ -1178,6 +1178,41 @@ def test_enabled(widget, value, expected):
     assert widget.enabled == expected
 
 
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("A description", "A description"),
+        (42, "42"),
+        (toga.DECORATIVE, toga.DECORATIVE),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_alt_text(widget, value, expected):
+    """A widget's alt text can be set in the constructor or changed later."""
+    # Alt text can be set in the constructor.
+    assert ExampleLeafWidget(alt_text=value).alt_text == expected
+
+    # By default, there's no alt text, and the backend hasn't been told anything.
+    assert widget.alt_text is None
+    assert_attribute_not_set(widget, "alt_text")
+
+    # Set the alt text
+    widget.alt_text = value
+    assert widget.alt_text == expected
+    assert attribute_value(widget, "alt_text") == expected
+
+    # Clear the alt text
+    widget.alt_text = None
+    assert widget.alt_text is None
+    assert attribute_value(widget, "alt_text") is None
+
+
+def test_decorative_repr():
+    """The DECORATIVE marker has a readable repr."""
+    assert repr(toga.DECORATIVE) == "toga.DECORATIVE"
+
+
 def test_refresh_root(widget):
     """Refresh can be invoked on the root node."""
     # Add children to the widget

@@ -21,6 +21,10 @@ class TableProbe(SimpleProbe):
         assert isinstance(self.native_table, NSTableView)
 
     @property
+    def alt_text(self):
+        return self._alt_text(self.native_table)
+
+    @property
     def font(self):
         pytest.skip("Font changes not implemented for Tree on macOS")
 

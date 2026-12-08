@@ -216,6 +216,9 @@ class DetailedList(Widget):
     def scroll_to_row(self, row):
         self.native_detailedlist.scrollRowToVisible(row)
 
+    def set_alt_text(self, value):
+        self._set_alt_text(self.native_detailedlist, value)
+
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
         self.interface.intrinsic.height = at_least(self.interface._MIN_HEIGHT)

@@ -71,6 +71,9 @@ class MultilineTextInput(Widget):
         self.native_text.editable = value
         self.native_text.selectable = value
 
+    def set_alt_text(self, value):
+        self._set_alt_text(self.native_text, value)
+
     def get_readonly(self):
         return not self.native_text.isEditable()
 

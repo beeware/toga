@@ -10,6 +10,7 @@ from ..assertions import assert_set_get
 from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
+    test_alt_text,
     test_enabled,
     test_flex_horizontal_widget_size,
 )

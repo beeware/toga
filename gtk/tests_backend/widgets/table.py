@@ -20,6 +20,10 @@ class TableProbe(SimpleProbe):
         assert isinstance(self.native_table, Gtk.TreeView)
 
     @property
+    def alt_text(self):
+        return self._alt_text(self.native_table)
+
+    @property
     def background_color(self):
         pytest.skip("Can't set background color on GTK Tables")
 

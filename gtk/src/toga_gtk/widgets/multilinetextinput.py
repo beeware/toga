@@ -160,6 +160,9 @@ class MultilineTextInput(Widget):
         self.native_textview.set_buffer(self.buffer)
         return False
 
+    def set_alt_text(self, value):
+        self._set_alt_text(self.native_textview, value)
+
     def rehint(self):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
             self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)

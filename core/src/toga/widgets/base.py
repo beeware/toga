@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from builtins import id as identifier
 from functools import cached_property
 from os import environ
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, Final, TypeVar
 
 from travertino.node import Node
 from travertino.style import BaseStyle
@@ -24,6 +24,18 @@ A type describing a style object. By default, this will be
 [Pack](/reference/api/style/pack.md), but Toga allows for other style representations.
 """
 PackMixin = style_mixin(Pack)
+
+
+class _Decorative:
+    """The type of [`toga.DECORATIVE`][toga.DECORATIVE]."""
+
+    def __repr__(self) -> str:
+        return "toga.DECORATIVE"
+
+
+DECORATIVE: Final = _Decorative()
+"""A value for [`Widget.alt_text`][toga.Widget.alt_text] that marks a widget as purely
+decorative, hiding it from screen readers and other assistive technology."""
 
 
 # based on colors from https://davidmathlogic.com/colorblind
@@ -62,6 +74,7 @@ class Widget(Node, PackMixin, ABC):
         self,
         id: str | None = None,
         style: StyleT | None = None,
+        alt_text: str | _Decorative | None = None,
         **kwargs,
     ):
         """Create a base Toga widget.
@@ -77,6 +90,8 @@ class Widget(Node, PackMixin, ABC):
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style
             will be applied to the widget.
+        :param alt_text: The text that screen readers use to describe the widget.
+            See [`alt_text`][toga.Widget.alt_text].
         :param kwargs: Initial style properties. These override any matching
             properties on the `style` argument.
         """
@@ -101,6 +116,10 @@ class Widget(Node, PackMixin, ABC):
         self._app: App | None = None
 
         self._impl = self._create()
+
+        self._alt_text = None
+        if alt_text is not None:
+            self.alt_text = alt_text
 
         self.applicator = TogaApplicator()
 
@@ -340,6 +359,26 @@ class Widget(Node, PackMixin, ABC):
     @enabled.setter
     def enabled(self, value: bool) -> None:
         self._impl.set_enabled(bool(value))
+
+    @property
+    def alt_text(self) -> str | _Decorative | None:
+        """The text that screen readers and other assistive technology use to describe
+        the widget.
+
+        If `None` (the default), the platform describes the widget in its usual way,
+        for example by reading a button's text. Set a string to replace that
+        description. Set [`toga.DECORATIVE`][toga.DECORATIVE] to hide a purely
+        decorative widget from assistive technology. An empty string is treated the
+        same as `None`.
+        """
+        return self._alt_text
+
+    @alt_text.setter
+    def alt_text(self, value: str | _Decorative | None) -> None:
+        if value is not None and value is not DECORATIVE:
+            value = str(value) or None
+        self._alt_text = value
+        self._impl.set_alt_text(value)
 
     def refresh(self) -> None:
         self._impl.refresh()

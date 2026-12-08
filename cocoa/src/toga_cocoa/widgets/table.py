@@ -206,6 +206,9 @@ class Table(Widget):
     def scroll_to_row(self, row):
         self.native_table.scrollRowToVisible(row)
 
+    def set_alt_text(self, value):
+        self._set_alt_text(self.native_table, value)
+
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
         self.interface.intrinsic.height = at_least(self.interface._MIN_HEIGHT)

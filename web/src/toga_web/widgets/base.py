@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 import js
 from pyodide.ffi import JsProxy
 
+from toga.widgets.base import DECORATIVE
 from toga_web.libs import create_element, create_proxy
 
 
@@ -161,6 +162,17 @@ class Widget(ABC):
 
     def set_enabled(self, value):
         self.native.disabled = not value
+
+    def set_alt_text(self, value):
+        if value is DECORATIVE:
+            self.native.setAttribute("aria-hidden", "true")
+        else:
+            self.native.removeAttribute("aria-hidden")
+
+        if isinstance(value, str):
+            self.native.setAttribute("aria-label", value)
+        else:
+            self.native.removeAttribute("aria-label")
 
     def focus(self):
         self.interface.factory.not_implemented("Widget.focus()")

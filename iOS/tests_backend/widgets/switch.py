@@ -1,5 +1,6 @@
 import pytest
 
+import toga
 from toga_iOS.libs import UIStackView
 
 from .base import SimpleProbe, UIControlEventValueChanged
@@ -17,6 +18,13 @@ class SwitchProbe(SimpleProbe):
     @property
     def enabled(self):
         return self.native_label.isEnabled() and self.native_switch.isEnabled()
+
+    @property
+    def alt_text(self):
+        if self.native.accessibilityElementsHidden:
+            return toga.DECORATIVE
+        label = self.native_switch.accessibilityLabel
+        return None if label is None else str(label)
 
     @property
     def text(self):

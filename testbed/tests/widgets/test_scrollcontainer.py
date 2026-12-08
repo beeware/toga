@@ -10,6 +10,7 @@ from toga.style.pack import COLUMN, ROW, Pack
 from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
+    test_alt_text,
     test_background_color,
     test_background_color_reset,
     test_background_color_transparent,

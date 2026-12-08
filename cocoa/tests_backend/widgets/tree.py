@@ -21,6 +21,10 @@ class TreeProbe(SimpleProbe):
         assert isinstance(self.native_tree, NSOutlineView)
 
     @property
+    def alt_text(self):
+        return self._alt_text(self.native_tree)
+
+    @property
     def font(self):
         skip("Font changes not implemented for Tree on macOS")
 

@@ -10,6 +10,7 @@ from travertino.size import at_least
 
 from toga.colors import TRANSPARENT
 from toga.constants import CENTER, JUSTIFY, LEFT, RIGHT
+from toga.widgets.base import DECORATIVE
 from toga_android.colors import native_color
 
 
@@ -107,6 +108,15 @@ class Widget(ABC, Scalable):
 
     def set_enabled(self, value):
         self.native.setEnabled(value)
+
+    def set_alt_text(self, value):
+        self.native.setContentDescription(None if value is DECORATIVE else value)
+        # Hide the whole widget, including any layout wrapped around the native view.
+        self.native_toplevel.setImportantForAccessibility(
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            if value is DECORATIVE
+            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        )
 
     def focus(self):
         if self.focusable:
