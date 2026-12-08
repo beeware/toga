@@ -1209,6 +1209,22 @@ def test_alt_label(widget, value, expected):
     assert attribute_value(widget, "alt_label") is None
 
 
+@pytest.mark.parametrize(
+    "widget_class",
+    [toga.Box, toga.ScrollContainer, toga.SplitContainer, toga.OptionContainer],
+)
+def test_alt_label_container_no_op(widget_class):
+    """Containers don't support alt labels."""
+    container = widget_class(alt_label="A description")
+    assert container.alt_label is None
+
+    container.alt_label = DECORATIVE
+    assert container.alt_label is None
+
+    # The backend was never told about either value.
+    assert_attribute_not_set(container, "alt_label")
+
+
 def test_decorative_repr():
     """The DECORATIVE marker has a readable repr."""
     assert repr(DECORATIVE) == "<toga.constants.DECORATIVE>"

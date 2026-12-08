@@ -471,6 +471,20 @@ class OptionContainer(Widget):
         """No-op; OptionContainer cannot accept input focus."""
 
     @property
+    def alt_label(self) -> None:
+        """The text that screen readers and other assistive technology use to describe
+        the widget.
+
+        OptionContainer widgets don't support alt labels; this property will always
+        return None; any attempt to modify it will be ignored.
+        """
+        return None
+
+    @alt_label.setter
+    def alt_label(self, value: object) -> None:
+        pass
+
+    @property
     def content(self) -> OptionList:
         """The tabs of content currently managed by the OptionContainer."""
         return self._content

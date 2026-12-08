@@ -10,7 +10,6 @@ from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test, safe_create
 from .probe import get_probe
 from .properties import (  # noqa: F401
-    test_alt_label,
     test_enable_noop,
     test_flex_widget_size,
     test_focus_noop,

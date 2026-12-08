@@ -44,7 +44,7 @@ logo.alt_label = None
 ## Notes
 
 - `DECORATIVE` hides a widget on Android, iOS, macOS and the web. GTK, Windows and Qt can't hide a widget from assistive technology; setting `DECORATIVE` there clears any custom alt label, but the widget is still described.
-- On macOS, marking a container such as a [`toga.Box`][] as decorative doesn't hide the widgets inside it.
+- Containers ([`toga.Box`][], [`toga.ScrollContainer`][], [`toga.SplitContainer`][] and [`toga.OptionContainer`][]) don't support alt labels. Their `alt_label` is always `None`, and setting it has no effect. To describe or hide the content of a container, set `alt_label` on the widgets inside it.
 - Textual has no screen reader support, so `alt_label` has no effect there.
 
 ## Reference
