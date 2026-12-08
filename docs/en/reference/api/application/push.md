@@ -42,6 +42,7 @@ Showing notifications requires permission from the user. The first time the app 
     - iOS: the app needs the `aps-environment` entitlement. In Briefcase, add `entitlement."aps-environment" = "development"` to the iOS section of your app's configuration. Apps distributed through the App Store or TestFlight use `"production"`.
     - Android: the app needs a Firebase project. Download the `google-services.json` file for your app from the Firebase console, and set `google_services_json` in the Android section of your app's Briefcase configuration to its path.
 - On iOS, a message without a notification doesn't reach the app.
+- On Android, a message delivered because the user tapped its notification only includes the message's data, not its notification.
 - On Android, push messages require a device or emulator with Google Play services. Emulators need a system image that includes them, such as a `google_apis` image.
 - Push messages don't wake the app in the background, so a message can't run code unless the app is in the foreground, or the user taps its notification.
 

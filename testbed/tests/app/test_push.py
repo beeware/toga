@@ -53,6 +53,8 @@ async def test_message(monkeypatch, app, push_probe, delivery):
 
     push_probe.deliver(notification, {"chat_id": "42"}, delivery)
 
+    if delivery == PushDelivery.ACTIVATED and not push_probe.taps_include_notification:
+        notification = None
     on_push.assert_called_once_with(
         toga.PushMessage(notification, {"chat_id": "42"}), delivery=delivery
     )

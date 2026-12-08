@@ -65,6 +65,7 @@ Font = "toga_android.fonts:Font"
 Icon = "toga_android.icons:Icon"
 Image = "toga_android.images:Image"
 Paths = "toga_android.paths:Paths"
+Push = "toga_android.push:Push"
 dialogs = "toga_android.dialogs"
 resources = "toga_android.resources"
 

@@ -33,6 +33,8 @@ class TogaTestPushTrigger(UNPushNotificationTrigger):
 
 
 class PushProbe(AppProbe):
+    taps_include_notification = True
+
     def __init__(self, monkeypatch, app_probe):
         super().__init__(app_probe.app)
         # iOS reports registration to the app delegate.

@@ -25,11 +25,13 @@ except ImportError:  # pragma: no cover
 
 import toga
 from toga.command import Group, Separator
+from toga.constants import PushDelivery
 from toga.dialogs import InfoDialog
 from toga_android.libs.webbrowser import register_webbrowser
 
 from .alarms import ALARM_ID_EXTRA
 from .libs import events
+from .push import MESSAGE_ID_EXTRA, received_message, tapped_message
 from .screens import Screen as ScreenImpl
 
 
@@ -106,6 +108,22 @@ class TogaApp(dynamic_proxy(IPythonApp)):
     def onAlarm(self, id):
         # AlarmReceiver calls this when an alarm comes due while the app is running.
         self._impl.interface.alarms._fired(id)
+
+    def onPushRegistered(self, id):
+        # PushService calls this with the app's Firebase installation ID.
+        self._impl.interface.push._registered(id)
+
+    def onPushRegistrationFailed(self, message):
+        self._impl.interface.push._registration_failed(
+            RuntimeError(f"Unable to register for push messages ({message})")
+        )
+
+    def onPush(self, title, body, data):
+        # PushService calls this when a push message arrives while the app is in the
+        # foreground.
+        self._impl.interface.push._received(
+            received_message(title, body, data), PushDelivery.RECEIVED
+        )
 
     def onOptionsItemSelected(self, menuitem):
         itemid = menuitem.getItemId()
@@ -225,7 +243,7 @@ class NewIntentListener(dynamic_proxy(Consumer)):
         self.impl = impl
 
     def accept(self, intent):
-        self.impl._handle_alarm_intent(intent)
+        self.impl._handle_intent(intent)
 
 
 class App:
@@ -279,17 +297,21 @@ class App:
         # Call user code to populate the main window
         self.interface._startup()
 
-        # A tap on an alarm's notification opens MainActivity with the alarm's ID.
-        # If the app is running, the intent arrives through this listener;
-        # otherwise, it's the intent that launched the app.
+        # A tap on an alarm's or push message's notification opens MainActivity with
+        # the alarm's or message's ID. If the app is running, the intent arrives
+        # through this listener; otherwise, it's the intent that launched the app.
         self.native.addOnNewIntentListener(NewIntentListener(self))
-        self._handle_alarm_intent(self.native.getIntent())
+        self._handle_intent(self.native.getIntent())
 
-    def _handle_alarm_intent(self, intent):
+    def _handle_intent(self, intent):
+        # Don't deliver the same tap again if the activity is recreated.
         if (id := intent.getStringExtra(ALARM_ID_EXTRA)) is not None:
-            # Don't deliver the same tap again if the activity is recreated.
             intent.removeExtra(ALARM_ID_EXTRA)
             self.interface.alarms._activated(id)
+        elif intent.hasExtra(MESSAGE_ID_EXTRA):
+            message = tapped_message(intent)
+            intent.removeExtra(MESSAGE_ID_EXTRA)
+            self.interface.push._received(message, PushDelivery.ACTIVATED)
 
     def _uses_material2_theme(self):
         # Material 2 themes set `isMaterialTheme`; Material 3 themes inherit it, and
