@@ -58,6 +58,7 @@ Changelog = "https://toga.beeware.org/en/stable/background/project/releases"
 android = "toga_android"
 
 [project.entry-points."toga_core.backend.toga_android"]
+Alarms = "toga_android.alarms:Alarms"
 App = "toga_android.app:App"
 Command = "toga_android.command:Command"
 Font = "toga_android.fonts:Font"

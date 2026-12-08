@@ -1,0 +1,178 @@
+import threading
+from datetime import UTC, datetime
+
+from rubicon.objc import (
+    Block,
+    NSObject,
+    NSUInteger,
+    ObjCBlock,
+    ObjCInstance,
+    objc_id,
+    objc_method,
+)
+
+import toga
+from toga.constants import NotificationLevel
+
+# for classes that need to be monkeypatched for testing
+from toga_iOS import libs as iOS
+from toga_iOS.libs import (
+    NSCalendar,
+    NSDateComponents,
+    NSTimeZone,
+    UNAuthorizationOptions,
+    UNAuthorizationStatus,
+    UNCalendarNotificationTrigger,
+    UNMutableNotificationContent,
+    UNNotificationInterruptionLevel,
+    UNNotificationPresentationOptions,
+    UNNotificationRequest,
+    UNNotificationSound,
+    UNUserNotificationCenterDelegate,
+)
+
+# iOS keeps at most this many pending notifications for an app.
+MAX_PENDING = 64
+
+# How long to wait, in seconds, for iOS to report the notification settings.
+SETTINGS_TIMEOUT = 5
+
+INTERRUPTION_LEVELS = {
+    NotificationLevel.PASSIVE: UNNotificationInterruptionLevel.Passive,
+    NotificationLevel.NORMAL: UNNotificationInterruptionLevel.Active,
+    NotificationLevel.TIME_SENSITIVE: UNNotificationInterruptionLevel.TimeSensitive,
+}
+
+
+class TogaNotificationDelegate(NSObject, protocols=[UNUserNotificationCenterDelegate]):
+    @objc_method
+    def userNotificationCenter_willPresentNotification_withCompletionHandler_(
+        self, center, notification, completionHandler
+    ) -> None:
+        # Show the notification even when the app is in the foreground.
+        ObjCBlock(completionHandler, None, NSUInteger)(
+            UNNotificationPresentationOptions.Banner
+            | UNNotificationPresentationOptions.List
+            | UNNotificationPresentationOptions.Sound
+        )
+
+    @objc_method
+    def userNotificationCenter_didReceiveNotificationResponse_withCompletionHandler_(
+        self, center, response, completionHandler
+    ) -> None:
+        toga.App.app.alarms._activated(str(response.notification.request.identifier))
+        ObjCBlock(completionHandler, None)()
+
+
+class Alarms:
+    max_level = NotificationLevel.TIME_SENSITIVE
+
+    def __init__(self, interface):
+        self.interface = interface
+        self.native = iOS.UNUserNotificationCenter.currentNotificationCenter()
+        # The IDs of the alarms this process has registered with iOS.
+        self._registered = set()
+
+        if interface._recovered:
+            # The saved alarms couldn't be read, so any pending notifications belong
+            # to alarms that Toga no longer knows about.
+            self.native.removeAllPendingNotificationRequests()
+
+    def schedule(self, alarm):
+        self.top_up()
+
+    def cancel(self, id):
+        self.native.removePendingNotificationRequestsWithIdentifiers([id])
+        self._registered.discard(id)
+        self.top_up()
+
+    def top_up(self):
+        """Register the soonest alarms that have notifications, up to iOS's limit."""
+        now = datetime.now(UTC)
+        wanted = [
+            alarm
+            for alarm in self.interface
+            if alarm.notification is not None and alarm.time > now
+        ][:MAX_PENDING]
+        wanted_ids = {alarm.id for alarm in wanted}
+
+        for alarm in wanted:
+            if alarm.id not in self._registered:
+                self.native.addNotificationRequest(
+                    self._request(alarm), withCompletionHandler=None
+                )
+        if dropped := self._registered - wanted_ids:
+            self.native.removePendingNotificationRequestsWithIdentifiers(list(dropped))
+        self._registered = wanted_ids
+
+    def _request(self, alarm):
+        """Build the notification request for an alarm."""
+        notification = alarm.notification
+        level = self.interface._notification_level(notification)
+
+        content = UNMutableNotificationContent.alloc().init()
+        content.title = notification.title
+        if notification.body is not None:
+            content.body = notification.body
+        content.interruptionLevel = INTERRUPTION_LEVELS[level]
+        if level != NotificationLevel.PASSIVE:
+            content.sound = UNNotificationSound.defaultSound
+
+        # Match the full date and time in UTC, so the alarm fires at a fixed moment,
+        # whatever happens to the device's clock or time zone.
+        time = alarm.time
+        components = NSDateComponents.alloc().init()
+        components.calendar = NSCalendar.calendarWithIdentifier("gregorian")
+        components.timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+        components.year = time.year
+        components.month = time.month
+        components.day = time.day
+        components.hour = time.hour
+        components.minute = time.minute
+        components.second = time.second
+        trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
+            components, repeats=False
+        )
+
+        return UNNotificationRequest.requestWithIdentifier(
+            alarm.id, content=content, trigger=trigger
+        )
+
+    def has_permission(self):
+        # iOS only reports the settings asynchronously, on another thread, so wait
+        # for them.
+        status = []
+        received = threading.Event()
+
+        def settings_received(settings: objc_id) -> None:
+            status.append(ObjCInstance(settings).authorizationStatus)
+            received.set()
+
+        self.native.getNotificationSettingsWithCompletionHandler(
+            Block(settings_received, None, objc_id)
+        )
+        received.wait(SETTINGS_TIMEOUT)
+        return bool(status) and status[0] in {
+            UNAuthorizationStatus.Authorized,
+            UNAuthorizationStatus.Provisional,
+            UNAuthorizationStatus.Ephemeral,
+        }
+
+    def request_permission(self, result):
+        loop = self.interface.app.loop
+
+        # iOS calls this on another thread.
+        def permission_complete(granted: bool, error: objc_id) -> None:
+            loop.call_soon_threadsafe(result.set_result, bool(granted))
+
+        self.native.requestAuthorizationWithOptions(
+            UNAuthorizationOptions.Alert | UNAuthorizationOptions.Sound,
+            completionHandler=Block(permission_complete, None, bool, objc_id),
+        )
+
+    def has_alarm_permission(self):
+        # iOS can't show notifications at the ALARM level.
+        return False
+
+    def request_alarm_permission(self, result):
+        result.set_result(False)

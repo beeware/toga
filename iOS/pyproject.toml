@@ -58,6 +58,7 @@ Changelog = "https://toga.beeware.org/en/stable/background/project/releases"
 iOS = "toga_iOS"
 
 [project.entry-points."toga_core.backend.toga_iOS"]
+Alarms = "toga_iOS.alarms:Alarms"
 App = "toga_iOS.app:App"
 Command = "toga_iOS.command:Command"
 Font = "toga_iOS.fonts:Font"

@@ -2,6 +2,8 @@
 """
 isort:skip_file
 """
+from toga.alarms import Alarm as Alarm
+from toga.alarms import Notification as Notification
 from toga.app import App as App
 from toga.colors import hsl as hsl
 from toga.colors import hsla as hsla
