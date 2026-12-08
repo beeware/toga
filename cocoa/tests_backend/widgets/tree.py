@@ -21,8 +21,8 @@ class TreeProbe(SimpleProbe):
         assert isinstance(self.native_tree, NSOutlineView)
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native_tree)
+    def alt_label(self):
+        return self._alt_label(self.native_tree)
 
     @property
     def font(self):

@@ -86,7 +86,7 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self.native.isEnabled()
 
     @property
-    def alt_text(self):
+    def alt_label(self):
         if self.native.accessibilityElementsHidden:
             return DECORATIVE
         label = self.native.accessibilityLabel

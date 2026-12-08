@@ -63,11 +63,11 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self.native.get_sensitive()
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native)
+    def alt_label(self):
+        return self._alt_label(self.native)
 
-    def _alt_text(self, native):
-        if self.widget.alt_text is DECORATIVE:
+    def _alt_label(self, native):
+        if self.widget.alt_label is DECORATIVE:
             pytest.xfail("GTK can't hide a widget from assistive technology")
         if GTK_VERSION >= (4, 0, 0):
             pytest.skip("GTK4 can't read accessible properties back")

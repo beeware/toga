@@ -373,8 +373,8 @@ class Canvas(Widget):
     def redraw(self):
         self.native.setNeedsDisplay()
 
-    def set_alt_text(self, value):
-        super().set_alt_text(value)
+    def set_alt_label(self, value):
+        super().set_alt_label(value)
         # VoiceOver skips a plain view unless it's made an accessibility element.
         self.native.isAccessibilityElement = isinstance(value, str)
 

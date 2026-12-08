@@ -122,7 +122,7 @@ class Widget(Scalable, ABC):
     def set_enabled(self, value):
         self.native.Enabled = value
 
-    def set_alt_text(self, value):
+    def set_alt_label(self, value):
         # Winforms can't hide a widget from assistive technology, so DECORATIVE just
         # clears any custom name. None restores the default name; an empty string
         # would force a blank one.

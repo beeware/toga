@@ -29,8 +29,8 @@ class MultilineTextInputProbe(SimpleProbe):
         assert isinstance(self.native_text, NSTextView)
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native_text)
+    def alt_label(self):
+        return self._alt_label(self.native_text)
 
     @property
     def value(self):

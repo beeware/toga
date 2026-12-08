@@ -1189,24 +1189,24 @@ def test_enabled(widget, value, expected):
         (None, None),
     ],
 )
-def test_alt_text(widget, value, expected):
-    """A widget's alt text can be set in the constructor or changed later."""
-    # Alt text can be set in the constructor.
-    assert ExampleLeafWidget(alt_text=value).alt_text == expected
+def test_alt_label(widget, value, expected):
+    """A widget's alt label can be set in the constructor or changed later."""
+    # Alt label can be set in the constructor.
+    assert ExampleLeafWidget(alt_label=value).alt_label == expected
 
-    # By default, there's no alt text, and the backend hasn't been told anything.
-    assert widget.alt_text is None
-    assert_attribute_not_set(widget, "alt_text")
+    # By default, there's no alt label, and the backend hasn't been told anything.
+    assert widget.alt_label is None
+    assert_attribute_not_set(widget, "alt_label")
 
-    # Set the alt text
-    widget.alt_text = value
-    assert widget.alt_text == expected
-    assert attribute_value(widget, "alt_text") == expected
+    # Set the alt label
+    widget.alt_label = value
+    assert widget.alt_label == expected
+    assert attribute_value(widget, "alt_label") == expected
 
-    # Clear the alt text
-    widget.alt_text = None
-    assert widget.alt_text is None
-    assert attribute_value(widget, "alt_text") is None
+    # Clear the alt label
+    widget.alt_label = None
+    assert widget.alt_label is None
+    assert attribute_value(widget, "alt_label") is None
 
 
 def test_decorative_repr():

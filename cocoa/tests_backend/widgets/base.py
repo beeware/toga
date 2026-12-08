@@ -57,10 +57,10 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self.native.isEnabled
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native)
+    def alt_label(self):
+        return self._alt_label(self.native)
 
-    def _alt_text(self, native):
+    def _alt_label(self, native):
         target = getattr(native, "cell", None) or native
         if not target.isAccessibilityElement():
             return DECORATIVE

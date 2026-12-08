@@ -18,8 +18,8 @@ class SwitchProbe(SimpleProbe):
         self.native_switch = widget._impl.native_switch
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native_switch)
+    def alt_label(self):
+        return self._alt_label(self.native_switch)
 
     @property
     def enabled(self):

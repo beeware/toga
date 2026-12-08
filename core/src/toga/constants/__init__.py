@@ -123,5 +123,5 @@ class _Decorative:
 
 
 DECORATIVE: Final = _Decorative()
-"""A value for [`Widget.alt_text`][toga.Widget.alt_text] that marks a widget as purely
+"""A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
 decorative, hiding it from screen readers and other assistive technology."""

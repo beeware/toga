@@ -56,16 +56,16 @@ class Widget(ABC):
     def set_enabled(self, value):
         self.native.enabled = value
 
-    def set_alt_text(self, value):
-        self._set_alt_text(self.native, value)
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native, value)
 
-    def _set_alt_text(self, native, value):
+    def _set_alt_label(self, native, value):
         # A control that's backed by a cell presents the cell to assistive
         # technology, rather than the control itself.
         target = getattr(native, "cell", None) or native
         # Once it has been set, isAccessibilityElement() reports the new value, so
         # remember the platform's original value before the first change. Setting
-        # alt_text back to None restores it; it varies between controls and views.
+        # alt_label back to None restores it; it varies between controls and views.
         if self._default_accessibility_element is None:
             self._default_accessibility_element = target.isAccessibilityElement()
         # A plain view, such as a canvas, has to be made an accessibility element

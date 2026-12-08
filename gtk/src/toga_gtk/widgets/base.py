@@ -81,10 +81,10 @@ class Widget(ABC):
     def set_enabled(self, value):
         self.native.set_sensitive(value)
 
-    def set_alt_text(self, value):
-        self._set_alt_text(self.native, value)
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native, value)
 
-    def _set_alt_text(self, native, value):
+    def _set_alt_label(self, native, value):
         # GTK3 can't hide a widget from assistive technology, and GTK4 resets a
         # widget's hidden state every time it's shown, so DECORATIVE just clears any
         # custom label.

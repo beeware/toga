@@ -39,7 +39,7 @@ class SimpleProbe(BaseProbe):
         return not self.native.disabled
 
     @property
-    def alt_text(self):
+    def alt_label(self):
         pytest.skip("Textual has no screen reader support.")
 
     @property

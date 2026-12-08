@@ -78,7 +78,7 @@ class Switch(Widget):
         self.native_label.enabled = value
         self.native_switch.enabled = value
 
-    def set_alt_text(self, value):
+    def set_alt_label(self, value):
         # Describe the switch itself, but hide both the switch and its label.
         self.native.accessibilityElementsHidden = value is DECORATIVE
         self.native_switch.accessibilityLabel = None if value is DECORATIVE else value

@@ -163,7 +163,7 @@ class Widget(ABC):
     def set_enabled(self, value):
         self.native.disabled = not value
 
-    def set_alt_text(self, value):
+    def set_alt_label(self, value):
         if value is DECORATIVE:
             self.native.setAttribute("aria-hidden", "true")
         else:

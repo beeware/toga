@@ -63,7 +63,7 @@ class Widget(Node, PackMixin, ABC):
         self,
         id: str | None = None,
         style: StyleT | None = None,
-        alt_text: str | _Decorative | None = None,
+        alt_label: str | _Decorative | None = None,
         **kwargs,
     ):
         """Create a base Toga widget.
@@ -79,8 +79,8 @@ class Widget(Node, PackMixin, ABC):
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style
             will be applied to the widget.
-        :param alt_text: The text that screen readers use to describe the widget.
-            See [`alt_text`][toga.Widget.alt_text].
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial style properties. These override any matching
             properties on the `style` argument.
         """
@@ -106,9 +106,9 @@ class Widget(Node, PackMixin, ABC):
 
         self._impl = self._create()
 
-        self._alt_text = None
-        if alt_text is not None:
-            self.alt_text = alt_text
+        self._alt_label = None
+        if alt_label is not None:
+            self.alt_label = alt_label
 
         self.applicator = TogaApplicator()
 
@@ -350,7 +350,7 @@ class Widget(Node, PackMixin, ABC):
         self._impl.set_enabled(bool(value))
 
     @property
-    def alt_text(self) -> str | _Decorative | None:
+    def alt_label(self) -> str | _Decorative | None:
         """The text that screen readers and other assistive technology use to describe
         the widget.
 
@@ -360,14 +360,14 @@ class Widget(Node, PackMixin, ABC):
         decorative widget from assistive technology. An empty string is treated the
         same as `None`.
         """
-        return self._alt_text
+        return self._alt_label
 
-    @alt_text.setter
-    def alt_text(self, value: str | _Decorative | None) -> None:
+    @alt_label.setter
+    def alt_label(self, value: str | _Decorative | None) -> None:
         if value is not None and value is not DECORATIVE:
             value = str(value) or None
-        self._alt_text = value
-        self._impl.set_alt_text(value)
+        self._alt_label = value
+        self._impl.set_alt_label(value)
 
     def refresh(self) -> None:
         self._impl.refresh()

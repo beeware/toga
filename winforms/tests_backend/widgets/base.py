@@ -48,8 +48,8 @@ class SimpleProbe(BaseProbe):
         return self.native.Enabled
 
     @property
-    def alt_text(self):
-        if self.widget.alt_text is DECORATIVE:
+    def alt_label(self):
+        if self.widget.alt_label is DECORATIVE:
             pytest.xfail("Winforms can't hide a widget from assistive technology")
         return self.native.AccessibleName
 

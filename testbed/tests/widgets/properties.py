@@ -56,27 +56,27 @@ async def test_enable_noop(widget, probe):
     assert widget.enabled
 
 
-async def test_alt_text(widget, probe):
-    "The widget's alt text can be set, cleared, and marked decorative"
-    # Widget has no alt text, so the platform uses its own description.
-    assert widget.alt_text is None
-    default = probe.alt_text
+async def test_alt_label(widget, probe):
+    "The widget's alt label can be set, cleared, and marked decorative"
+    # Widget has no alt label, so the platform uses its own description.
+    assert widget.alt_label is None
+    default = probe.alt_label
 
     for value, message in [
-        ("A custom description", "custom alt text"),
+        ("A custom description", "custom alt label"),
         (None, "its default description"),
         (DECORATIVE, "been hidden from assistive technology"),
         (None, "its default description"),
     ]:
-        widget.alt_text = value
+        widget.alt_label = value
         await probe.redraw(f"Widget should have {message}")
-        assert widget.alt_text == value
+        assert widget.alt_label == value
         if value is None:
             # Once a custom label has been cleared, some platforms report no label
             # at all, rather than the default they derived their label from.
-            assert probe.alt_text in {default, None}
+            assert probe.alt_label in {default, None}
         else:
-            assert probe.alt_text == value
+            assert probe.alt_label == value
 
 
 async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):

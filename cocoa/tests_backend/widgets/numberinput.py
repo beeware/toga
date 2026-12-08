@@ -28,8 +28,8 @@ class NumberInputProbe(SimpleProbe):
         assert isinstance(self.native_stepper, NSStepper)
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native_input)
+    def alt_label(self):
+        return self._alt_label(self.native_input)
 
     def clear_input(self):
         self.widget.value = ""

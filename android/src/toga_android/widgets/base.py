@@ -108,7 +108,7 @@ class Widget(ABC, Scalable):
     def set_enabled(self, value):
         self.native.setEnabled(value)
 
-    def set_alt_text(self, value):
+    def set_alt_label(self, value):
         self.native.setContentDescription(None if value is DECORATIVE else value)
         # Hide the whole widget, including any layout wrapped around the native view.
         self.native_toplevel.setImportantForAccessibility(

@@ -65,7 +65,7 @@ class Widget:
     def set_enabled(self, value):
         self.native.setEnabled(value)
 
-    def set_alt_text(self, value):
+    def set_alt_label(self, value):
         self.native.accessibilityElementsHidden = value is DECORATIVE
         self.native.accessibilityLabel = None if value is DECORATIVE else value
 

@@ -25,27 +25,27 @@ When both a `style` object and style keyword arguments are provided, the keyword
 
 ### Accessibility labels
 
-Screen readers and other assistive technology describe each widget using text the platform provides, such as a button's label. Use `alt_text` to replace that description, for example on an image or an icon-only button. Set it to [`DECORATIVE`][toga.constants.DECORATIVE] to hide a widget that is purely decorative:
+Screen readers and other assistive technology describe each widget using text the platform provides, such as a button's label. Use `alt_label` to replace that description, for example on an image or an icon-only button. Set it to [`DECORATIVE`][toga.constants.DECORATIVE] to hide a widget that is purely decorative:
 
 ```python
 import toga
 from toga.constants import DECORATIVE
 
 # Describe an image.
-logo = toga.ImageView("resources/logo.png", alt_text="BeeWare logo")
+logo = toga.ImageView("resources/logo.png", alt_label="BeeWare logo")
 
 # Hide a decorative divider.
-divider = toga.Divider(alt_text=DECORATIVE)
+divider = toga.Divider(alt_label=DECORATIVE)
 
 # Go back to the platform's own description.
-logo.alt_text = None
+logo.alt_label = None
 ```
 
 ## Notes
 
-- `DECORATIVE` hides a widget on Android, iOS, macOS and the web. GTK, Windows and Qt can't hide a widget from assistive technology; setting `DECORATIVE` there clears any custom alt text, but the widget is still described.
+- `DECORATIVE` hides a widget on Android, iOS, macOS and the web. GTK, Windows and Qt can't hide a widget from assistive technology; setting `DECORATIVE` there clears any custom alt label, but the widget is still described.
 - On macOS, marking a container such as a [`toga.Box`][] as decorative doesn't hide the widgets inside it.
-- Textual has no screen reader support, so `alt_text` has no effect there.
+- Textual has no screen reader support, so `alt_label` has no effect there.
 
 ## Reference
 

@@ -21,8 +21,8 @@ class TableProbe(SimpleProbe):
         assert isinstance(self.native_table, NSTableView)
 
     @property
-    def alt_text(self):
-        return self._alt_text(self.native_table)
+    def alt_label(self):
+        return self._alt_label(self.native_table)
 
     @property
     def font(self):

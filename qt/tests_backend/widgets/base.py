@@ -46,8 +46,8 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self.native.isEnabled()
 
     @property
-    def alt_text(self):
-        if self.widget.alt_text is DECORATIVE:
+    def alt_label(self):
+        if self.widget.alt_label is DECORATIVE:
             pytest.xfail("Qt can't hide a widget from assistive technology")
         return self.native.accessibleName() or None
 

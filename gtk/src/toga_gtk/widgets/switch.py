@@ -61,8 +61,8 @@ class Switch(Widget):
     def set_font(self, font):
         self.apply_css("font", get_font_css(font), native=self.native_label)
 
-    def set_alt_text(self, value):
-        self._set_alt_text(self.native_switch, value)
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_switch, value)
 
     def rehint(self):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4

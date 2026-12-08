@@ -365,8 +365,8 @@ class DetailedList(Widget):
         )
         self.native_revealer.set_reveal_child(show_refresh)
 
-    def set_alt_text(self, value):
-        self._set_alt_text(self.native_detailedlist, value)
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_detailedlist, value)
 
     def rehint(self):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4

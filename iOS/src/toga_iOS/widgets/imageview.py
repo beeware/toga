@@ -15,8 +15,8 @@ class ImageView(Widget):
 
         self.add_constraints()
 
-    def set_alt_text(self, value):
-        super().set_alt_text(value)
+    def set_alt_label(self, value):
+        super().set_alt_label(value)
         # VoiceOver skips images unless they're made accessibility elements.
         self.native.isAccessibilityElement = isinstance(value, str)
 

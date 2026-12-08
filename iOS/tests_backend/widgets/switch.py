@@ -20,7 +20,7 @@ class SwitchProbe(SimpleProbe):
         return self.native_label.isEnabled() and self.native_switch.isEnabled()
 
     @property
-    def alt_text(self):
+    def alt_label(self):
         if self.native.accessibilityElementsHidden:
             return DECORATIVE
         label = self.native_switch.accessibilityLabel

@@ -67,7 +67,7 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self.native.isEnabled()
 
     @property
-    def alt_text(self):
+    def alt_label(self):
         if (
             self.native_toplevel.getImportantForAccessibility()
             == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
