@@ -397,6 +397,16 @@ class App:
         )
         return in_dark_mode
 
+    def get_high_contrast_state(self):
+        # UiModeManager.getContrast() was added in API level 34. It returns a value
+        # from -1 to 1, where 0 is the default; any increase (the Medium or High
+        # contrast setting) counts as high contrast.
+        # https://developer.android.com/reference/android/app/UiModeManager#getContrast()
+        if Build.VERSION.SDK_INT >= 34:  # pragma: no cover
+            ui_mode_manager = self.native.getSystemService(Context.UI_MODE_SERVICE)
+            return ui_mode_manager.getContrast() > 0
+        return None
+
     ######################################################################
     # App capabilities
     ######################################################################

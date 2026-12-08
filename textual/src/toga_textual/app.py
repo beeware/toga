@@ -86,6 +86,9 @@ class App:
     def get_dark_mode_state(self):
         self.interface.factory.not_implemented("dark mode state")
 
+    def get_high_contrast_state(self):
+        self.interface.factory.not_implemented("high contrast state")
+
     ######################################################################
     # App capabilities
     ######################################################################

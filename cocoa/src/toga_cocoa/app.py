@@ -35,6 +35,7 @@ from .libs import (
     NSPanel,
     NSScreen,
     NSTerminateNow,
+    NSWorkspace,
 )
 from .screens import Screen as ScreenImpl
 
@@ -515,6 +516,12 @@ class App:
         # https://developer.apple.com/documentation/appkit/nsappearance/name-swift.struct?language=objc
         in_dark_mode = "Dark" in str(appearance.name)
         return in_dark_mode
+
+    def get_high_contrast_state(self):
+        # The "Increase contrast" setting in Accessibility > Display.
+        return bool(
+            NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast
+        )
 
     ######################################################################
     # App capabilities
