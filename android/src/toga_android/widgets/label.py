@@ -18,17 +18,32 @@ def set_textview_font(textview, font, default_typeface, default_size):
     textview.setTextSize(TypedValue.COMPLEX_UNIT_PX, font.size(default=default_size))
 
 
+def px_to_sp(px, metrics):
+    # Android 14 (API level 34) scales large text non-linearly, so dividing by the
+    # scaled density doesn't undo it.
+    if Build.VERSION.SDK_INT >= 34:  # pragma: no cover
+        return TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_SP, px, metrics)
+    return px / metrics.scaledDensity
+
+
 class TextViewWidget(Widget):
     def cache_textview_defaults(self):
         # Keep the colors for every state, so that disabled text looks disabled.
         self._default_text_color = self.native.getTextColors()
-        self._default_text_size = self.native.getTextSize()
+        # Keep the default text size in SP, so that it follows a change to the system
+        # font scale while the app is running.
+        self._default_text_size = px_to_sp(
+            self.native.getTextSize(), self.native.getResources().getDisplayMetrics()
+        )
         self._default_typeface = self.native.getTypeface()
 
     def set_font(self, font):
-        set_textview_font(
-            self.native, font._impl, self._default_typeface, self._default_text_size
+        default_size = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            self._default_text_size,
+            self.native.getResources().getDisplayMetrics(),
         )
+        set_textview_font(self.native, font._impl, self._default_typeface, default_size)
 
     def set_color(self, value):
         if value is None:
