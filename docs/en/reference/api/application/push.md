@@ -23,7 +23,7 @@ class MyApp(toga.App):
             self.open_chat(chat_id)
 ```
 
-The token is an APNs device token on iOS, and an FCM registration token on Android, so your server needs to know the platform to send a message to it.
+The token is an APNs device token on iOS, and a Firebase installation ID on Android, so your server needs to know the platform to send a message to it. On Android, address the message to the installation ID with the `fid` field of an FCM message.
 
 When a message reaches the app, it is delivered to [`App.on_push()`][toga.App.on_push] as a [`PushMessage`][toga.PushMessage]. The `delivery` argument says how the message reached the app:
 
@@ -38,9 +38,9 @@ Showing notifications requires permission from the user. The first time the app 
 
 ## Notes
 
-- Apps that use push messages must be configured for them. The configuration required is platform specific:
+- Apps that use push messages must be configured for them. In Briefcase, declare the `permission.notifications` permission, which adds `android.permission.POST_NOTIFICATIONS` on Android. The rest of the configuration is platform specific:
     - iOS: the app needs the `aps-environment` entitlement. In Briefcase, add `entitlement."aps-environment" = "development"` to the iOS section of your app's configuration. Apps distributed through the App Store or TestFlight use `"production"`.
-    - Android: the app needs a Firebase project. Download the `google-services.json` file for your app from the Firebase console, and set `google_services_json` in the Android section of your app's Briefcase configuration to its path. `android.permission.POST_NOTIFICATIONS` must also be declared.
+    - Android: the app needs a Firebase project. Download the `google-services.json` file for your app from the Firebase console, and set `google_services_json` in the Android section of your app's Briefcase configuration to its path.
 - On Android, push messages require a device or emulator with Google Play services. Emulators need a system image that includes them, such as a `google_apis` image.
 - Push messages don't wake the app in the background, so a message can't run code unless the app is in the foreground, or the user taps its notification.
 
