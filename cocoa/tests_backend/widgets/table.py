@@ -7,6 +7,8 @@ from toga_cocoa.libs import NSEventType, NSScrollView, NSTableView
 from .base import SimpleProbe
 from .properties import toga_color
 
+NSTableViewStyleSourceList = 3
+
 
 class TableProbe(SimpleProbe):
     native_class = NSScrollView
@@ -37,7 +39,13 @@ class TableProbe(SimpleProbe):
 
     @property
     def row_count(self):
-        return int(self.native_table.numberOfRowsInTableView(self.native_table))
+        # Use the row count AppKit holds, rather than asking the data source,
+        # so that tests catch any drift between the two.
+        return int(self.native_table.numberOfRows)
+
+    def change_table_style(self):
+        # A style change causes AppKit to query the data source again.
+        self.native_table.style = NSTableViewStyleSourceList
 
     @property
     def column_count(self):
