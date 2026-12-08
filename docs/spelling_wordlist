@@ -70,11 +70,13 @@ fosstodon
 FreeBSD
 freedesktop
 GBulb
+GdkPixbuf
 GeoClue
 geolocation
 getter
 GIO
 GLib
+Glycin
 GMail
 GObject
 Gradle
@@ -192,6 +194,8 @@ subdirectories
 subdirectory
 submodule
 subpackage
+subprocess
+subprocesses
 substring
 substrings
 Sur
