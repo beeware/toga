@@ -51,7 +51,7 @@ A notification has a [`NotificationLevel`][toga.constants.NotificationLevel] tha
 - On iOS, the minimum supported version for alarms is iOS 15.
 - On iOS, `ALARM` notifications are shown at the `TIME_SENSITIVE` level, and notifications don't play a sound when the device is in Silent mode.
 - On iOS, an app can have at most 64 pending notifications. If more than 64 alarms have notifications, the soonest 64 are registered, and the rest are registered as earlier alarms come due and the app returns to the foreground.
-- On Android, alarms require an app generated with a Briefcase template that supports them.
+- On Android, alarms need receivers that Briefcase's default Android template doesn't include. Generate the app from the `alarms` branch of [`kattni/briefcase-android-gradle-template`](https://github.com/kattni/briefcase-android-gradle-template) instead, by adding `template = "https://github.com/kattni/briefcase-android-gradle-template"` and `template_branch = "alarms"` to the app's Android configuration.
 - On Android, if the app doesn't have permission to schedule exact alarms, the platform can deliver an alarm late, by several minutes while the device is idle.
 - On Android, the permissions for `ALARM` notifications are granted on system Settings screens, so [`Alarms.request_alarm_permission()`][toga.alarms.Alarms.request_alarm_permission] takes the user out of the app briefly.
 

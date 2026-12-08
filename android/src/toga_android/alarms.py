@@ -8,14 +8,15 @@ from toga.constants import NotificationLevel
 try:
     from org.beeware.android import AlarmReceiver
 except ImportError:  # pragma: no cover
-    # Apps generated from older Briefcase templates don't include AlarmReceiver. We
-    # can't test this in CI, so it's marked no-cover.
+    # Apps generated from templates without alarm support don't include
+    # AlarmReceiver. We can't test this in CI, so it's marked no-cover.
     class AlarmReceiver:
         @staticmethod
         def schedule(*args):
             raise RuntimeError(
                 "This app was generated from a Briefcase template that doesn't "
-                "support alarms. Update Briefcase, and regenerate the app."
+                "support alarms. See the Toga alarms documentation for a template "
+                "that does, and regenerate the app."
             )
 
         @staticmethod
