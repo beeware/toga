@@ -31,7 +31,6 @@ from toga.types import LatLng as LatLng
 from toga.types import Position as Position
 from toga.types import Size as Size
 from toga.widgets.activityindicator import ActivityIndicator as ActivityIndicator
-from toga.widgets.base import DECORATIVE as DECORATIVE
 from toga.widgets.base import Widget as Widget
 from toga.widgets.box import Box as Box
 from toga.widgets.button import Button as Button

@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.constants import DECORATIVE
 from toga.style import Pack
 from toga_dummy.utils import (
     EventLog,
@@ -1183,7 +1184,7 @@ def test_enabled(widget, value, expected):
     [
         ("A description", "A description"),
         (42, "42"),
-        (toga.DECORATIVE, toga.DECORATIVE),
+        (DECORATIVE, DECORATIVE),
         ("", None),
         (None, None),
     ],
@@ -1210,7 +1211,7 @@ def test_alt_text(widget, value, expected):
 
 def test_decorative_repr():
     """The DECORATIVE marker has a readable repr."""
-    assert repr(toga.DECORATIVE) == "toga.DECORATIVE"
+    assert repr(DECORATIVE) == "<toga.constants.DECORATIVE>"
 
 
 def test_refresh_root(widget):

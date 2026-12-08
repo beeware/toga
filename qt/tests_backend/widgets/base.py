@@ -1,7 +1,7 @@
 import pytest
 from toga_qt.colors import toga_color
 
-import toga
+from toga.constants import DECORATIVE
 
 from ..fonts import FontMixin
 from ..probe import BaseProbe
@@ -47,7 +47,7 @@ class SimpleProbe(BaseProbe, FontMixin):
 
     @property
     def alt_text(self):
-        if self.widget.alt_text is toga.DECORATIVE:
+        if self.widget.alt_text is DECORATIVE:
             pytest.xfail("Qt can't hide a widget from assistive technology")
         return self.native.accessibleName() or None
 

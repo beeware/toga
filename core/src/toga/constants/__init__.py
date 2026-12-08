@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from typing import Final
 
 from travertino.constants import *  # noqa: F403  pragma: no cover
 
@@ -107,3 +108,20 @@ class WindowState(Enum):
     A good example is a slideshow app in presentation mode - the only visible content
     is the slide.
     """
+
+
+##########################################################################
+# Accessibility
+##########################################################################
+
+
+class _Decorative:
+    """The type of [`DECORATIVE`][toga.constants.DECORATIVE]."""
+
+    def __repr__(self) -> str:
+        return "<toga.constants.DECORATIVE>"
+
+
+DECORATIVE: Final = _Decorative()
+"""A value for [`Widget.alt_text`][toga.Widget.alt_text] that marks a widget as purely
+decorative, hiding it from screen readers and other assistive technology."""

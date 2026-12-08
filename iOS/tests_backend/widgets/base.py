@@ -1,7 +1,7 @@
 import pytest
 from rubicon.objc import ObjCClass
 
-import toga
+from toga.constants import DECORATIVE
 from toga_iOS.libs import UIApplication, core_graphics
 
 from ..fonts import FontMixin
@@ -88,7 +88,7 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def alt_text(self):
         if self.native.accessibilityElementsHidden:
-            return toga.DECORATIVE
+            return DECORATIVE
         label = self.native.accessibilityLabel
         return None if label is None else str(label)
 

@@ -10,7 +10,6 @@ from travertino.size import at_least
 
 from toga import colors
 from toga.colors import rgb
-from toga.widgets.base import DECORATIVE
 from toga_winforms.colors import (
     native_color,
     toga_color,
@@ -124,9 +123,9 @@ class Widget(Scalable, ABC):
         self.native.Enabled = value
 
     def set_alt_text(self, value):
-        if value is DECORATIVE:
-            self.interface.factory.not_implemented("Widget.alt_text = DECORATIVE")
-        # None restores the default name; an empty string would force a blank one.
+        # Winforms can't hide a widget from assistive technology, so DECORATIVE just
+        # clears any custom name. None restores the default name; an empty string
+        # would force a blank one.
         self.native.AccessibleName = value if isinstance(value, str) else None
 
     def focus(self):

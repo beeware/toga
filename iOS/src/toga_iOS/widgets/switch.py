@@ -1,7 +1,7 @@
 from rubicon.objc import SEL, CGSize, objc_method, objc_property
 from travertino.size import at_least
 
-from toga.widgets.base import DECORATIVE
+from toga.constants import DECORATIVE
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     UIControlEventValueChanged,

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from contextlib import contextmanager
 
 from toga.colors import TRANSPARENT
-from toga.widgets.base import DECORATIVE
+from toga.constants import DECORATIVE
 from toga_cocoa.colors import native_color
 from toga_cocoa.constraints import Constraints
 
@@ -63,6 +63,9 @@ class Widget(ABC):
         # A control that's backed by a cell presents the cell to assistive
         # technology, rather than the control itself.
         target = getattr(native, "cell", None) or native
+        # Once it has been set, isAccessibilityElement() reports the new value, so
+        # remember the platform's original value before the first change. Setting
+        # alt_text back to None restores it; it varies between controls and views.
         if self._default_accessibility_element is None:
             self._default_accessibility_element = target.isAccessibilityElement()
         # A plain view, such as a canvas, has to be made an accessibility element

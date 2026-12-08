@@ -4,11 +4,12 @@ from abc import ABC, abstractmethod
 from builtins import id as identifier
 from functools import cached_property
 from os import environ
-from typing import TYPE_CHECKING, Any, Final, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from travertino.node import Node
 from travertino.style import BaseStyle
 
+from toga.constants import DECORATIVE, _Decorative
 from toga.platform import get_factory
 from toga.style import Pack, TogaApplicator
 from toga.style.mixin import style_mixin
@@ -24,18 +25,6 @@ A type describing a style object. By default, this will be
 [Pack](/reference/api/style/pack.md), but Toga allows for other style representations.
 """
 PackMixin = style_mixin(Pack)
-
-
-class _Decorative:
-    """The type of [`toga.DECORATIVE`][toga.DECORATIVE]."""
-
-    def __repr__(self) -> str:
-        return "toga.DECORATIVE"
-
-
-DECORATIVE: Final = _Decorative()
-"""A value for [`Widget.alt_text`][toga.Widget.alt_text] that marks a widget as purely
-decorative, hiding it from screen readers and other assistive technology."""
 
 
 # based on colors from https://davidmathlogic.com/colorblind
@@ -367,7 +356,7 @@ class Widget(Node, PackMixin, ABC):
 
         If `None` (the default), the platform describes the widget in its usual way,
         for example by reading a button's text. Set a string to replace that
-        description. Set [`toga.DECORATIVE`][toga.DECORATIVE] to hide a purely
+        description. Set [`DECORATIVE`][toga.constants.DECORATIVE] to hide a purely
         decorative widget from assistive technology. An empty string is treated the
         same as `None`.
         """

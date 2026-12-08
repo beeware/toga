@@ -1,7 +1,7 @@
 from rubicon.objc import NSPoint
 
-import toga
 from toga.colors import TRANSPARENT
+from toga.constants import DECORATIVE
 from toga_cocoa.keys import (
     NSEventModifierFlagCommand,
     NSEventModifierFlagControl,
@@ -63,7 +63,7 @@ class SimpleProbe(BaseProbe, FontMixin):
     def _alt_text(self, native):
         target = getattr(native, "cell", None) or native
         if not target.isAccessibilityElement():
-            return toga.DECORATIVE
+            return DECORATIVE
         label = target.accessibilityLabel
         return None if label is None else str(label)
 

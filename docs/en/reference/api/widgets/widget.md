@@ -23,18 +23,19 @@ assert widget.margin == widget.style.margin
 
 When both a `style` object and style keyword arguments are provided, the keyword arguments override matching properties from the style object. See the [Pack reference][toga.style.Pack] for the available default style properties.
 
-### Alt text
+### Accessibility labels
 
-Screen readers and other assistive technology describe each widget using text the platform provides, such as a button's label. Use `alt_text` to replace that description, for example on an image or an icon-only button. Set it to [`toga.DECORATIVE`][] to hide a widget that is purely decorative:
+Screen readers and other assistive technology describe each widget using text the platform provides, such as a button's label. Use `alt_text` to replace that description, for example on an image or an icon-only button. Set it to [`DECORATIVE`][toga.constants.DECORATIVE] to hide a widget that is purely decorative:
 
 ```python
 import toga
+from toga.constants import DECORATIVE
 
 # Describe an image.
 logo = toga.ImageView("resources/logo.png", alt_text="BeeWare logo")
 
 # Hide a decorative divider.
-divider = toga.Divider(alt_text=toga.DECORATIVE)
+divider = toga.Divider(alt_text=DECORATIVE)
 
 # Go back to the platform's own description.
 logo.alt_text = None
@@ -42,7 +43,7 @@ logo.alt_text = None
 
 ## Notes
 
-- `toga.DECORATIVE` hides a widget on Android, iOS, macOS and the web. GTK, Windows and Qt can't hide a widget from assistive technology yet; setting `toga.DECORATIVE` there clears any custom alt text, but the widget is still described.
+- `DECORATIVE` hides a widget on Android, iOS, macOS and the web. GTK, Windows and Qt can't hide a widget from assistive technology; setting `DECORATIVE` there clears any custom alt text, but the widget is still described.
 - On macOS, marking a container such as a [`toga.Box`][] as decorative doesn't hide the widgets inside it.
 - Textual has no screen reader support, so `alt_text` has no effect there.
 
@@ -55,7 +56,5 @@ logo.alt_text = None
         show_bases: false
         show_if_no_docstring: true
 <!-- rumdl-enable MD013 -->
-
-::: toga.DECORATIVE
 
 ::: toga.widgets.base.StyleT

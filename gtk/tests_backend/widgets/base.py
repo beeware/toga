@@ -3,7 +3,7 @@ from threading import Event
 
 import pytest
 
-import toga
+from toga.constants import DECORATIVE
 from toga_gtk.libs import GTK_VERSION, Gdk, Gtk
 
 from ..fonts import FontMixin
@@ -67,7 +67,7 @@ class SimpleProbe(BaseProbe, FontMixin):
         return self._alt_text(self.native)
 
     def _alt_text(self, native):
-        if self.widget.alt_text is toga.DECORATIVE:
+        if self.widget.alt_text is DECORATIVE:
             pytest.xfail("GTK can't hide a widget from assistive technology")
         if GTK_VERSION >= (4, 0, 0):
             pytest.skip("GTK4 can't read accessible properties back")

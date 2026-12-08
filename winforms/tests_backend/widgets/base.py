@@ -4,7 +4,7 @@ from System import EventArgs, Object
 from System.Drawing import SystemColors
 from System.Windows.Forms import MouseButtons, MouseEventArgs
 
-import toga
+from toga.constants import DECORATIVE
 from toga.style.pack import JUSTIFY, LEFT
 
 from ..probe import BaseProbe
@@ -49,7 +49,7 @@ class SimpleProbe(BaseProbe):
 
     @property
     def alt_text(self):
-        if self.widget.alt_text is toga.DECORATIVE:
+        if self.widget.alt_text is DECORATIVE:
             pytest.xfail("Winforms can't hide a widget from assistive technology")
         return self.native.AccessibleName
 

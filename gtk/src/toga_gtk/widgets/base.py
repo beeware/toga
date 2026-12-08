@@ -2,8 +2,6 @@ from abc import ABC, abstractmethod
 
 from travertino.size import at_least
 
-from toga.widgets.base import DECORATIVE
-
 from ..libs import (
     GTK_VERSION,
     Gdk,
@@ -87,10 +85,9 @@ class Widget(ABC):
         self._set_alt_text(self.native, value)
 
     def _set_alt_text(self, native, value):
-        if value is DECORATIVE:
-            # GTK3 can't hide a widget from assistive technology, and GTK4 resets
-            # a widget's hidden state every time it's shown.
-            self.interface.factory.not_implemented("Widget.alt_text = DECORATIVE")
+        # GTK3 can't hide a widget from assistive technology, and GTK4 resets a
+        # widget's hidden state every time it's shown, so DECORATIVE just clears any
+        # custom label.
         label = value if isinstance(value, str) else None
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
             # ATK can't clear a name, so restore the name the widget started with.

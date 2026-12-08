@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 import js
 from pyodide.ffi import JsProxy
 
-from toga.widgets.base import DECORATIVE
+from toga.constants import DECORATIVE
 from toga_web.libs import create_element, create_proxy
 
 

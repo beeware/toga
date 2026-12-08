@@ -9,8 +9,7 @@ from org.beeware.android import MainActivity
 from travertino.size import at_least
 
 from toga.colors import TRANSPARENT
-from toga.constants import CENTER, JUSTIFY, LEFT, RIGHT
-from toga.widgets.base import DECORATIVE
+from toga.constants import CENTER, DECORATIVE, JUSTIFY, LEFT, RIGHT
 from toga_android.colors import native_color
 
 

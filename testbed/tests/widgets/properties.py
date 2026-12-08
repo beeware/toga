@@ -2,8 +2,8 @@ from unittest.mock import Mock
 
 from pytest import skip
 
-import toga
 from toga.colors import CORNFLOWERBLUE, RED, TRANSPARENT, Color
+from toga.constants import DECORATIVE
 from toga.fonts import (
     BOLD,
     FANTASY,
@@ -65,7 +65,7 @@ async def test_alt_text(widget, probe):
     for value, message in [
         ("A custom description", "custom alt text"),
         (None, "its default description"),
-        (toga.DECORATIVE, "been hidden from assistive technology"),
+        (DECORATIVE, "been hidden from assistive technology"),
         (None, "its default description"),
     ]:
         widget.alt_text = value
