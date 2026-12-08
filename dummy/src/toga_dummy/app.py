@@ -1,6 +1,4 @@
 import asyncio
-import sys
-from pathlib import Path
 
 from .screens import Screen as ScreenImpl
 from .utils import LoggedObject
@@ -152,16 +150,3 @@ class App(LoggedObject):
         if previous_current_window and previous_current_window != window:
             previous_current_window.on_lose_focus()
             window.on_gain_focus()
-
-
-class DocumentApp(App):
-    def create(self):
-        self._action("create DocumentApp")
-
-        try:
-            # Create and show the document instance
-            self.interface._open(Path(sys.argv[1]))
-        except IndexError:
-            pass
-
-        self.interface._startup()

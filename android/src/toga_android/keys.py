@@ -183,13 +183,13 @@ KEYEVENT_KEY_CODES = {
     Key.NUMPAD_MULTIPLY: "*",
     Key.NUMPAD_PLUS: "+",
 }
-#
 KEYEVENT_MODIFIER_CODES = {
     Key.CAPSLOCK: "<CapsLock>",
     Key.SHIFT: "<Shift>",
     # TODO: Confirm the mapping of Control, Meta and Hyper are correct.
     Key.MOD_1: "<Ctrl>",
     Key.MOD_2: "<Alt>",
+    Key.CONTROL: "<Ctrl>",
 }
 
 

@@ -84,7 +84,7 @@ class Camera:
         :returns: An asynchronous result; when awaited, returns True if the app has
             permission to take a photo; False otherwise.
         """
-        result = PermissionResult(None)
+        result = PermissionResult()
 
         if has_permission := self.has_permission:
             result.set_result(has_permission)
@@ -122,7 +122,7 @@ class Camera:
             captured by the camera, or `None` if the photo was  cancelled.
         :raises PermissionError: if the app does not have permission to use the camera.
         """
-        photo = PhotoResult(None)
+        photo = PhotoResult()
         self._impl.take_photo(photo, device=device, flash=flash)
         return photo
 

@@ -10,10 +10,17 @@ import pytest
 import toga
 from toga.style import Pack
 
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test, safe_create
 from .properties import (  # noqa: F401
     test_flex_widget_size,
     test_focus,
+)
+
+skip_on_backends(
+    "toga_textual",
+    reason="WebView is not implemented on Textual.",
+    allow_module_level=True,
 )
 
 # These timeouts are loose because CI can be very slow, especially on mobile.
@@ -272,41 +279,18 @@ async def test_user_agent(widget, probe):
 @pytest.mark.flaky(retries=5, delay=1)
 async def test_evaluate_javascript(widget, probe):
     """JavaScript can be evaluated."""
-    on_result_handler = Mock()
-
     for expression, expected in [
         ("37 + 42", 79),
         ("'awesome'.includes('we')", True),
         ("'hello js'", "hello js"),
     ]:
-        # reset the mock for each pass
-        on_result_handler.reset_mock()
-
-        with pytest.warns(
-            DeprecationWarning,
-            match=r"Synchronous `on_result` handlers have been deprecated;",
-        ):
-            result = await wait_for(
-                widget.evaluate_javascript(expression, on_result=on_result_handler),
-                JS_TIMEOUT,
-            )
+        result = await wait_for(
+            widget.evaluate_javascript(expression),
+            JS_TIMEOUT,
+        )
 
         # The resulting value has been converted into Python
         assert result == expected
-        # The same value was passed to the on-result handler
-        on_result_handler.assert_called_once_with(expected)
-
-
-@pytest.mark.flaky(retries=5, delay=1)
-async def test_evaluate_javascript_no_handler(widget, probe):
-    """A handler isn't needed to evaluate JavaScript."""
-    result = await wait_for(
-        widget.evaluate_javascript("37 + 42"),
-        JS_TIMEOUT,
-    )
-
-    # The resulting value has been converted into Python
-    assert result == 79
 
 
 def javascript_error_context(probe):
@@ -319,35 +303,6 @@ def javascript_error_context(probe):
 @pytest.mark.flaky(retries=5, delay=1)
 async def test_evaluate_javascript_error(widget, probe):
     """If JavaScript content raises an error, the error is propagated."""
-    on_result_handler = Mock()
-
-    with javascript_error_context(probe):
-        with pytest.warns(
-            DeprecationWarning,
-            match=r"Synchronous `on_result` handlers have been deprecated;",
-        ):
-            result = await wait_for(
-                widget.evaluate_javascript("not valid js", on_result=on_result_handler),
-                JS_TIMEOUT,
-            )
-        # If the backend supports exceptions, the previous line should have raised one.
-        assert not probe.javascript_supports_exception
-        assert result is None
-
-    # The same value was passed to the on-result handler
-    on_result_handler.assert_called_once()
-    assert on_result_handler.call_args.args == (None,)
-    kwargs = on_result_handler.call_args.kwargs
-    if probe.javascript_supports_exception:
-        assert sorted(kwargs) == ["exception"]
-        assert isinstance(kwargs["exception"], RuntimeError)
-    else:
-        assert kwargs == {}
-
-
-@pytest.mark.flaky(retries=5, delay=1)
-async def test_evaluate_javascript_error_without_handler(widget, probe):
-    """A handler isn't needed to propagate a JavaScript error."""
     with javascript_error_context(probe):
         result = await wait_for(
             widget.evaluate_javascript("not valid js"),
@@ -494,6 +449,18 @@ async def test_on_navigation_starting_sync(widget, probe, on_load):
         message="Webview has static content with no URL",
         url=None,
         content="<h1>Other page</h1>",
+        on_load=on_load,
+    )
+
+    # The content property has no root URL either. The handler would deny
+    # about:blank, but it isn't asked about the content's own URL.
+    widget.content = "<h1>Third page</h1>"
+    await assert_content_change(
+        widget,
+        probe,
+        message="Webview has static content from the content property",
+        url=None,
+        content="<h1>Third page</h1>",
         on_load=on_load,
     )
 

@@ -8,12 +8,12 @@ Utilizing the Canvas is as easy as determining the drawing operations you want t
 
     ```python
     def draw_eyes(self):
-        with self.canvas.Fill(color=WHITE) as eye_whites:
-            eye_whites.arc(58, 92, 15)
-            eye_whites.arc(88, 92, 15, math.pi, 3 * math.pi)
+        with self.canvas.fill(fill_style=WHITE):
+            self.canvas.arc(58, 92, 15)
+            self.canvas.arc(88, 92, 15, math.pi, 3 * math.pi)
     ```
 
-    Notice that we also created and used a new fill state called `eye_whites`. The `with` keyword that is used for the fill operation causes everything draw using the state to be filled with a color. In this example we filled two circular eyes with the color white.
+    Notice that we used `fill()` as a context manager. The `with` keyword that is used for the fill operation causes everything drawn inside the `with` block to be filled with a color when the block exits. In this example we filled two circular eyes with the color white.
 
 2. Next we create a new Canvas:
 
@@ -28,14 +28,18 @@ box = toga.Box(children=[self.canvas])
 self.main_window.content = box
 ```
 
-You'll also notice in the full example below that the drawing operations utilize states in addition to `Fill` including `state`, `ClosedPath`, and `Stroke`. This reduces the repetition of commands as well as groups drawing operations so that they can be modified together.
+You'll also notice in the full example below that, in addition to `fill()`, the drawing operations use other context managers, such as `close_path()` and `stroke()`. This reduces the repetition of commands as well as groups drawing operations so that they can be modified together.
 
 ![image](images/tutorial-4.png)
 
 Here's the source code
 
+<!-- fmt:off -->
+
 ```python
 -8<- "tutorial4/tutorial/app.py"
 ```
+
+<!-- fmt:on -->
 
 In this example, we see a new Toga widget - [`Canvas`][toga.Canvas].

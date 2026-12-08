@@ -2,6 +2,7 @@ import pytest
 
 import toga
 
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
     test_background_color,
@@ -18,6 +19,7 @@ from .properties import (  # noqa: F401
     test_placeholder_color,
     test_placeholder_focus,
     test_readonly,
+    test_readonly_focus,
     test_text_align,
 )
 from .test_textinput import (  # noqa: F401
@@ -29,8 +31,15 @@ from .test_textinput import (  # noqa: F401
     test_text_value,
     test_undo_redo,
     test_validation,
+    verify_focus_align,
     verify_focus_handlers,
     verify_vertical_text_align,
+)
+
+skip_on_backends(
+    "toga_textual",
+    reason="PasswordInput is not implemented on Textual.",
+    allow_module_level=True,
 )
 
 

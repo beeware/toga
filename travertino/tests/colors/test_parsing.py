@@ -1,6 +1,6 @@
 import pytest
 
-from travertino.colors import Color, color, hsl, rgb
+from travertino.colors import Color, hsl, rgb
 
 from ..utils import assert_equal_color
 
@@ -24,7 +24,6 @@ def test_noop():
         ("#ABC", (0xAA, 0xBB, 0xCC)),
         ("#abcdef", (0xAB, 0xCD, 0xEF)),
         ("#ABCDEF", (0xAB, 0xCD, 0xEF)),
-        #
         ("#1234", (0x11, 0x22, 0x33, 0.2666)),
         ("#11223344", (0x11, 0x22, 0x33, 0.2666)),
         ("#abcd", (0xAA, 0xBB, 0xCC, 0.8666)),
@@ -84,12 +83,3 @@ def test_other_invalid_inputs(value):
     """Other random junk doesn't work either."""
     with pytest.raises(ValueError):
         Color.parse(value)
-
-
-def test_deprecated():
-    """The color() function is deprecated."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"The color\(\) function is deprecated\. Use Color\.parse\(\) instead\.",
-    ):
-        color("#FFF")

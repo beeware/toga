@@ -87,13 +87,17 @@ class TogaWebView(WKWebView, protocols=[WKUIDelegate]):
     ) -> None:
         _decision_handler = ObjCBlock(decisionHandler, None, NSInteger)
         if (
-            str(navigationAction.request.URL) == self.impl._allowed_url
+            self.impl is None
+            or self.impl.interface is None
+            or str(navigationAction.request.URL) == self.impl._allowed_url
             or self.impl.interface.on_navigation_starting._raw is None
         ):
             # If URL is pre-approved, or there's no navigation handler,
             # allow the navigation.
             _decision_handler(WKNavigationResponsePolicy.Allow)
-            self.impl._allowed_url = None
+            # Else can't be reliably hit under test conditions
+            if self.impl is not None:  # pragma: no branch
+                self.impl._allowed_url = None
         else:
             url = str(navigationAction.request.URL)
             allow = self.impl.interface.on_navigation_starting(url=url)
@@ -238,7 +242,7 @@ class WebView(Widget):
         return None if url == "about:blank" else url
 
     def set_url(self, value, future=None):
-        if value is None:
+        if not value:
             value = "about:blank"
 
         if self.interface.on_navigation_starting._raw:
@@ -251,7 +255,8 @@ class WebView(Widget):
         self.native.loadRequest(request)
 
     def set_content(self, root_url, content):
-        if root_url is None:
+        if not root_url:
+            # No root URL on WebKit resolves to "about:blank"
             root_url = "about:blank"
 
         if self.interface.on_navigation_starting._raw:
@@ -283,8 +288,8 @@ class WebView(Widget):
 
         return result
 
-    def evaluate_javascript(self, javascript, on_result=None):
-        result = JavaScriptResult(on_result)
+    def evaluate_javascript(self, javascript):
+        result = JavaScriptResult()
         self.native.evaluateJavaScript(
             javascript,
             completionHandler=js_completion_handler(result),

@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 
@@ -7,20 +7,6 @@ from toga.sources import AccessorColumn, Source, TreeSource
 from toga_dummy.utils import (
     assert_action_performed,
     assert_action_performed_with,
-)
-
-ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE = (
-    r"The `accessor` argument is deprecated. To specify a non-default "
-    r"accessor for a column, use an `AccessorColumn`\. To specify the "
-    r"ordering of accessors use a `TreeSource` with an `accessors` "
-    r"argument for the data\."
-)
-
-ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE = (
-    r"The `accessors` argument is deprecated. To specify a non-default "
-    r"accessor for a column, use an `AccessorColumn`\. To specify the "
-    r"ordering of accessors use a `TreeSource` with an `accessors` "
-    r"argument for the data\."
 )
 
 
@@ -134,11 +120,7 @@ def test_tree_created():
 
     assert len(tree.data) == 0
     assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["first", "second"]
+    assert [col.accessor for col in tree.columns] == ["first", "second"]
     assert tree.data.accessors == ["first", "second"]
     assert tree.columns == [
         AccessorColumn("First", "first"),
@@ -159,11 +141,7 @@ def test_tree_created_explicit_show_headings():
 
     assert len(tree.data) == 0
     assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["first", "second"]
+    assert [col.accessor for col in tree.columns] == ["first", "second"]
     assert tree.data.accessors == ["first", "second"]
     assert tree.columns == [
         AccessorColumn("First", "first"),
@@ -184,11 +162,7 @@ def test_tree_created_explicit_show_headings_false():
 
     assert len(tree.data) == 0
     assert tree.headings is None
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["first", "second"]
+    assert [col.accessor for col in tree.columns] == ["first", "second"]
     assert tree.data.accessors == ["first", "second"]
     assert tree.columns == [
         AccessorColumn("First", "first"),
@@ -214,11 +188,7 @@ def test_tree_create_columns():
 
     assert len(tree.data) == 0
     assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["first", "second"]
+    assert [col.accessor for col in tree.columns] == ["first", "second"]
     assert tree.data.accessors == ["first", "second"]
     assert tree.columns == [
         AccessorColumn("First", "first"),
@@ -239,11 +209,7 @@ def test_tree_create_columns_with_accessors():
 
     assert len(tree.data) == 0
     assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["primus", "secundus"]
+    assert [col.accessor for col in tree.columns] == ["primus", "secundus"]
     assert tree.data.accessors == ["primus", "secundus"]
     assert tree.columns == [
         AccessorColumn("First", "primus"),
@@ -253,33 +219,24 @@ def test_tree_create_columns_with_accessors():
 
 def test_create_with_values(source, on_select_handler, on_activate_handler):
     """A Tree can be created with initial values."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(
-            ["First", "Second"],
-            id="foobar",
-            data=source,
-            accessors=["primus", "secondus"],
-            multiple_select=True,
-            on_select=on_select_handler,
-            on_activate=on_activate_handler,
-            missing_value="Boo!",
-            # A style property
-            width=256,
-        )
+    tree = toga.Tree(
+        [AccessorColumn("First", "primus"), AccessorColumn("Second", "secondus")],
+        id="foobar",
+        data=source,
+        multiple_select=True,
+        on_select=on_select_handler,
+        on_activate=on_activate_handler,
+        missing_value="Boo!",
+        # A style property
+        width=256,
+    )
     assert tree._impl.interface == tree
     assert_action_performed(tree, "create Tree")
 
     assert tree.id == "foobar"
     assert len(tree.data) == 2
     assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["primus", "secondus"]
+    assert [col.accessor for col in tree.columns] == ["primus", "secondus"]
     assert tree.data.accessors == ["key", "value"]
     assert tree.multiple_select
     assert tree.missing_value == "Boo!"
@@ -288,88 +245,18 @@ def test_create_with_values(source, on_select_handler, on_activate_handler):
     assert tree.style.width == 256
 
 
-def test_create_with_accessor_overrides():
-    """A Tree can partially override accessors."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(
-            ["First", "Second"],
-            accessors={"First": "override"},
-        )
-    assert tree._impl.interface == tree
-    assert_action_performed(tree, "create Tree")
-
-    assert len(tree.data) == 0
-    assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["override", "second"]
-    assert tree.data.accessors == ["override", "second"]
-    assert tree.columns == [
-        AccessorColumn("First", "override"),
-        AccessorColumn("Second", "second"),
-    ]
-
-
-def test_create_headings():
-    """A Tree can be created with headings instead of columns."""
-    with (
-        pytest.warns(
-            DeprecationWarning,
-            match=(
-                r"The 'headings' keyword argument is deprecated; use 'columns' instead."
-            ),
-        ),
-        pytest.warns(
-            DeprecationWarning,
-            match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-        ),
-    ):
-        tree = toga.Tree(
-            headings=["First", "Second"],
-            accessors=["primus", "secondus"],
-        )
-    assert tree._impl.interface == tree
-    assert_action_performed(tree, "create Tree")
-
-    assert len(tree.data) == 0
-    assert tree.headings == ["First", "Second"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["primus", "secondus"]
-    assert tree.data.accessors == ["primus", "secondus"]
-    assert tree.columns == [
-        AccessorColumn("First", "primus"),
-        AccessorColumn("Second", "secondus"),
-    ]
-
-
-def test_create_no_columns():
-    """A Tree can be created with no columns."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(
-            headings=None,
-            accessors=["primus", "secondus"],
-        )
+def test_create_headerless():
+    """A Tree can be created with headerless columns."""
+    tree = toga.Tree(
+        [AccessorColumn(None, "primus"), AccessorColumn(None, "secondus")],
+        show_headings=False,
+    )
     assert tree._impl.interface == tree
     assert_action_performed(tree, "create Tree")
 
     assert len(tree.data) == 0
     assert tree.headings is None
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["primus", "secondus"]
+    assert [col.accessor for col in tree.columns] == ["primus", "secondus"]
     assert tree.data.accessors == ["primus", "secondus"]
     assert tree.columns == [
         AccessorColumn(None, "primus"),
@@ -378,27 +265,18 @@ def test_create_no_columns():
     assert not tree.show_headings
 
 
-def test_create_no_columns_show_headings():
-    """A Tree can be created with no columns and show_headings True."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(
-            headings=None,
-            accessors=["primus", "secondus"],
-            show_headings=True,
-        )
+def test_create_headerless_show_headings():
+    """A Tree can be created with headerless columns and show_headings True."""
+    tree = toga.Tree(
+        [AccessorColumn(None, "primus"), AccessorColumn(None, "secondus")],
+        show_headings=True,
+    )
     assert tree._impl.interface == tree
     assert_action_performed(tree, "create Tree")
 
     assert len(tree.data) == 0
     assert tree.headings == ["", ""]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["primus", "secondus"]
+    assert [col.accessor for col in tree.columns] == ["primus", "secondus"]
     assert tree.data.accessors == ["primus", "secondus"]
     assert tree.columns == [
         AccessorColumn(None, "primus"),
@@ -408,21 +286,12 @@ def test_create_no_columns_show_headings():
 
 
 def test_create_columns_required():
-    """A Tree requires either columns or accessors."""
+    """A Tree requires columns."""
     with pytest.raises(
         ValueError,
-        match=r"Cannot create a tree without either columns or accessors",
+        match=r"Cannot create a tree without columns",
     ):
         toga.Tree()
-
-
-def test_create_columns_and_headings():
-    """A Tree cannot have both columns and headings."""
-    with pytest.raises(
-        TypeError,
-        match=r"Can't specify columns and headings at the same time",
-    ):
-        toga.Tree(columns=[], headings=[])
 
 
 def test_disable_no_op(tree):
@@ -559,11 +428,7 @@ def test_create_data(data, all_attributes, extra_attributes):
         assert tree.data is data
 
     # The tree's accessors are what we expect
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "value"]
 
     # The source's accessors are what we expect, if it has them
     if isinstance(tree.data, TreeSource):
@@ -723,11 +588,7 @@ def test_set_data(tree, on_select_handler, data, all_attributes, extra_attribute
         assert tree.data is data
 
     # The tree's accessors are what we expect
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "value"]
 
     # The source's accessors are what we expect, if it has them
     if isinstance(tree.data, TreeSource):
@@ -789,11 +650,7 @@ def test_set_data_override_acessors(tree, on_select_handler):
     on_select_handler.assert_called_once_with(tree)
 
     # The tree's accessors have not changed
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "value"]
 
     # But the source's accessors have changed
     assert tree.data.accessors == ["key", "value", "extra"]
@@ -811,11 +668,7 @@ def test_set_data_override_acessors(tree, on_select_handler):
     ]
 
     # The accessors have not changed
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "value"]
     assert tree.data.accessors == ["key", "value", "extra"]
 
     # Change the data to something without accessors
@@ -833,11 +686,7 @@ def test_set_data_override_acessors(tree, on_select_handler):
     )
 
     # The tree accessors have not changed
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "value"]
 
     # but the data doesn't have accessors
     assert not hasattr(tree.data, "accessors")
@@ -855,11 +704,7 @@ def test_set_data_override_acessors(tree, on_select_handler):
     ]
 
     # The tree's accessors have not changed
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "value"]
 
     # But the source's accessors have changed
     assert tree.data.accessors == ["key", "value"]
@@ -953,207 +798,19 @@ def test_insert_column_object_by_index(tree):
         column=AccessorColumn("New Column", "extra"),
     )
     assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "extra", "value"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
         AccessorColumn("New Column", "extra"),
         AccessorColumn("Value", "value"),
     ]
-
-
-def test_insert_column_heading_by_accessor(tree):
-    """A column heading being inserted at an accessor is deprecated."""
-    with (
-        pytest.warns(
-            DeprecationWarning,
-            match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-        ),
-        pytest.warns(
-            DeprecationWarning,
-            match=r"Using accessors is deprecated; use columns instead.",
-        ),
-    ):
-        tree.insert_column("value", "New Column", accessor="extra")
-
-    # The column was added
-    assert_action_performed_with(
-        tree,
-        "insert column",
-        index=1,
-        column=AccessorColumn("New Column", "extra"),
-    )
-    assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-        AccessorColumn("New Column", "extra"),
-        AccessorColumn("Value", "value"),
-    ]
-
-
-def test_insert_column_unknown_accessor(tree):
-    """If the insertion index accessor is unknown, an error is raised."""
-    with (
-        pytest.warns(
-            DeprecationWarning,
-            match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-        ),
-        pytest.warns(
-            DeprecationWarning,
-            match=r"Using accessors is deprecated; use columns instead.",
-        ),
-    ):
-        with pytest.raises(ValueError, match=r"not in list"):
-            tree.insert_column("unknown", "New Column", accessor="extra")
 
 
 def test_insert_column_heading_column_object_index(tree):
     """A column can be inserted before another column object."""
 
     index_column = AccessorColumn("Value", "value")
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree.insert_column(index_column, "New Column", accessor="extra")
-
-    # The column was added
-    assert_action_performed_with(
-        tree,
-        "insert column",
-        index=1,
-        column=AccessorColumn("New Column", "extra"),
-    )
-    assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-        AccessorColumn("New Column", "extra"),
-        AccessorColumn("Value", "value"),
-    ]
-
-
-def test_insert_column_object_index_unknown_column(tree):
-    """If the insertion index accessor is unknown, an error is raised."""
-    index_column = AccessorColumn("Unknown", "missing")
-    with pytest.raises(ValueError, match=r"not in list"):
-        tree.insert_column(index_column, AccessorColumn("New Column", "extra"))
-
-
-def test_insert_column_heading_by_index(tree):
-    """A column can be inserted."""
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree.insert_column(1, "New Column", accessor="extra")
-
-    # The column was added
-    assert_action_performed_with(
-        tree,
-        "insert column",
-        index=1,
-        column=AccessorColumn("New Column", "extra"),
-    )
-    assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-        AccessorColumn("New Column", "extra"),
-        AccessorColumn("Value", "value"),
-    ]
-
-
-def test_insert_column_heading_by_index_heading_argument(tree):
-    """A column can be inserted with the deprecated heading argument."""
-
-    with (
-        pytest.warns(
-            DeprecationWarning,
-            match=(
-                r"The 'heading' keyword argument is deprecated; use 'column' instead\."
-            ),
-        ),
-        pytest.warns(
-            DeprecationWarning,
-            match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-        ),
-    ):
-        tree.insert_column(1, heading="New Column", accessor="extra")
-
-    # The column was added
-    assert_action_performed_with(
-        tree,
-        "insert column",
-        index=1,
-        column=AccessorColumn("New Column", "extra"),
-    )
-    assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-        AccessorColumn("New Column", "extra"),
-        AccessorColumn("Value", "value"),
-    ]
-
-
-def test_insert_column_and_heading(tree):
-    """Can't use both column and heading arguments in insert_column."""
-
-    with pytest.raises(
-        TypeError,
-        match=r"Can't specify both 'column' and 'heading' arguments\.",
-    ):
-        tree.insert_column(1, AccessorColumn("New Column"), heading="New Column")
-
-
-def test_insert_nothing(tree):
-    """Need either a column or an accessor when inserting."""
-
-    with pytest.raises(
-        ValueError,
-        match=r"Must specify either a column or an accessor\.",
-    ):
-        tree.insert_column(1)
-
-
-def test_warn_accessor_ignored(tree):
-    """Accessor ignored when inserting a column object."""
-
-    with (
-        pytest.warns(
-            DeprecationWarning,
-            match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-        ),
-        pytest.warns(
-            UserWarning,
-            match=(
-                r"The 'accessor' argument is ignored when a column object is supplied\."
-            ),
-        ),
-    ):
-        tree.insert_column(1, AccessorColumn("New Column"), accessor="extra")
+    tree.insert_column(index_column, "New Column")
 
     # The column was added
     assert_action_performed_with(
@@ -1163,16 +820,19 @@ def test_warn_accessor_ignored(tree):
         column=AccessorColumn("New Column", "new_column"),
     )
     assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "new_column", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "new_column", "value"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
         AccessorColumn("New Column", "new_column"),
         AccessorColumn("Value", "value"),
     ]
+
+
+def test_insert_column_object_index_unknown_column(tree):
+    """If the insertion index accessor is unknown, an error is raised."""
+    index_column = AccessorColumn("Unknown", "missing")
+    with pytest.raises(ValueError, match=r"not in list"):
+        tree.insert_column(index_column, AccessorColumn("New Column", "extra"))
 
 
 def test_insert_column_big_index(tree):
@@ -1188,11 +848,7 @@ def test_insert_column_big_index(tree):
         column=AccessorColumn("New Column", "extra"),
     )
     assert tree.headings == ["Title", "Value", "New Column"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value", "extra"]
+    assert [col.accessor for col in tree.columns] == ["key", "value", "extra"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
         AccessorColumn("Value", "value"),
@@ -1213,11 +869,7 @@ def test_insert_column_negative_index(tree):
         column=AccessorColumn("New Column", "extra"),
     )
     assert tree.headings == ["New Column", "Title", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["extra", "key", "value"]
+    assert [col.accessor for col in tree.columns] == ["extra", "key", "value"]
     assert tree.columns == [
         AccessorColumn("New Column", "extra"),
         AccessorColumn("Title", "key"),
@@ -1239,11 +891,7 @@ def test_insert_column_big_negative_index(tree):
         column=AccessorColumn("New Column", "extra"),
     )
     assert tree.headings == ["New Column", "Title", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["extra", "key", "value"]
+    assert [col.accessor for col in tree.columns] == ["extra", "key", "value"]
     assert tree.columns == [
         AccessorColumn("New Column", "extra"),
         AccessorColumn("Title", "key"),
@@ -1264,11 +912,7 @@ def test_insert_column_no_accessor(tree):
         column=AccessorColumn("New Column", "new_column"),
     )
     assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "new_column", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "new_column", "value"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
         AccessorColumn("New Column", "new_column"),
@@ -1278,11 +922,11 @@ def test_insert_column_no_accessor(tree):
 
 def test_insert_column_no_headings(source):
     """A column can be inserted into a tree with no headings."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(columns=None, accessors=["key", "value"], data=source)
+    tree = toga.Tree(
+        [AccessorColumn(None, "key"), AccessorColumn(None, "value")],
+        data=source,
+        show_headings=False,
+    )
 
     tree.insert_column(1, AccessorColumn("New Column", "extra"))
 
@@ -1294,11 +938,7 @@ def test_insert_column_no_headings(source):
         column=AccessorColumn("New Column", "extra"),
     )
     assert tree.headings is None
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
+    assert [col.accessor for col in tree.columns] == ["key", "extra", "value"]
     assert tree.columns == [
         AccessorColumn(None, "key"),
         AccessorColumn("New Column", "extra"),
@@ -1307,55 +947,18 @@ def test_insert_column_no_headings(source):
 
 
 def test_insert_column_no_headings_missing_accessor(source):
-    """An accessor is mandatory when adding a column to a tree with no headings."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(headings=None, accessors=["key", "value"], data=source)
+    """A column object is mandatory when adding a column to a tree with no headings."""
+    tree = toga.Tree(
+        [AccessorColumn(None, "key"), AccessorColumn(None, "value")],
+        data=source,
+        show_headings=False,
+    )
 
     with pytest.raises(
         ValueError,
-        match=r"Must specify an accessor on a tree without headings",
+        match=r"Must specify a column object on a tree without headings",
     ):
         tree.insert_column(1, "New Column")
-
-
-def test_insert_column_deprecated_implementation(tree):
-    """The old insert_column implementation API is deprecated."""
-
-    def insert_column(self, index, heading, accessor):
-        self._action("insert column", index=index, heading=heading, accessor=accessor)
-
-    with patch.object(tree._impl.__class__, "insert_column", insert_column):
-        with pytest.warns(
-            DeprecationWarning,
-            match=(
-                "Tree implementations of insert_column should expect a column object "
-                "not heading and accessor."
-            ),
-        ):
-            tree.insert_column(1, AccessorColumn("New Column", "extra"))
-
-    # The column was added
-    assert_action_performed_with(
-        tree,
-        "insert column",
-        index=1,
-        heading="New Column",
-        accessor="extra",
-    )
-    assert tree.headings == ["Title", "New Column", "Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "extra", "value"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-        AccessorColumn("New Column", "extra"),
-        AccessorColumn("Value", "value"),
-    ]
 
 
 def test_append_column_object(tree):
@@ -1370,11 +973,7 @@ def test_append_column_object(tree):
         column=AccessorColumn("New Column", "extra"),
     )
     assert tree.headings == ["Title", "Value", "New Column"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value", "extra"]
+    assert [col.accessor for col in tree.columns] == ["key", "value", "extra"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
         AccessorColumn("Value", "value"),
@@ -1383,81 +982,27 @@ def test_append_column_object(tree):
 
 
 def test_append_column_str(tree):
-    """A column can be appended using heading and accessor."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree.append_column("New Column", accessor="extra")
+    """A column can be appended using a heading string."""
+    tree.append_column("New Column")
 
     # The column was added
     assert_action_performed_with(
         tree,
         "insert column",
         index=2,
-        column=AccessorColumn("New Column", "extra"),
+        column=AccessorColumn("New Column", "new_column"),
     )
     assert tree.headings == ["Title", "Value", "New Column"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value", "extra"]
+    assert [col.accessor for col in tree.columns] == ["key", "value", "new_column"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
         AccessorColumn("Value", "value"),
-        AccessorColumn("New Column", "extra"),
+        AccessorColumn("New Column", "new_column"),
     ]
-
-
-def test_append_heading_deprecated(tree):
-    """Appending a column via heading keyword is deprecated."""
-    with (
-        pytest.warns(
-            DeprecationWarning,
-            match=ACCESSOR_OVERRIDES_EXCEPTION_MESSAGE,
-        ),
-        pytest.warns(
-            DeprecationWarning,
-            match=(
-                r"The 'heading' keyword argument is deprecated; use 'column' instead\."
-            ),
-        ),
-    ):
-        tree.append_column(heading="New Column", accessor="extra")
-
-    # The column was added
-    assert_action_performed_with(
-        tree,
-        "insert column",
-        index=2,
-        column=AccessorColumn("New Column", "extra"),
-    )
-    assert tree.headings == ["Title", "Value", "New Column"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key", "value", "extra"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-        AccessorColumn("Value", "value"),
-        AccessorColumn("New Column", "extra"),
-    ]
-
-
-def test_append_column_and_heading(tree):
-    """Can't use both column and heading arguments in append_column."""
-
-    with pytest.raises(
-        TypeError,
-        match=r"Can't specify both 'column' and 'heading' arguments\.",
-    ):
-        tree.append_column(AccessorColumn("New Column"), heading="New Column")
 
 
 def test_remove_column_object(tree):
-    """A column can be removed by accessor."""
+    """A column can be removed by column object."""
 
     tree.remove_column(AccessorColumn("Value", "value"))
 
@@ -1468,51 +1013,10 @@ def test_remove_column_object(tree):
         index=1,
     )
     assert tree.headings == ["Title"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key"]
+    assert [col.accessor for col in tree.columns] == ["key"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
     ]
-
-
-def test_remove_column_accessor(tree):
-    """A column can be removed by accessor."""
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        tree.remove_column("value")
-
-    # The column was removed
-    assert_action_performed_with(
-        tree,
-        "remove column",
-        index=1,
-    )
-    assert tree.headings == ["Title"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key"]
-    assert tree.columns == [
-        AccessorColumn("Title", "key"),
-    ]
-
-
-def test_remove_column_unknown_accessor(tree):
-    """If the column named for removal doesn't exist, an error is raised."""
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        with pytest.raises(ValueError, match=r"not in list"):
-            tree.remove_column("unknown")
 
 
 def test_remove_column_invalid_index(tree):
@@ -1533,11 +1037,7 @@ def test_remove_column_index(tree):
         index=1,
     )
     assert tree.headings == ["Title"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["key"]
+    assert [col.accessor for col in tree.columns] == ["key"]
     assert tree.columns == [
         AccessorColumn("Title", "key"),
     ]
@@ -1555,11 +1055,7 @@ def test_remove_column_negative_index(tree):
         index=0,
     )
     assert tree.headings == ["Value"]
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["value"]
+    assert [col.accessor for col in tree.columns] == ["value"]
     assert tree.columns == [
         AccessorColumn("Value", "value"),
     ]
@@ -1567,14 +1063,10 @@ def test_remove_column_negative_index(tree):
 
 def test_remove_column_no_headings(tree):
     """A column can be removed when there are no headings."""
-    with pytest.warns(
-        DeprecationWarning,
-        match=ACCESSORS_OVERRIDES_EXCEPTION_MESSAGE,
-    ):
-        tree = toga.Tree(
-            columns=None,
-            accessors=["primus", "secondus"],
-        )
+    tree = toga.Tree(
+        [AccessorColumn(None, "primus"), AccessorColumn(None, "secondus")],
+        show_headings=False,
+    )
 
     tree.remove_column(1)
 
@@ -1585,11 +1077,7 @@ def test_remove_column_no_headings(tree):
         index=1,
     )
     assert tree.headings is None
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Using accessors is deprecated; use columns instead.",
-    ):
-        assert tree.accessors == ["primus"]
+    assert [col.accessor for col in tree.columns] == ["primus"]
     assert tree.columns == [
         AccessorColumn(None, "primus"),
     ]

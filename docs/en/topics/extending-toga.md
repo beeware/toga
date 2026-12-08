@@ -2,6 +2,12 @@
 
 While Toga provides a rich set of features, it can't provide every widget that is available on every platform. Additionally, because widgets are implemented as time permits by contributors, some backends may lack a widget that another backend provides. This means that application authors may find themselves in a situation where they need to write a custom widget. This topic guide explains how Toga finds widget implementations, and how people can expand the available widgets for their application.
 
+/// admonition | The `toga` namespace
+
+Toga is a trademark of the BeeWare project, and the `toga_*` prefix is reserved for packages maintained by the BeeWare project (such as [`toga_chart`](https://github.com/beeware/toga-chart)). If you want to extend Toga, you should use the `togax_` prefix for any packages, backends or widgets that you write. Toga will generate warnings if you use a `toga_*` interface that isn't recognized as an official interface. This helps the community by flagging when an extension is official, and when it is a community-provided extension.
+
+///
+
 ## Writing a widget
 
 As noted in the [Internal architecture](architecture.md) topic guide, a widget is made up of three layers: interface, implementation, and native. Every interface widget has a `_create` method that is responsible for creating the implementation of the widget, and passing the interface object to the new implementation object's `__init__` method. The implementation in turn has its own `create` method that should create any native widgets or other state that is needed when the widget is added to the layout, and also should implement at least the `rehint` method to help the layout system determine the size of the widget.
@@ -17,11 +23,13 @@ In `dial.py` we create a subclass of [`Slider`][toga.Slider] with a `_create` me
 ```python
 from toga import Slider
 
+
 class Dial(Slider):
     """The Dial interface."""
 
     def _create(self):
         from .qt_dial import Dial
+
         return Dial(interface=self)
 ```
 
@@ -30,6 +38,7 @@ Then in `qt_dial.py` we create a subclass of `toga_qt.widgets.slider.Slider` tha
 ```python
 from PySide6.QtWidgets import QDial
 from toga_qt.widgets.slider import Slider
+
 
 class Dial(Slider):
     """The Dial implementation."""
@@ -42,17 +51,16 @@ class Dial(Slider):
         self.native.sliderPressed.connect(self.qt_on_press)
         self.native.sliderReleased.connect(self.qt_on_release)
 
-    def rehint(self):
-        ...
+    def rehint(self): ...
 ```
 
 More complex widgets will obviously have a lot more to them, but this will often be sufficient for a one-off custom widget for an application.
 
 ## Widgets with multiple backends
 
-The previous section is fine as long as you only care about one backend implementation, but as soon as you have multiple backends that you care about you are faced with the problem of how does the interface know which implementation to use?
+The approach in the previous section is fine as long as you only care about one backend implementation, but as soon as you have multiple backends that you care about you are faced with the problem of selecting the correct implementation to use at runtime.
 
-Toga solves this with "factory" objects which are name-spaces that lazily load implementations based on the [`toga.backend`][toga.backend]. The default factory object uses the Python standard library [`importlib.metadata`][importlib.metadata] "entry point" system to load backend widgets in a plugin-style system. Every backend advertises where to find the widget implementations as part of its `pyproject.toml`. So if you look at the `toga_qt`'s `pyproject.toml` you will see a section that looks like:
+Toga solves this with "factory" objects which are name-spaces that lazily load implementations based on the [`toga.backend`][toga.backend]. The default factory object uses the Python standard library [`importlib.metadata`][importlib.metadata] "entry point" system to load backend widgets in a plugin-style system. Every backend advertises where to find the widget implementations as part of its `pyproject.toml`. If you look at the `toga_qt`'s `pyproject.toml` you will see a section that looks like:
 
 ```toml
 [project.entry-points."toga_core.backend.toga_qt"]
@@ -67,7 +75,6 @@ The factory object is a property on the widget which calls out to [`toga.platfor
 
 ```python
 class Slider(Widget):
-
     def _create(self):
         return self.factory.Slider(interface=self)
 ```
@@ -82,6 +89,7 @@ For example, at the time of writing, the `toga_textual` backend doesn't implemen
 from textual.widgets import Checkbox as TextualCheckbox
 from travertino.size import at_least
 from toga_textual.widgets.base import Widget
+
 
 class TogaCheckbox(TextualCheckbox):
     def __init__(self, impl):
@@ -127,9 +135,11 @@ With this set-up, you can import and use `toga.Switch` within your application t
 
 Ideally, if you have a working implementation of a missing widget, you'd make a pull-request to add it to the appropriate Toga backend.
 
-### A Note About Briefcase Applications
+/// note | Custom extensions in Briefcase applications
 
-Briefcase projects don't use Python's entry point system, so you can't just add the entry points to a Briefcase project's `pyroject.toml`. Instead any widgets you need have to be implemented as a separate Python project with it's own `pyproject.toml` that contains the entry points, and which is a dependency of your application. The `customwidget` example in the Toga examples shows how you might do this.
+Briefcase projects don't use Python's entry point system, so you can't just add the entry points to a Briefcase project's `pyproject.toml`. Any widgets you need have to be implemented as a separate Python project with it's own `pyproject.toml` that contains the entry points, and which is a dependency of your application. The `customwidget` example in the Toga examples shows how you might do this.
+
+///
 
 ### Implementing a new backend
 
@@ -167,8 +177,8 @@ from travertino.size import at_least
 
 from toga_qt.widgets.switch import Switch
 
-class Toggle(Switch):
 
+class Toggle(Switch):
     def create(self):
         self.native = QPushButton()
         self.native.setCheckable(True)
@@ -183,16 +193,17 @@ When it comes time to write the interface class for `Toggle` we can base it dire
 from functools import cached_property
 
 from toga import Switch
+from toga.platform import get_factory
 
-class Toggle(Switch)
 
+class Toggle(Switch):
     @cached_property
     def factory(self):
         # ensure we get the factory for the "togax_extra_switches" entry points
         return get_factory("togax_extra_switches")
 
     def _create(self):
-        self.factory.Toggle(interface=self)
+        return self.factory.Toggle(interface=self)
 ```
 
 Once this is written, we can add the entry points to the `pyproject.toml`:
@@ -224,10 +235,10 @@ For example, an accelerometer hardware interface as part of a `togax_sensors` li
 ```python
 from toga.platform import get_factory
 
-class Accelerometer:
 
+class Accelerometer:
     def __init__(self, app: App):
-        self.factory = get_factory('togax_sensors')
+        self.factory = get_factory("togax_sensors")
         self._app = app
         self._impl = self.factory.Accelerometer(interface=self)
 
@@ -241,8 +252,8 @@ with the corresponding backend for Qt looking something like:
 ```python
 from PySide6.QtSensors import QAccelerometer
 
-class Accelerometer:
 
+class Accelerometer:
     def __init__(self, interface):
         self.interface = interface
         self.native = QAccelerometer(interface._app._impl.native)
@@ -258,3 +269,32 @@ and entry points like:
 [project.entry-points."togax_sensors.backend.toga_qt"]
 Accelerometer = "togax_sensors.qt.accelerometer:Accelerometer"
 ```
+
+## Registering implementations at runtime { #register-impl-at-runtime }
+
+As an alternative to entry points, an application can register an implementation class directly with [`toga.register_impl()`][toga.platform.register_impl]. The registered class is used in place of any implementation provided by the backend's entry points, and can be used to provide implementations that the backend doesn't provide at all. As it doesn't require entry points, this also works in Briefcase applications.
+
+A common use is to customize an existing implementation by subclassing it. For example, to hook into a platform-specific app lifecycle event on macOS:
+
+```python
+import toga
+
+if toga.backend == "toga_cocoa":
+    from toga_cocoa.app import App as CocoaApp
+
+    @toga.register_impl("App")
+    class MyCocoaApp(CocoaApp):
+        def cocoa_applicationDidBecomeActive(self, notification):
+            super().cocoa_applicationDidBecomeActive(notification)
+            # ... custom logic ...
+
+
+class MyApp(toga.App):
+    def startup(self): ...
+```
+
+The registration applies to the current backend only, so it should be guarded with a check of [`toga.backend`][], which also ensures that backend-specific modules are only imported on the backend that provides them.
+
+The registration must occur before any object that uses the implementation is created; for the `App` implementation, that means before your [`toga.App`][] instance is created. Objects that were created before the registration continue to use the original implementation, and a warning is raised. If the same name is registered more than once, the most recent registration is used, and a warning is raised.
+
+To register an implementation for a third-party interface, pass the name of the interface with the `interface` argument (e.g., `toga.register_impl("Toggle", interface="togax_extra_switches")`).

@@ -1,9 +1,7 @@
+from typing import ClassVar
 from unittest.mock import Mock
 
 import pytest
-from travertino.layout import BaseBox
-from travertino.size import BaseIntrinsicSize
-from travertino.style import BaseStyle
 
 
 class EventLog:
@@ -12,7 +10,7 @@ class EventLog:
     GET_VALUE = "get attribute"
     ACTION = "action"
 
-    _log = []
+    _log: ClassVar[list] = []
     _next_sequence = 0
 
     @classmethod
@@ -227,19 +225,6 @@ class LoggedObject:
         EventLog.log(EventLog.ACTION, instance=self, action=action, **data)
 
 
-class TestStyle(BaseStyle):
-    __test__ = False
-
-    class IntrinsicSize(BaseIntrinsicSize):
-        pass
-
-    class Box(BaseBox):
-        pass
-
-    def layout(self, root, viewport):
-        pass
-
-
 ###########################################################################
 # Pytest widget assertion helpers
 ###############################################################################
@@ -365,7 +350,7 @@ def assert_action_performed_with(_widget, _action, **test_data):
                         raw = data[key]._raw
                         # If the _raw attribute is a mock, it doesn't actually exist
                         if isinstance(data[key]._raw, Mock):
-                            raise AttributeError()
+                            raise AttributeError()  # noqa: TRY004
 
                         if raw != value:
                             found = False

@@ -1,4 +1,4 @@
-from pytest import fail, xfail
+import pytest
 
 from toga.style.pack import NONE
 from toga_cocoa.libs import NSBezelStyle, NSButton, NSFont
@@ -22,7 +22,7 @@ class ButtonProbe(SimpleProbe):
         if icon:
             assert (icon.size.width, icon.size.height) == (32, 32)
         else:
-            fail("Icon does not exist")
+            pytest.fail("Icon does not exist")
 
     @property
     def icon_size(self):
@@ -33,7 +33,7 @@ class ButtonProbe(SimpleProbe):
 
     @property
     def color(self):
-        xfail("Can't get/set the text color of a button on macOS")
+        pytest.xfail("Can't get/set the text color of a button on macOS")
 
     @property
     def background_color(self):
@@ -56,3 +56,6 @@ class ButtonProbe(SimpleProbe):
             assert self.native.bezelStyle == NSBezelStyle.Rounded
 
         return super().height
+
+    def assert_disabled_colors(self):
+        pytest.xfail("Can't get/set the text color of a button on macOS")

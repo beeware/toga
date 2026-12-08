@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
-from dataclasses import InitVar, dataclass, fields, is_dataclass
+from dataclasses import KW_ONLY, dataclass, fields, is_dataclass
 from enum import Enum
 from math import pi
 from typing import TYPE_CHECKING, Any
-from warnings import filterwarnings, warn
 
 from toga.colors import Color
 from toga.constants import Baseline
@@ -21,38 +20,6 @@ from .geometry import CornerRadiusT
 
 if TYPE_CHECKING:
     from toga.colors import ColorT
-    from toga.constants import Baseline
-
-# Make sure deprecation warnings are shown by default
-filterwarnings("default", category=DeprecationWarning)
-
-######################################################################
-# 03-2025: Backwards compatibility for Toga <= 0.5.1
-######################################################################
-
-
-def _determine_counterclockwise(anticlockwise, counterclockwise):
-    num_supplied = sum(value is not None for value in [anticlockwise, counterclockwise])
-    if num_supplied == 0:
-        return False
-    if num_supplied == 1:
-        if anticlockwise is not None:
-            warn(
-                "Parameter 'anticlockwise' is deprecated. Use 'counterclockwise' "
-                "instead.",
-                DeprecationWarning,
-                stacklevel=3,
-            )
-            return anticlockwise
-
-        return counterclockwise
-
-    raise TypeError("Received both 'anticlockwise' and 'counterclockwise' arguments")
-
-
-######################################################################
-# End backwards compatibility
-######################################################################
 
 
 class DrawingAction(ABC):
@@ -74,6 +41,9 @@ class DrawingAction(ABC):
             str_fields = []
             for field in fields(self):
                 match value := getattr(self, field.name):
+                    case None:
+                        # Leave None (unset attributes) out of the repr
+                        continue
                     case float():
                         str_value = f"{value:.3f}"
                     case Enum():
@@ -103,17 +73,27 @@ NOT_PROVIDED = object()
 
 
 class color_property:
+    def __init__(self, aliased=False):
+        self.aliased = aliased
+
+    def __set_name__(self, action_class, name):
+        self.name = name
+
     def __get__(self, action, action_class=None):
         if action is None:
             return self
 
-        return action._color
+        return action._color if self.aliased else getattr(action, f"_{self.name}")
 
     def __set__(self, action, value):
         if value not in {None, NOT_PROVIDED, self}:
             value = Color.parse(value)
 
-        action._color = value
+        if self.aliased:
+            action._color = value
+        else:
+            value = None if value is self else value
+            setattr(action, f"_{self.name}", value)
 
 
 ###########################################################################
@@ -277,21 +257,7 @@ class Arc(DrawingAction):
     radius: float
     startangle: float = 0.0
     endangle: float = 2 * pi
-    counterclockwise: bool | None = None
-    anticlockwise: InitVar[bool | None] = None  # DEPRECATED
-
-    ######################################################################
-    # 03-2025: Backwards compatibility for Toga <= 0.5.1
-    ######################################################################
-
-    def __post_init__(self, anticlockwise):
-        self.counterclockwise = _determine_counterclockwise(
-            anticlockwise, self.counterclockwise
-        )
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
+    counterclockwise: bool = False
 
     def _draw(self, context: Any) -> None:
         context.arc(
@@ -317,22 +283,7 @@ class Ellipse(DrawingAction):
     rotation: float = 0.0
     startangle: float = 0.0
     endangle: float = 2 * pi
-    counterclockwise: bool | None = None
-    anticlockwise: InitVar[bool | None] = None  # DEPRECATED
-
-    ######################################################################
-    # 03-2025: Backwards compatibility for Toga <= 0.5.1
-    ######################################################################
-
-    def __post_init__(self, anticlockwise):
-        self.counterclockwise = _determine_counterclockwise(
-            anticlockwise,
-            self.counterclockwise,
-        )
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
+    counterclockwise: bool = False
 
     def _draw(self, context: Any) -> None:
         context.ellipse(
@@ -384,20 +335,52 @@ class RoundRect(DrawingAction):
 
 
 @dataclass(repr=False)
-class WriteText(DrawingAction):
+class FillText(DrawingAction):
     """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
-    [write_text()][toga.Canvas.write_text] method.
+    [fill_text()][toga.Canvas.fill_text] method.
     """
 
     text: str
     x: float = 0.0
     y: float = 0.0
+    # TODO: add optional max_width parameter
+    _: KW_ONLY
     font: Font | None = None
     baseline: Baseline = Baseline.ALPHABETIC
     line_height: float | None = None
 
     def _draw(self, context: Any) -> None:
-        context.write_text(
+        context.fill_text(
+            str(self.text),
+            self.x,
+            self.y,
+            (
+                self.font._impl
+                if self.font is not None
+                else Font(family=SYSTEM, size=SYSTEM_DEFAULT_FONT_SIZE)._impl
+            ),
+            self.baseline,
+            self.line_height,
+        )
+
+
+@dataclass(repr=False)
+class StrokeText(DrawingAction):
+    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
+    [stroke_text()][toga.Canvas.stroke_text] method.
+    """
+
+    text: str
+    x: float = 0.0
+    y: float = 0.0
+    # TODO: add optional max_width parameter
+    _: KW_ONLY
+    font: Font | None = None
+    baseline: Baseline = Baseline.ALPHABETIC
+    line_height: float | None = None
+
+    def _draw(self, context: Any) -> None:
+        context.stroke_text(
             str(self.text),
             self.x,
             self.y,
@@ -441,44 +424,6 @@ class DrawImage(DrawingAction):
 ###########################################################################
 # Transformations
 ###########################################################################
-
-
-@dataclass(repr=False)
-class Rotate(DrawingAction):
-    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
-    [rotate()][toga.Canvas.rotate] method.
-    """
-
-    radians: float
-
-    def _draw(self, context: Any) -> None:
-        context.rotate(self.radians)
-
-
-@dataclass(repr=False)
-class Scale(DrawingAction):
-    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
-    [scale()][toga.Canvas.scale] method.
-    """
-
-    sx: float
-    sy: float
-
-    def _draw(self, context: Any) -> None:
-        context.scale(self.sx, self.sy)
-
-
-@dataclass(repr=False)
-class Translate(DrawingAction):
-    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
-    [translate()][toga.Canvas.translate] method.
-    """
-
-    tx: float
-    ty: float
-
-    def _draw(self, context: Any) -> None:
-        context.translate(self.tx, self.ty)
 
 
 class ResetTransform(DrawingAction):

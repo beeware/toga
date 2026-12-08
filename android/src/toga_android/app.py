@@ -1,14 +1,26 @@
 import asyncio
 import warnings
+from typing import ClassVar
 
 from android.content import Context
 from android.graphics.drawable import BitmapDrawable
 from android.media import RingtoneManager
 from android.os import Build
+from android.util import TypedValue
 from android.view import Menu, MenuItem
+from androidx.activity import OnBackPressedDispatcherKt
 from androidx.core.content import ContextCompat
 from java import dynamic_proxy
+from kotlin import Unit
+from kotlin.jvm.functions import Function1
 from org.beeware.android import IPythonApp, MainActivity
+
+try:
+    from com.google.android.material import R as MaterialR
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialR = None
 
 import toga
 from toga.command import Group, Separator
@@ -21,9 +33,9 @@ from .screens import Screen as ScreenImpl
 
 class TogaApp(dynamic_proxy(IPythonApp)):
     last_requestcode = -1  # A unique ID for native background requests
-    running_intents = {}  # dictionary for currently running Intents
-    permission_requests = {}  # dictionary for outstanding permission requests
-    menuitem_mapping = {}  # dictionary for mapping menuitems to commands
+    running_intents: ClassVar[dict] = {}  # currently running Intents
+    permission_requests: ClassVar[dict] = {}  # outstanding permission requests
+    menuitem_mapping: ClassVar[dict] = {}  # maps menuitems to commands
 
     def __init__(self, app):
         super().__init__()
@@ -33,43 +45,28 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         print("Python app launched & stored in Android Activity class")
 
     def onCreate(self):
-        print("Toga app: onCreate")
+        self._impl.android_onCreate()
 
     def onStart(self):
-        print("Toga app: onStart")
-        self._impl.interface.current_window.on_show()
+        self._impl.android_onStart()
 
     def onResume(self):  # pragma: no cover
-        print("Toga app: onResume")
-        # onTopResumedActivityChanged is not available on android versions less than Q
-        # (API level 29). onResume is the best indicator for the gain input focus event.
-        # https://developer.android.com/reference/android/app/Activity#onWindowFocusChanged(boolean):~:text=If%20the%20intent,the%20best%20indicator.
-        if Build.VERSION.SDK_INT < 29:
-            self._impl.interface.current_window.on_gain_focus()
+        self._impl.android_onResume()
 
     def onPause(self):  # pragma: no cover
-        print("Toga app: onPause")
-        # onTopResumedActivityChanged is not available on android versions less than Q
-        # (API level 29). onPause is the best indicator for the lost input focus event.
-        if Build.VERSION.SDK_INT < 29:
-            self._impl.interface.current_window.on_lose_focus()
+        self._impl.android_onPause()
 
     def onStop(self):  # pragma: no cover
-        print("Toga app: onStop")
-        self._impl.interface.current_window.on_hide()
+        self._impl.android_onStop()
 
-    def onDestroy(self):
-        print("Toga app: onDestroy")  # pragma: no cover
+    def onDestroy(self):  # pragma: no cover
+        self._impl.android_onDestroy()
 
-    def onRestart(self):
-        print("Toga app: onRestart")  # pragma: no cover
+    def onRestart(self):  # pragma: no cover
+        self._impl.android_onRestart()
 
     def onTopResumedActivityChanged(self, isTopResumedActivity):  # pragma: no cover
-        print("Toga app: onTopResumedActivityChanged")
-        if isTopResumedActivity:
-            self._impl.interface.current_window.on_gain_focus()
-        else:
-            self._impl.interface.current_window.on_lose_focus()
+        self._impl.android_onTopResumedActivityChanged(isTopResumedActivity)
 
     def onActivityResult(self, requestCode, resultCode, resultData):
         print(f"Toga app: onActivityResult {requestCode=} {resultCode=} {resultData=}")
@@ -100,8 +97,8 @@ class TogaApp(dynamic_proxy(IPythonApp)):
             # permission that we didn't request.
             print(f"No permission request matching request code {requestCode}")
 
-    def onConfigurationChanged(self, new_config):
-        pass  # pragma: no cover
+    def onConfigurationChanged(self, new_config):  # pragma: no cover
+        self._impl.android_onConfigurationChanged(new_config)
 
     def onOptionsItemSelected(self, menuitem):
         itemid = menuitem.getItemId()
@@ -202,6 +199,19 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         return True
 
 
+class BackPressedHandler(dynamic_proxy(Function1)):
+    # OnBackPressedCallback is an abstract class, which can't be subclassed with
+    # dynamic_proxy; AndroidX's Kotlin addCallback() helper wraps a Function1
+    # (an interface) in a concrete OnBackPressedCallback instead.
+    def __init__(self, impl):
+        super().__init__()
+        self.impl = impl
+
+    def invoke(self, callback):
+        self.impl.android_handleOnBackPressed()
+        return Unit.INSTANCE
+
+
 class App:
     # Android apps exit when the last window is closed
     CLOSE_ON_LAST_WINDOW = True
@@ -228,8 +238,101 @@ class App:
         # the app's `.native` is the listener's native Java class.
         self._listener = TogaApp(self)
 
+        # Register a back callback, disabled by default, so the system's default
+        # Back behavior is unchanged until the app enables it.
+        self.back_callback = OnBackPressedDispatcherKt.addCallback(
+            self.native.getOnBackPressedDispatcher(),
+            self.native,
+            False,
+            BackPressedHandler(self),
+        )
+
+        # The testbed uses a single theme, so only one side of this check can be
+        # covered in CI.
+        if self._uses_material2_theme():  # pragma: no cover
+            # Toga's Android widgets are designed for Material 3 themes, and Material 2
+            # themes aren't supported. It's been done for compatibility (2026-11-29).
+            warnings.warn(
+                "Material 2 themes aren't supported. Set `base_theme` in your app's "
+                "Android configuration to a Material 3 theme, such as "
+                '"Theme.Material3.DayNight".',
+                FutureWarning,
+                stacklevel=2,
+            )
+
         # Call user code to populate the main window
         self.interface._startup()
+
+    def _uses_material2_theme(self):
+        # Material 2 themes set `isMaterialTheme`; Material 3 themes inherit it, and
+        # also set `isMaterial3Theme`.
+        def theme_flag(attr):
+            value = TypedValue()
+            theme = self.native.getTheme()
+            return theme.resolveAttribute(attr, value, True) and value.data != 0
+
+        return (
+            MaterialR is not None
+            and theme_flag(MaterialR.attr.isMaterialTheme)
+            and not theme_flag(MaterialR.attr.isMaterial3Theme)
+        )
+
+    ######################################################################
+    # Platform-specific app lifecycle hooks
+    ######################################################################
+
+    def android_onCreate(self):
+        """Invoked by `onCreate()`. No-op by default."""
+
+    def android_onStart(self):
+        """Invoked by `onStart()`. By default, this triggers `on_show` on the
+        current window."""
+        self.interface.current_window.on_show()
+
+    def android_onRestart(self):
+        """Invoked by `onRestart()`. No-op by default."""
+
+    def android_onResume(self):  # pragma: no cover
+        """Invoked by `onResume()`. On Android versions before 10 (API level 29),
+        this triggers `on_gain_focus` on the current window by default."""
+        # onTopResumedActivityChanged is not available on android versions less than Q
+        # (API level 29). onResume is the best indicator for the gain input focus event.
+        # https://developer.android.com/reference/android/app/Activity#onWindowFocusChanged(boolean):~:text=If%20the%20intent,the%20best%20indicator.
+        if Build.VERSION.SDK_INT < 29:
+            self.interface.current_window.on_gain_focus()
+
+    def android_onPause(self):  # pragma: no cover
+        """Invoked by `onPause()`. On Android versions before 10 (API level 29),
+        this triggers `on_lose_focus` on the current window by default."""
+        # onTopResumedActivityChanged is not available on android versions less than Q
+        # (API level 29). onPause is the best indicator for the lost input focus event.
+        if Build.VERSION.SDK_INT < 29:
+            self.interface.current_window.on_lose_focus()
+
+    def android_onStop(self):  # pragma: no cover
+        """Invoked by `onStop()`. By default, this triggers `on_hide` on the
+        current window."""
+        self.interface.current_window.on_hide()
+
+    def android_onDestroy(self):
+        """Invoked by `onDestroy()`. No-op by default."""
+
+    def android_onTopResumedActivityChanged(
+        self, isTopResumedActivity
+    ):  # pragma: no cover
+        """Invoked by `onTopResumedActivityChanged()`. By default, this triggers
+        `on_gain_focus` or `on_lose_focus` on the current window."""
+        if isTopResumedActivity:
+            self.interface.current_window.on_gain_focus()
+        else:
+            self.interface.current_window.on_lose_focus()
+
+    def android_onConfigurationChanged(self, new_config):
+        """Invoked by `onConfigurationChanged()`. No-op by default."""
+
+    def android_handleOnBackPressed(self):
+        """Invoked by `handleOnBackPressed()` on `back_callback`, when the user
+        presses Back while that callback is enabled. No-op by default."""
 
     ######################################################################
     # Commands and menus
@@ -352,35 +455,6 @@ class App:
 
     ######################################################################
     # Platform-specific APIs
-    ######################################################################
-
-    ######################################################################
-    # 2024-2: Backwards compatibility for < 0.4.1
-    ######################################################################
-
-    async def intent_result(self, intent):  # pragma: no cover
-        warnings.warn(
-            "intent_result has been deprecated; use start_activity",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        try:
-            result_future = asyncio.Future()
-
-            def complete_handler(code, data):
-                result_future.set_result({"resultCode": code, "resultData": data})
-
-            self.start_activity(intent, on_complete=complete_handler)
-
-            await result_future
-            return result_future.result()
-        except AttributeError as exc:
-            raise RuntimeError(
-                "No appropriate Activity found to handle this intent."
-            ) from exc
-
-    ######################################################################
-    # End backwards compatibility
     ######################################################################
 
     def _native_startActivityForResult(

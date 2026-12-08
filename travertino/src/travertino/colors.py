@@ -1,13 +1,9 @@
 from __future__ import annotations
 
 import string
-import warnings
 from abc import ABC, abstractmethod
 
 from .constants import *  # noqa: F403
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
 
 
 def _clamp(value, lower, upper):
@@ -206,7 +202,7 @@ class Color(ABC):
 
 
 class rgb(Color):
-    __slots__ = ["_r", "_g", "_b", "_hsl"]
+    __slots__ = ["_r", "_g", "_b", "_hsl"]  # noqa: RUF023
 
     def __init__(self, r: int, g: int, b: int, a: float = 1.0):
         """A color specified via red, green, and blue channels, plus transparency.
@@ -304,7 +300,7 @@ rgba = rgb
 
 
 class hsl(Color):
-    __slots__ = ["_h", "_s", "_l", "_rgb"]
+    __slots__ = ["_h", "_s", "_l", "_rgb"]  # noqa: RUF023
 
     def __init__(self, h: int, s: float, l: float, a: float = 1.0):  # noqa: E741
         """A color specified via hue, saturation, and lightness, plus transparency.
@@ -321,7 +317,7 @@ class hsl(Color):
             lower values will be clipped. Defaults to fully opaque.
         """
         try:
-            self._h = round(h) % 360
+            self._h = round(h) % 360  # noqa: RUF057
         except TypeError as exc:
             raise TypeError(f"Value for hue must be a number; got {h!r}") from exc
         self._s = self._validate_zero_to_one("saturation", s)
@@ -385,25 +381,6 @@ class hsl(Color):
 
 # As in CSS, hsla is simply a direct alias for hsl.
 hsla = hsl
-
-######################################################################
-# 12-2025: Backwards compatibility for Travertino/Toga < 0.5.4
-######################################################################
-
-
-def color(value: Color | str) -> Color:
-    warnings.warn(
-        "The color() function is deprecated. Use Color.parse() instead.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return Color.parse(value)
-
-
-######################################################################
-# End backwards compatibility
-######################################################################
-
 
 NAMED_COLOR = {
     ALICEBLUE: rgb(0xF0, 0xF8, 0xFF),  # noqa: F405
@@ -563,7 +540,6 @@ __all__ = [
     "rgb",
     "hsla",
     "hsl",
-    "color",  # Backwards compatibility for Toga < 0.5.0
     "NAMED_COLOR",
     "TRANSPARENT",  # noqa: F405
 ] + [name.upper() for name in NAMED_COLOR]

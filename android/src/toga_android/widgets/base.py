@@ -2,7 +2,6 @@ import contextlib
 from abc import ABC, abstractmethod
 from decimal import ROUND_HALF_EVEN, Decimal
 
-from android.graphics import PorterDuff, PorterDuffColorFilter
 from android.graphics.drawable import ColorDrawable
 from android.view import Gravity, View
 from android.widget import RelativeLayout
@@ -34,7 +33,7 @@ class Scalable:
             return self.scale_round(value / self.dpi_scale, rounding)
 
     def scale_round(self, value, rounding):
-        if rounding is None:  # pragma: no cover
+        if rounding is None:
             return value
         return int(Decimal(value).to_integral(rounding))
 
@@ -69,10 +68,20 @@ class Widget(ABC, Scalable):
     @abstractmethod
     def create(self): ...
 
-    def set_app(self, app):  # noqa B027
+    def require_material(self, native_class, name):
+        # Widgets set their native class to None if it can't be imported. We can't
+        # validate that in CI, so it's marked no cover.
+        if native_class is None:  # pragma: no cover
+            raise RuntimeError(
+                f"Unable to import {name}. Ensure that the Material "
+                "system package (com.google.android.material:material:1.12.0) "
+                "is listed in your app's dependencies."
+            )
+
+    def set_app(self, app):
         pass
 
-    def set_window(self, window):  # noqa B027
+    def set_window(self, window):
         pass
 
     @property
@@ -122,7 +131,7 @@ class Widget(ABC, Scalable):
         else:
             self.native_toplevel.setVisibility(View.VISIBLE)
 
-    def set_font(self, font):  # noqa B027
+    def set_font(self, font):
         # By default, font can't be changed
         pass
 
@@ -133,22 +142,10 @@ class Widget(ABC, Scalable):
             None if color in (None, TRANSPARENT) else ColorDrawable(native_color(color))
         )
 
-    def set_background_filter(self, color):
-        # Although setBackgroundColor is defined in the View base class, we can't
-        # use it as a default implementation on some widgets (e.g. Button), because
-        # it often overwrites other aspects of the widget's appearance. For example,
-        # when setBackgroundColor is used on a Button, it makes the button appear
-        # as a solid rectangle with no bevels or animations.
-        self.native.getBackground().setColorFilter(
-            None
-            if color is None
-            else PorterDuffColorFilter(native_color(color), PorterDuff.Mode.SRC_IN)
-        )
-
-    def set_text_align(self, alignment):  # noqa B027
+    def set_text_align(self, alignment):
         pass  # If appropriate, a widget subclass will implement this.
 
-    def set_color(self, color):  # noqa B027
+    def set_color(self, color):
         pass  # If appropriate, a widget subclass will implement this.
 
     def get_theme_color(self, attr_id: int) -> int:
@@ -181,7 +178,7 @@ class Widget(ABC, Scalable):
         self.interface.intrinsic.height = at_least(self.interface._MIN_HEIGHT)
         self.rehint()
 
-    def rehint(self):  # noqa B027
+    def rehint(self):
         pass
 
 

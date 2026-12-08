@@ -1,3 +1,5 @@
+import pytest
+
 from .textinput import TextInputProbe
 
 
@@ -6,11 +8,23 @@ class MultilineTextInputProbe(TextInputProbe):
 
     @property
     def document_height(self):
-        return self.native.getLayout().getHeight() / self.scale_factor
+        return (
+            self.native.getCompoundPaddingTop()
+            + self.native.getLayout().getHeight()
+            + self.native.getCompoundPaddingBottom()
+        ) / self.scale_factor
 
     @property
     def document_width(self):
-        return self.native.getLayout().getWidth() / self.scale_factor
+        # Round this in the same way as the width property, so they can be compared.
+        return round(
+            (
+                self.native.getCompoundPaddingLeft()
+                + self.native.getLayout().getWidth()
+                + self.native.getCompoundPaddingRight()
+            )
+            / self.scale_factor
+        )
 
     @property
     def vertical_scroll_position(self):
@@ -18,3 +32,10 @@ class MultilineTextInputProbe(TextInputProbe):
 
     async def wait_for_scroll_completion(self):
         pass
+
+    def paste_rich_text(self, text):
+        pytest.skip("Pasting rich text not supported on this platform")
+
+    @property
+    def typing_font(self):
+        pytest.skip("Pasting rich text not supported on this platform")

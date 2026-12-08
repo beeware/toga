@@ -47,7 +47,6 @@ from toga.fonts import (
     SYSTEM_DEFAULT_FONTS,
 )
 
-from .compat import _alignment_property
 from .layout import PackLogic
 
 NOT_PROVIDED = object()
@@ -67,9 +66,10 @@ class Pack(PackLogic):
     **Default value:** `"pack"`
 
     A value of `"pack"` will apply the pack layout algorithm to this node and its
-    descendants. A value of `"none"` removes the widget from the layout entirely. Space
-    will be allocated for the widget as if it were there, but the widget itself will
-    not be visible.
+    descendants. A value of `"none"` removes the widget from the layout entirely: no
+    space is allocated for it, and neither the widget nor its descendants will be
+    visible. To hide a widget while still allocating space for it, use
+    [`visibility`][toga.style.pack.Pack.visibility].
     """
     visibility: str = validated_property(VISIBLE, HIDDEN, initial=VISIBLE)
     """Defines whether the widget should be drawn.
@@ -80,7 +80,8 @@ class Pack(PackLogic):
 
     A value of `"visible"` means the widget will be displayed. A value of `"hidden"`
     removes the widget from view, but allocates space for the widget as if it were
-    still in the layout.
+    still in the layout. To remove the widget from the layout entirely, use
+    [`display`][toga.style.pack.Pack.display].
 
     Any children of a hidden widget are implicitly removed from view.
 
@@ -108,6 +109,11 @@ class Pack(PackLogic):
     **Default value:** `"start"`
 
     **Aliases:** `vertical_align_items` in a row, `horizontal_align_items` in a column
+
+    When a column has an explicit width, `align_items` aligns its children within that
+    width. For a row, an explicit height defines the alignment space. This applies
+    regardless of the parent box's direction, and each child's margins are included
+    when positioning it.
 
     A row's cross axis is vertical, so `"start"` aligns children to the top, while
     `"end"` aligns them to the bottom. For columns, `"start"` is on the left if
@@ -353,25 +359,3 @@ class Pack(PackLogic):
     vertical_align_items: str | None = aliased_property(
         source={Condition(direction=ROW): "align_items"}
     )
-
-    ######################################################################
-    # 2024-12: Backwards compatibility for Toga < 0.5.0
-    ######################################################################
-
-    padding: (
-        int
-        | tuple[int]
-        | tuple[int, int]
-        | tuple[int, int, int]
-        | tuple[int, int, int, int]
-    ) = aliased_property(source="margin", deprecated=True)
-    padding_top: int = aliased_property(source="margin_top", deprecated=True)
-    padding_right: int = aliased_property(source="margin_right", deprecated=True)
-    padding_bottom: int = aliased_property(source="margin_bottom", deprecated=True)
-    padding_left: int = aliased_property(source="margin_left", deprecated=True)
-
-    alignment: str | None = _alignment_property(TOP, RIGHT, BOTTOM, LEFT, CENTER)
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################

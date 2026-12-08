@@ -37,9 +37,11 @@ class WindowProbe(BaseProbe, DialogsMixin):
                 try:
                     assert self.instantaneous_state == state
                     if state in {WindowState.FULLSCREEN, WindowState.PRESENTATION}:
-                        # Add a slight delay to ensure window properties like
-                        # `content_size` are updated according to the new state.
-                        await self.redraw(delay=0.1)
+                        # Add a delay to ensure window properties like `content_size`
+                        # are updated according to the new state. In presentation
+                        # mode, the content doesn't reach its final size until the
+                        # title bar has finished its 0.25 second hide animation.
+                        await self.redraw(delay=0.5)
                     return
                 except AssertionError as e:
                     exception = e
@@ -106,7 +108,7 @@ class WindowProbe(BaseProbe, DialogsMixin):
     def assert_is_toolbar_separator(self, index, section=False):
         assert self._toolbar_items()[index] is None
 
-    def assert_toolbar_item(self, index, label, tooltip, has_icon, enabled):
+    def assert_toolbar_item(self, index, separators, label, tooltip, has_icon, enabled):
         item = self._toolbar_items()[index]
         assert item.getTitle() == label
         # Tooltips are not implemented

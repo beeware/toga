@@ -27,10 +27,11 @@ my_image = toga.Image(Path.home() / "path/to/brutus.png")
 
 # Create an image from raw data
 with (Path.home() / "path/to/brutus.png").open("rb") as f:
-    my_image = toga.Image(data=f.read())
+    my_image = toga.Image(f.read())
 
 # Create an image from a PIL image (if PIL is installed)
 import PIL.Image
+
 my_pil_image = PIL.Image.new("L", (30, 30))
 my_toga_image = toga.Image(my_pil_image)
 ```

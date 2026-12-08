@@ -3,7 +3,7 @@ matrix:
   dictionary:
     wordlists:
     - docs/spelling_wordlist
-    output: _build/dictionary/python.dic
+    output: docs/_build/dictionary/python.dic
   aspell:
     lang: en
     d: en_US
@@ -12,7 +12,7 @@ matrix:
       - url
       - email
   sources:
-  - 'docs/**/*.md'
+  - 'docs/en/**/*.md'
   pipeline:
   - pyspelling.filters.markdown:
       markdown_extensions:
@@ -62,3 +62,7 @@ matrix:
         - open: '-8<\-\n'
           content: '[\d\D]*'
           close: '-8<-\n'
+        # Ignore Ruff fmt:off/fmt:on directives
+        - open: 'fmt:(?:off|on)'
+          content: ''
+          close: ''

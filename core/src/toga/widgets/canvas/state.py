@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from contextlib import AbstractContextManager
@@ -20,28 +19,20 @@ from .drawingaction import (
     DrawImage,
     DrawingAction,
     Ellipse,
+    FillText,
     LineTo,
     MoveTo,
     QuadraticCurveTo,
     Rect,
     ResetTransform,
-    Rotate,
     RoundRect,
-    Scale,
-    Translate,
-    WriteText,
+    StrokeText,
     color_property,
 )
 from .geometry import CornerRadiusT
 
 if TYPE_CHECKING:
     from toga.colors import ColorT
-
-    from .canvas import Canvas
-    from .drawingaction import DrawingAction
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
 
 
 class DrawingActionDispatch(ABC):
@@ -72,7 +63,7 @@ class DrawingActionDispatch(ABC):
         """
         begin_path = BeginPath()
         self._add_to_target(begin_path)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return begin_path
 
     def close_path(self) -> AbstractContextManager[ClosePath]:
@@ -88,7 +79,7 @@ class DrawingActionDispatch(ABC):
         """
         close_path = ClosePath()
         self._add_to_target(close_path)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return close_path
 
     def move_to(self, x: float, y: float) -> MoveTo:
@@ -101,7 +92,7 @@ class DrawingActionDispatch(ABC):
         """
         move_to = MoveTo(x, y)
         self._add_to_target(move_to)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return move_to
 
     def line_to(self, x: float, y: float) -> LineTo:
@@ -114,7 +105,7 @@ class DrawingActionDispatch(ABC):
         """
         line_to = LineTo(x, y)
         self._add_to_target(line_to)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return line_to
 
     def bezier_curve_to(
@@ -144,7 +135,7 @@ class DrawingActionDispatch(ABC):
         """
         bezier_curve_to = BezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y)
         self._add_to_target(bezier_curve_to)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return bezier_curve_to
 
     def quadratic_curve_to(
@@ -172,7 +163,7 @@ class DrawingActionDispatch(ABC):
         """
         quadratic_curve_to = QuadraticCurveTo(cpx, cpy, x, y)
         self._add_to_target(quadratic_curve_to)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return quadratic_curve_to
 
     def arc(
@@ -182,8 +173,7 @@ class DrawingActionDispatch(ABC):
         radius: float,
         startangle: float = 0.0,
         endangle: float = 2 * pi,
-        counterclockwise: bool | None = None,
-        anticlockwise: bool | None = None,  # DEPRECATED
+        counterclockwise: bool = False,
     ) -> Arc:
         """Draw a circular arc.
 
@@ -198,13 +188,12 @@ class DrawingActionDispatch(ABC):
             X axis.
         :param counterclockwise: If true, the arc is swept counterclockwise. The default
             is clockwise.
-        :param anticlockwise: **DEPRECATED** - Use `counterclockwise`.
         :returns: The `Arc` [`DrawingAction`][toga.widgets.canvas.DrawingAction]
             for the operation.
         """
-        arc = Arc(x, y, radius, startangle, endangle, counterclockwise, anticlockwise)
+        arc = Arc(x, y, radius, startangle, endangle, counterclockwise)
         self._add_to_target(arc)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return arc
 
     def ellipse(
@@ -216,8 +205,7 @@ class DrawingActionDispatch(ABC):
         rotation: float = 0.0,
         startangle: float = 0.0,
         endangle: float = 2 * pi,
-        counterclockwise: bool | None = None,
-        anticlockwise: bool | None = None,  # DEPRECATED
+        counterclockwise: bool = False,
     ) -> Ellipse:
         """Draw an elliptical arc.
 
@@ -236,7 +224,6 @@ class DrawingActionDispatch(ABC):
             X axis.
         :param counterclockwise: If true, the arc is swept counterclockwise. The default
             is clockwise.
-        :param anticlockwise: **DEPRECATED** - Use `counterclockwise`.
         :returns: The `Ellipse` [`DrawingAction`][toga.widgets.canvas.DrawingAction]
             for the operation.
         """
@@ -249,10 +236,9 @@ class DrawingActionDispatch(ABC):
             startangle,
             endangle,
             counterclockwise,
-            anticlockwise,
         )
         self._add_to_target(ellipse)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return ellipse
 
     def rect(self, x: float, y: float, width: float, height: float) -> Rect:
@@ -267,7 +253,7 @@ class DrawingActionDispatch(ABC):
         """
         rect = Rect(x, y, width, height)
         self._add_to_target(rect)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return rect
 
     def round_rect(
@@ -307,7 +293,7 @@ class DrawingActionDispatch(ABC):
         """
         round_rect = RoundRect(x, y, width, height, radii)
         self._add_to_target(round_rect)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return round_rect
 
     def fill(
@@ -339,10 +325,7 @@ class DrawingActionDispatch(ABC):
         """
         fill = Fill(fill_rule, fill_style=fill_style, color=color)
         self._add_to_target(fill)
-        # Strictly speaking, this doesn't need a warning or redraw, since BaseState
-        # overwrites this method with its own shimmed version. But we might as well be
-        # as helpful as possible.
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return fill
 
     def stroke(
@@ -376,30 +359,25 @@ class DrawingActionDispatch(ABC):
             line_dash=line_dash,
         )
         self._add_to_target(stroke)
-        # Strictly speaking, this doesn't need a warning or redraw, since BaseState
-        # overwrites this method with its own shimmed version. But we might as well be
-        # as helpful as possible.
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return stroke
 
     ###########################################################################
     # Text drawing
     ###########################################################################
 
-    def write_text(
+    def fill_text(
         self,
         text: str,
         x: float = 0.0,
         y: float = 0.0,
+        # TODO: add optional max_width parameter
+        *,
         font: Font | None = None,
         baseline: Baseline = Baseline.ALPHABETIC,
         line_height: float | None = None,
-    ) -> WriteText:
-        """Write text at a given position.
-
-        Unlike HTML canvas's `fill_text` and `stroke_text`, Toga currently has one
-        method; whether it strokes and/or fills is determined by whether a stroke
-        and/or fill context manager is currently open.
+    ) -> FillText:
+        """Write text at a given position, filled in with the current fill style.
 
         :param text: The text to draw. Newlines will cause line breaks, but long lines
             will not be wrapped.
@@ -409,13 +387,56 @@ class DrawingActionDispatch(ABC):
         :param baseline: Alignment of text relative to the Y coordinate.
         :param line_height: Height of the line box as a multiple of the font size
             when multiple lines are present.
-        :returns: The `WriteText` [`DrawingAction`][toga.widgets.canvas.DrawingAction]
+        :returns: The `FillText` [`DrawingAction`][toga.widgets.canvas.DrawingAction]
             for the operation.
         """
-        write_text = WriteText(text, x, y, font, baseline, line_height)
-        self._add_to_target(write_text)
-        self._redraw_with_warning_if_state()
-        return write_text
+        fill_text = FillText(
+            text,
+            x,
+            y,
+            font=font,
+            baseline=baseline,
+            line_height=line_height,
+        )
+        self._add_to_target(fill_text)
+        self.redraw()
+        return fill_text
+
+    def stroke_text(
+        self,
+        text: str,
+        x: float = 0.0,
+        y: float = 0.0,
+        # TODO: add optional max_width parameter
+        *,
+        font: Font | None = None,
+        baseline: Baseline = Baseline.ALPHABETIC,
+        line_height: float | None = None,
+    ) -> StrokeText:
+        """Write text at a given position, outlined with the current stroke settings.
+
+        :param text: The text to draw. Newlines will cause line breaks, but long lines
+            will not be wrapped.
+        :param x: The X coordinate of the text's left edge.
+        :param y: The Y coordinate: its meaning depends on `baseline`.
+        :param font: The font in which to draw the text. The default is the system font.
+        :param baseline: Alignment of text relative to the Y coordinate.
+        :param line_height: Height of the line box as a multiple of the font size
+            when multiple lines are present.
+        :returns: The `StrokeText` [`DrawingAction`][toga.widgets.canvas.DrawingAction]
+            for the operation.
+        """
+        stroke_text = StrokeText(
+            text,
+            x,
+            y,
+            font=font,
+            baseline=baseline,
+            line_height=line_height,
+        )
+        self._add_to_target(stroke_text)
+        self.redraw()
+        return stroke_text
 
     ###########################################################################
     # Bitmap drawing
@@ -455,7 +476,7 @@ class DrawingActionDispatch(ABC):
         """
         draw_image = DrawImage(image, x, y, width, height)
         self._add_to_target(draw_image)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return draw_image
 
     ###########################################################################
@@ -464,17 +485,23 @@ class DrawingActionDispatch(ABC):
     def rotate(self, radians: float) -> Rotate:
         """Add a rotation.
 
+        If used as a context manager, this saves state and applies the rotation when
+        entering, then restores state upon exiting.
+
         :param radians: The angle to rotate clockwise in radians.
         :returns: The `Rotate` [`DrawingAction`][toga.widgets.canvas.DrawingAction]
             for the transformation.
         """
         rotate = Rotate(radians)
         self._add_to_target(rotate)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return rotate
 
     def scale(self, sx: float, sy: float) -> Scale:
         """Add a scaling transformation.
+
+        If used as a context manager, this saves state and applies the scaling when
+        entering, then restores state upon exiting.
 
         :param sx: Scale factor for the X dimension. A negative value flips the
             image horizontally.
@@ -485,11 +512,14 @@ class DrawingActionDispatch(ABC):
         """
         scale = Scale(sx, sy)
         self._add_to_target(scale)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return scale
 
     def translate(self, tx: float, ty: float) -> Translate:
         """Add a translation.
+
+        If used as a context manager, this saves state and applies the translation when
+        entering, then restores state upon exiting.
 
         :param tx: Translation for the X dimension.
         :param ty: Translation for the Y dimension.
@@ -498,7 +528,7 @@ class DrawingActionDispatch(ABC):
         """
         translate = Translate(tx, ty)
         self._add_to_target(translate)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return translate
 
     def reset_transform(self) -> ResetTransform:
@@ -509,177 +539,47 @@ class DrawingActionDispatch(ABC):
         """
         reset_transform = ResetTransform()
         self._add_to_target(reset_transform)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return reset_transform
 
     ###########################################################################
     # Sub-states of this state
     ###########################################################################
 
-    def state(self) -> AbstractContextManager[State]:
+    def state(
+        self,
+        *,
+        fill_style: ColorT | None = None,
+        stroke_style: ColorT | None = None,
+        line_width: float | None = None,
+        line_dash: list[float] | None = None,
+    ) -> AbstractContextManager[State]:
         """A context manager that saves the current state of the Canvas context, and
         restores it upon exiting.
+
+        All parameters to `state()` are optional. If provided, they will set the
+        corresponding drawing context attribute upon entering the context manager.
+
+        :param fill_style: Sets the [`fill_style`][toga.Canvas.fill_style].
+        :param stroke_style: Sets the [`stroke_style`][toga.Canvas.stroke_style].
+        :param line_width: Sets the [`line_width`][toga.Canvas.line_width].
+        :param line_dash: Sets the [`line_dash`][toga.Canvas.line_dash].
 
         :return: Yields the new `State`
           [`DrawingAction`][toga.widgets.canvas.DrawingAction].
         """
-        state = State()
+        state = State(
+            fill_style=fill_style,
+            stroke_style=stroke_style,
+            line_width=line_width,
+            line_dash=line_dash,
+        )
         self._add_to_target(state)
-        self._redraw_with_warning_if_state()
+        self.redraw()
         return state
 
-    ######################################################################
-    # 2026-02: Backwards compatibility for <= 0.5.3
-    ######################################################################
 
-    def _warn_context_manager(self, old_name, new_name, coordinates, extra=""):
-        msg = f"The {old_name}() drawing method has been renamed to {new_name}()"
-        if coordinates:
-            msg += (
-                ", and no longer accepts x and y coordinates as parameters. Instead, "
-                f"call move_to(x, y) after entering the {new_name} context."
-            )
-        if extra:
-            msg = msg.removesuffix(".") + f". {extra}"
-        warnings.warn(msg, DeprecationWarning, stacklevel=3)
-
-    # Each of these CamelCase methods, when called on a state, added to that state.
-    # However, when called on a Canvas, they added to that Canvas's root_state. So we
-    # call the drawing method on the target, suppressing warnings in case that target
-    # is a state.
-
-    def Context(self) -> AbstractContextManager[State]:
-        self._warn_context_manager("Context", "state", False)
-
-        target = self if isinstance(self, BaseState) else self.root_state
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            return target.state()
-
-    def ClosedPath(
-        self,
-        x: float | None = None,
-        y: float | None = None,
-    ) -> AbstractContextManager[ClosePath]:
-        self._warn_context_manager(
-            "ClosedPath",
-            "close_path",
-            x is not None or y is not None,
-        )
-
-        target = self if isinstance(self, BaseState) else self.root_state
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            close_path = target.close_path()
-        if x is not None and y is not None:
-            # 4-2026: Backwards compatibility for Toga <= 0.5.4 / Toga Chart <= 0.2.1
-            # This is a weird one. The straightforward approach would be to simply add a
-            # MoveTo to the close_path.drawing_actions. However, while ClosedPath was
-            # documented as a context manager, TogaChart (up to 0.2.1) uses it as a
-            # standalone command, without ever entering it. Used this way, it acts like
-            # a move followed by close; it never *begins* a path, so it can close the
-            # final leg on a path that's already been going.
-
-            # Therefore, unless and until the ClosePath is in fact entered, it needs to
-            # fulfill this edge case. We store x and y on it, and when it's drawn, if
-            # it hasn't been used as a context manager, it moves to these coordinates
-            # before calling context.close_path().
-            close_path.x = x
-            close_path.y = y
-
-            # The target.close_path() method already called a redraw, but we need to
-            # update it now that the ClosedPath knows about its coordinates.
-            self._redraw_with_warning_if_state()
-
-        return close_path
-
-    def Fill(
-        self,
-        x: float | None = None,
-        y: float | None = None,
-        color: ColorT | None = None,
-        fill_rule: FillRule = FillRule.NONZERO,
-    ) -> AbstractContextManager[Fill]:
-        self._warn_context_manager(
-            "Fill",
-            "fill",
-            x is not None or y is not None,
-            extra=(
-                "Additionally, the Canvas.fill() method's color parameter can only be "
-                "provided via keyword. fill_rule is the only argument it accepts "
-                "positionally."
-            ),
-        )
-
-        target = self if isinstance(self, BaseState) else self.root_state
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            # BaseState.fill still uses old signature too.
-            fill = target.fill(color=color, fill_rule=fill_rule)
-        if x is not None and y is not None:
-            fill.drawing_actions.append(MoveTo(x, y))
-        return fill
-
-    def Stroke(
-        self,
-        x: float | None = None,
-        y: float | None = None,
-        color: ColorT | None = None,
-        line_width: float | None = None,
-        line_dash: list[float] | None = None,
-    ) -> AbstractContextManager[Stroke]:
-        self._warn_context_manager(
-            "Stroke",
-            "stroke",
-            x is not None or y is not None,
-            extra=(
-                "Additionally, the Canvas.stroke() method's arguments can only be "
-                "provided as keywords. It does not accept any positional arguments."
-            ),
-        )
-
-        target = self if isinstance(self, BaseState) else self.root_state
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            # BaseState.fill still uses old signature too.
-            stroke = target.stroke(
-                color=color,
-                line_width=line_width,
-                line_dash=line_dash,
-            )
-        if x is not None and y is not None:
-            stroke.drawing_actions.append(MoveTo(x, y))
-        return stroke
-
-    def _redraw_without_warning(self):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            self.redraw()
-
-    def _redraw_with_warning_if_state(self):
-        if isinstance(self, BaseState):
-            # If a drawing method is called on a state, we need to warn about that, but
-            # then silence the additional warning that we'll cause when we internally
-            # call redraw().
-            warnings.warn(
-                (
-                    "Calling drawing methods on a state is deprecated. To add actions "
-                    "to the currently active state, call drawing methods on the canvas."
-                ),
-                DeprecationWarning,
-                stacklevel=3,
-            )
-            self._redraw_without_warning()
-        else:
-            # On a canvas, proceed as usual.
-            self.redraw()
-
-    ######################################################################
-    # End Backwards compatibility
-    ######################################################################
-
-
-class BaseState(DrawingAction, DrawingActionDispatch, ABC):
+class BaseState(DrawingAction, ABC):
     """A base class for all drawing actions that can function as state-saving context
     managers.
     """
@@ -691,17 +591,12 @@ class BaseState(DrawingAction, DrawingActionDispatch, ABC):
     [`Canvas.redraw()`][toga.Canvas.redraw] for the changes to be rendered.
     """
 
-    def __init__(self):
+    def __post_init__(self):
         self.drawing_actions = []
         self._can_be_entered = True
 
     @abstractmethod
     def _draw(self, context: Any) -> None: ...
-
-    @property
-    def _action_target(self):
-        # State itself holds its drawing actions.
-        return self
 
     @property
     def _active_state(self):
@@ -732,149 +627,34 @@ class BaseState(DrawingAction, DrawingActionDispatch, ABC):
         # Don't suppress any exceptions
         return False
 
-    ##########################################################################
-    # 2026-04: Backwards compatibility for <= 0.5.3
-    ##########################################################################
-
-    # These preserve the old signature, and warn about the new one.
-
-    def fill(
-        self,
-        color: ColorT | None | object = NOT_PROVIDED,
-        fill_rule: FillRule = FillRule.NONZERO,
-    ) -> AbstractContextManager[Fill]:
-        fill = Fill(fill_rule=fill_rule, fill_style=color)
-        self._add_to_target(fill)
-        warnings.warn(
-            (
-                "Calling drawing methods on a state is deprecated. To add actions "
-                "to the currently active state, call drawing methods on the canvas. "
-                "Additionally, the Canvas.fill() method's color parameter can only be "
-                "provided via keyword. fill_rule is the only argument it accepts "
-                "positionally."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        self._redraw_without_warning()
-        return fill
-
-    def stroke(
-        self,
-        color: ColorT | None | NOT_PROVIDED = NOT_PROVIDED,
-        line_width: float | None = None,
-        line_dash: list[float] | None = None,
-    ) -> AbstractContextManager[Stroke]:
-        stroke = Stroke(stroke_style=color, line_width=line_width, line_dash=line_dash)
-        self._add_to_target(stroke)
-        warnings.warn(
-            (
-                "Calling drawing methods on a state is deprecated. To add actions "
-                "to the currently active state, call drawing methods on the canvas. "
-                "Additionally, the Canvas.stroke() method's arguments can only be "
-                "provided as keywords. It does not accept any positional arguments."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        self._redraw_without_warning()
-        return stroke
-
-    ###########################################################################
-    # 2026-02: Backwards compatibility for Toga <= 0.5.3
-    ###########################################################################
-
-    def __len__(self) -> int:
-        self._warn_list_methods()
-        return len(self.drawing_actions)
-
-    def __getitem__(self, index: int) -> DrawingAction:
-        self._warn_list_methods()
-        return self.drawing_actions[index]
-
-    def append(self, obj: DrawingAction) -> None:
-        self._warn_list_methods()
-        self.drawing_actions.append(obj)
-        self._redraw_without_warning()
-
-    def insert(self, index: int, obj: DrawingAction) -> None:
-        self._warn_list_methods()
-        self.drawing_actions.insert(index, obj)
-        self._redraw_without_warning()
-
-    def remove(self, obj: DrawingAction) -> None:
-        self._warn_list_methods()
-        self.drawing_actions.remove(obj)
-        self._redraw_without_warning()
-
-    def clear(self) -> None:
-        self._warn_list_methods()
-        self.drawing_actions.clear()
-        self._redraw_without_warning()
-
-    @property
-    def canvas(self) -> Canvas:
-        warnings.warn(
-            "States no longer hold a reference to their canvas.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
-        from .canvas import Canvas
-
-        # Get the first that matches.
-        for canvas in Canvas._instances:
-            if self is canvas.root_state or self in canvas.root_state:
-                return canvas
-
-        return None
-
-    def redraw(self) -> None:
-        warnings.warn(
-            (
-                f"{type(self).__name__}.redraw() is deprecated. Call the canvas's "
-                "redraw() method instead."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
-        from .canvas import Canvas
-
-        # Redraw any canvases that contain self; could be multiple.
-        for canvas in Canvas._instances:
-            if self is canvas.root_state or self in canvas.root_state:
-                canvas.redraw()
-
-    def _warn_list_methods(self) -> None:
-        warnings.warn(
-            (
-                "A state's list-like methods (append, insert, remove, and clear), as "
-                "well as implementing len() and indexing, are deprecated. Manipulate "
-                "its drawing_actions directly, and then call redraw() on the canvas."
-            ),
-            DeprecationWarning,
-            stacklevel=3,
-        )
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
-
 
 @dataclass(repr=False)
 class State(BaseState):
     """The [DrawingAction][toga.widgets.canvas.DrawingAction] representing the
-    [stateh()][toga.Canvas.state] method. Functions as a context manager.
+    [state()][toga.Canvas.state] method. Functions as a context manager.
     """
 
-    def __post_init__(self):
-        super().__init__()
+    _: KW_ONLY
+    fill_style: ColorT | None = color_property()
+    stroke_style: ColorT | None = color_property()
+    line_width: float | None = None
+    line_dash: list[float] | None = None
 
     def _draw(self, context: Any) -> None:
         context.save()
+
+        if self.fill_style is not None:
+            context.set_fill_style(self.fill_style)
+        if self.stroke_style is not None:
+            context.set_stroke_style(self.stroke_style)
+        if self.line_width is not None:
+            context.set_line_width(self.line_width)
+        if self.line_dash is not None:
+            context.set_line_dash(self.line_dash)
+
         for action in self.drawing_actions:
             action._draw(context)
+
         context.restore()
 
 
@@ -884,31 +664,9 @@ class ClosePath(BaseState):
     [close_path()][toga.Canvas.close_path] method. Can function as a context manager.
     """
 
-    def __post_init__(self):
-        super().__init__()
-
-    # Backwards compatibility for Toga <= 0.5.4
-    # See DrawingActionDispatch.ClosedPath for explanation
-    def __enter__(self):
-        super().__enter__()
-
-        if hasattr(self, "x") and hasattr(self, "y"):
-            self.drawing_actions.append(MoveTo(self.x, self.y))
-
-        return self
-
-    # End backwards compatibility
-
     def _draw(self, context: Any) -> None:
         if not (hasattr(self, "_is_open") or self.drawing_actions):
             # Wasn't used as a context manager, nor had drawing actions manually added
-
-            # 4-2026: Backwards compatibility for Toga <= 0.5.4
-            # See DrawingActionDispatch.ClosedPath for explanation
-            if hasattr(self, "x") and hasattr(self, "y"):
-                context.move_to(self.x, self.y)
-            # End backwards compatibility
-
             context.close_path()
             return
 
@@ -924,10 +682,11 @@ class ClosePath(BaseState):
 
 def _assign_style(action, name, color):
     """Determine fill_style/stroke_style based on "actual" arg and color."""
-
-    # Normalize to NOT_PROVIDED if it's the property itself.
-    color = NOT_PROVIDED if color is type(action).color else color
     style = getattr(action, f"{name}_style")
+
+    # For each, normalize to NOT_PROVIDED if it's the property itself.
+    color = NOT_PROVIDED if isinstance(color, color_property) else color
+    style = NOT_PROVIDED if isinstance(style, color_property) else style
 
     if style is not NOT_PROVIDED and color is not NOT_PROVIDED:
         raise TypeError(f"Both {name}_style and color provided")
@@ -948,11 +707,11 @@ class Fill(BaseState):
     # (path), (fill_rule), or (path, fill_rule) usage as in JavaScript.
     fill_rule: FillRule = FillRule.NONZERO
     _: KW_ONLY
-    fill_style: ColorT | None | object = color_property()
-    color: InitVar[ColorT | None | object] = color_property()
+    fill_style: ColorT | None | object = color_property(aliased=True)
+    color: InitVar[ColorT | None | object] = color_property(aliased=True)
 
     def __post_init__(self, color):
-        super().__init__()
+        super().__post_init__()
         self.fill_style = _assign_style(self, "fill", color)
 
     def _draw(self, context: Any) -> None:
@@ -962,13 +721,10 @@ class Fill(BaseState):
 
         if hasattr(self, "_is_open") or self.drawing_actions:
             # Was used as a context manager (or had drawing actions manually added)
-            context.in_fill = True  # 4-2026: Backwards compatibility for Toga <= 0.5.3
             context.begin_path()
 
             for action in self.drawing_actions:
                 action._draw(context)
-
-            context.in_fill = False  # 4-2026: Backwards compatibility for Toga <= 0.5.3
 
         context.fill(self.fill_rule)
         context.restore()
@@ -982,13 +738,13 @@ class Stroke(BaseState):
 
     # Path parameter (positional/keyword) will go here.
     _: KW_ONLY
-    stroke_style: ColorT | None | object = color_property()
-    color: InitVar[ColorT | None | object] = color_property()
+    stroke_style: ColorT | None | object = color_property(aliased=True)
+    color: InitVar[ColorT | None | object] = color_property(aliased=True)
     line_width: float | None = None
     line_dash: list[float] | None = None
 
     def __post_init__(self, color):
-        super().__init__()
+        super().__post_init__()
         self.stroke_style = _assign_style(self, "stroke", color)
 
     def _draw(self, context: Any) -> None:
@@ -1002,13 +758,67 @@ class Stroke(BaseState):
 
         if hasattr(self, "_is_open") or self.drawing_actions:
             # Was used as a context manager (or had drawing actions manually added)
-            context.in_stroke = True  # Backwards compatibility for Toga <= 0.5.3
             context.begin_path()
 
             for action in self.drawing_actions:
                 action._draw(context)
 
-            context.in_stroke = False  # Backwards compatibility for Toga <= 0.5.3
-
         context.stroke()
         context.restore()
+
+
+class TransformState(BaseState, ABC):
+    @abstractmethod
+    def _call_method(self, context: Any) -> None: ...
+
+    def _draw(self, context: Any) -> None:
+        if not (hasattr(self, "_is_open") or self.drawing_actions):
+            # Wasn't used as a context manager (nor had drawing actions manually added)
+            self._call_method(context)
+            return
+
+        context.save()
+        self._call_method(context)
+
+        for action in self.drawing_actions:
+            action._draw(context)
+
+        context.restore()
+
+
+@dataclass(repr=False)
+class Rotate(TransformState):
+    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
+    [rotate()][toga.Canvas.rotate] method. Can function as a context manager.
+    """
+
+    radians: float
+
+    def _call_method(self, context: Any) -> None:
+        context.rotate(self.radians)
+
+
+@dataclass(repr=False)
+class Scale(TransformState):
+    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
+    [scale()][toga.Canvas.scale] method. Can function as a context manager.
+    """
+
+    sx: float
+    sy: float
+
+    def _call_method(self, context: Any) -> None:
+        context.scale(self.sx, self.sy)
+
+
+@dataclass(repr=False)
+class Translate(TransformState):
+    """The [`DrawingAction`][toga.widgets.canvas.DrawingAction] representing the
+    [translate()][toga.Canvas.translate] method. Can function as a context manager.
+    """
+
+    tx: float
+    ty: float
+
+    def _call_method(self, context: Any) -> None:
+        context.translate(self.tx, self.ty)

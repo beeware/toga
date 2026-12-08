@@ -16,26 +16,21 @@ RELATIVE_FILE_PATH = Path("resources/sample.png")
 ABSOLUTE_FILE_PATH = Path(__file__).parent / "resources/sample.png"
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 @pytest.mark.parametrize(
     "args, kwargs",
     [
         # Fully qualified path
         ((ABSOLUTE_FILE_PATH,), {}),
         ((), {"src": ABSOLUTE_FILE_PATH}),
-        ((), {"path": ABSOLUTE_FILE_PATH}),
         # Fully qualified string
         ((f"{ABSOLUTE_FILE_PATH}",), {}),
         ((), {"src": f"{ABSOLUTE_FILE_PATH}"}),
-        ((), {"path": f"{ABSOLUTE_FILE_PATH}"}),
         # Relative path
         ((RELATIVE_FILE_PATH,), {}),
         ((), {"src": RELATIVE_FILE_PATH}),
-        ((), {"path": RELATIVE_FILE_PATH}),
         # Relative string
         ((f"{RELATIVE_FILE_PATH}",), {}),
         ((), {"src": f"{RELATIVE_FILE_PATH}"}),
-        ((), {"path": f"{RELATIVE_FILE_PATH}"}),
     ],
 )
 def test_create_from_file(app, args, kwargs):
@@ -65,7 +60,6 @@ MISSING_ABSOLUTE_PATH = Path.home() / "does/not/exist/image.jpg"
 MISSING_RELATIVE_PATH = Path("does/not/exist/image.jpg")
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 @pytest.mark.parametrize(
     "args, kwargs",
     [
@@ -75,19 +69,15 @@ MISSING_RELATIVE_PATH = Path("does/not/exist/image.jpg")
         # Absolute path
         ((MISSING_ABSOLUTE_PATH,), {}),
         ((), {"src": MISSING_ABSOLUTE_PATH}),
-        ((), {"path": MISSING_ABSOLUTE_PATH}),
         # Absolute string
         ((f"{MISSING_ABSOLUTE_PATH}",), {}),
         ((), {"src": f"{MISSING_ABSOLUTE_PATH}"}),
-        ((), {"path": f"{MISSING_ABSOLUTE_PATH}"}),
         # Relative path
         ((MISSING_RELATIVE_PATH,), {}),
-        ((), {"src": f"{MISSING_RELATIVE_PATH}"}),
-        ((), {"path": f"{MISSING_RELATIVE_PATH}"}),
+        ((), {"src": MISSING_RELATIVE_PATH}),
         # Relative string
         ((f"{MISSING_RELATIVE_PATH}",), {}),
         ((), {"src": f"{MISSING_RELATIVE_PATH}"}),
-        ((), {"path": f"{MISSING_RELATIVE_PATH}"}),
     ],
 )
 def test_create_with_nonexistent_file(app, args, kwargs):
@@ -99,13 +89,11 @@ def test_create_with_nonexistent_file(app, args, kwargs):
 BYTES = ABSOLUTE_FILE_PATH.read_bytes()
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 @pytest.mark.parametrize(
     "args, kwargs",
     [
         ((BYTES,), {}),
         ((), {"src": BYTES}),
-        ((), {"data": BYTES}),
         # Other "lump of bytes" data types
         ((bytearray(BYTES),), {}),
         ((memoryview(BYTES),), {}),
@@ -197,34 +185,6 @@ def test_create_from_toga_image(app):
 
     assert isinstance(toga_image_2, toga.Image)
     assert toga_image_2.size == (144, 72)
-
-
-@pytest.mark.parametrize("kwargs", [{"data": BYTES}, {"path": ABSOLUTE_FILE_PATH}])
-def test_deprecated_arguments(kwargs):
-    with pytest.deprecated_call():
-        toga.Image(**kwargs)
-
-
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
-@pytest.mark.parametrize(
-    "args, kwargs",
-    [
-        # One positional, one keyword
-        ((ABSOLUTE_FILE_PATH,), {"data": BYTES}),
-        ((ABSOLUTE_FILE_PATH,), {"path": ABSOLUTE_FILE_PATH}),
-        # Two keywords
-        ((), {"data": BYTES, "path": ABSOLUTE_FILE_PATH}),
-        # All three
-        ((ABSOLUTE_FILE_PATH,), {"data": BYTES, "path": ABSOLUTE_FILE_PATH}),
-    ],
-)
-def test_too_many_arguments(args, kwargs):
-    """If multiple arguments are supplied, an error is raised."""
-    with pytest.raises(
-        TypeError,
-        match=r"Received multiple arguments to constructor.",
-    ):
-        toga.Image(*args, **kwargs)
 
 
 def test_dimensions(app):

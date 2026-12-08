@@ -1,6 +1,6 @@
 import asyncio
 import gc
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -27,6 +27,22 @@ def test_noop_handler():
 
     # This does nothing, but doesn't raise an error, and returns None
     assert wrapped("arg1", "arg2", kwarg1=3, kwarg2=4) is None
+
+
+def test_noop_handler_with_process_args():
+    """Argument processing can be provided, but won't be evaluated on a no-op."""
+    obj = Mock()
+    process_args = Mock()
+
+    wrapped = wrapped_handler(obj, None, process_args=process_args)
+
+    assert wrapped._raw is None
+
+    # This does nothing, but doesn't raise an error, and returns None
+    assert wrapped("arg1", "arg2", kwarg1=3, kwarg2=4) is None
+
+    # Cleanup method was invoked
+    process_args.assert_not_called()
 
 
 def test_noop_handler_with_cleanup():
@@ -100,7 +116,7 @@ def test_function_handler_error(capsys):
     def handler(*args, **kwargs):
         handler_call["args"] = args
         handler_call["kwargs"] = kwargs
-        raise Exception("Problem in handler")
+        raise RuntimeError("Problem in handler")
 
     wrapped = wrapped_handler(obj, handler)
 
@@ -120,6 +136,46 @@ def test_function_handler_error(capsys):
         "Error in handler: Problem in handler\nTraceback (most recent call last):\n"
         in capsys.readouterr().err
     )
+
+
+def test_function_handler_with_process_args():
+    """A function handler can process arguments on activation."""
+    obj = Mock()
+    process_args = Mock(
+        side_effect=[
+            None,
+            (("arg1", "arg2"), {"kwarg1": 3, "kwarg2": 4}),
+        ]
+    )
+    handler_call = {"count": 0}
+
+    def handler(*args, **kwargs):
+        handler_call["count"] += 1
+        handler_call["args"] = args
+        handler_call["kwargs"] = kwargs
+        return 42
+
+    wrapped = wrapped_handler(obj, handler, process_args=process_args)
+
+    # Raw handler is the original function
+    assert wrapped._raw == handler
+
+    # Invoke handler twice.
+    assert wrapped("arg1a", "arg2a", kwarg1=5, kwarg2=6) is None
+    assert wrapped("arg1b", "arg2b", kwarg1=7, kwarg2=8) == 42
+
+    # Handler arguments are as expected.
+    assert handler_call == {
+        "count": 1,
+        "args": (obj, "arg1", "arg2"),
+        "kwargs": {"kwarg1": 3, "kwarg2": 4},
+    }
+
+    # Condition method was invoked twice
+    assert process_args.mock_calls == [
+        call(obj, "arg1a", "arg2a", kwarg1=5, kwarg2=6),
+        call(obj, "arg1b", "arg2b", kwarg1=7, kwarg2=8),
+    ]
 
 
 def test_function_handler_with_cleanup():
@@ -186,170 +242,6 @@ def test_function_handler_with_cleanup_error(capsys):
     )
 
 
-######################################################################
-# 2025-02: Generator handlers deprecated in 0.5.0
-######################################################################
-
-
-async def test_generator_handler():
-    """A generator can be used as a handler."""
-    obj = Mock()
-    handler_call = {}
-
-    def handler(*args, **kwargs):
-        handler_call["args"] = args
-        handler_call["kwargs"] = kwargs
-        yield 0.01  # A short sleep
-        handler_call["slept"] = True
-        yield  # A yield without a sleep
-        handler_call["done"] = True
-        return 42
-
-    wrapped = wrapped_handler(obj, handler)
-
-    # Raw handler is the original generator
-    assert wrapped._raw == handler
-
-    # Invoke the handler, and run until it is complete. Raises a deprecation warning.
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Use of generators for async handlers has been deprecated;",
-    ):
-        assert await wrapped("arg1", "arg2", kwarg1=3, kwarg2=4) == 42
-
-    # Handler arguments are as expected.
-    assert handler_call == {
-        "args": (obj, "arg1", "arg2"),
-        "kwargs": {"kwarg1": 3, "kwarg2": 4},
-        "slept": True,
-        "done": True,
-    }
-
-
-async def test_generator_handler_error(capsys):
-    """A generator can raise an error."""
-    obj = Mock()
-    handler_call = {}
-
-    def handler(*args, **kwargs):
-        handler_call["args"] = args
-        handler_call["kwargs"] = kwargs
-        yield 0.01  # A short sleep
-        raise Exception("Problem in handler")
-
-    wrapped = wrapped_handler(obj, handler)
-
-    # Raw handler is the original generator
-    assert wrapped._raw == handler
-
-    # Invoke the handler; raises a deprecation warning, return value is None due to
-    # exception.
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Use of generators for async handlers has been deprecated;",
-    ):
-        assert await wrapped("arg1", "arg2", kwarg1=3, kwarg2=4) is None
-
-    # Handler arguments are as expected.
-    assert handler_call == {
-        "args": (obj, "arg1", "arg2"),
-        "kwargs": {"kwarg1": 3, "kwarg2": 4},
-    }
-
-    # Evidence of the handler cleanup error is in the log.
-    assert (
-        "Error in long running handler: Problem in handler\n"
-        "Traceback (most recent call last):\n" in capsys.readouterr().err
-    )
-
-
-async def test_generator_handler_with_cleanup():
-    """A generator can have cleanup."""
-    obj = Mock()
-    cleanup = Mock()
-    handler_call = {}
-
-    def handler(*args, **kwargs):
-        handler_call["args"] = args
-        handler_call["kwargs"] = kwargs
-        yield 0.01  # A short sleep
-        handler_call["slept"] = True
-        yield  # A yield without a sleep
-        handler_call["done"] = True
-        return 42
-
-    wrapped = wrapped_handler(obj, handler, cleanup=cleanup)
-
-    # Raw handler is the original generator
-    assert wrapped._raw == handler
-
-    # Invoke the handler; raises a deprecation warning
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Use of generators for async handlers has been deprecated;",
-    ):
-        assert await wrapped("arg1", "arg2", kwarg1=3, kwarg2=4) == 42
-
-    # Handler arguments are as expected.
-    assert handler_call == {
-        "args": (obj, "arg1", "arg2"),
-        "kwargs": {"kwarg1": 3, "kwarg2": 4},
-        "slept": True,
-        "done": True,
-    }
-
-    # Cleanup method was invoked
-    cleanup.assert_called_once_with(obj, 42)
-
-
-async def test_generator_handler_with_cleanup_error(capsys):
-    """A generator can raise an error during cleanup."""
-    obj = Mock()
-    cleanup = Mock(side_effect=Exception("Problem in cleanup"))
-    handler_call = {}
-
-    def handler(*args, **kwargs):
-        handler_call["args"] = args
-        handler_call["kwargs"] = kwargs
-        yield 0.01  # A short sleep
-        handler_call["slept"] = True
-        yield  # A yield without a sleep
-        handler_call["done"] = True
-        return 42
-
-    wrapped = wrapped_handler(obj, handler, cleanup=cleanup)
-
-    # Raw handler is the original generator
-    assert wrapped._raw == handler
-
-    # Invoke the handler; raises a deprecation warning, error in cleanup is swallowed
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Use of generators for async handlers has been deprecated;",
-    ):
-        assert await wrapped("arg1", "arg2", kwarg1=3, kwarg2=4) == 42
-
-    # Handler arguments are as expected.
-    assert handler_call == {
-        "args": (obj, "arg1", "arg2"),
-        "kwargs": {"kwarg1": 3, "kwarg2": 4},
-        "slept": True,
-        "done": True,
-    }
-
-    # Cleanup method was invoked
-    cleanup.assert_called_once_with(obj, 42)
-
-    # Evidence of the handler cleanup error is in the log.
-    assert (
-        "Error in long running handler cleanup: Problem in cleanup\n"
-        "Traceback (most recent call last):\n" in capsys.readouterr().err
-    )
-
-
-######################################################################
-
-
 async def test_coroutine_handler():
     """A coroutine can be used as a handler."""
     obj = Mock()
@@ -387,7 +279,7 @@ async def test_coroutine_handler_error(capsys):
         handler_call["args"] = args
         handler_call["kwargs"] = kwargs
         await asyncio.sleep(0.01)  # A short sleep
-        raise Exception("Problem in handler")
+        raise RuntimeError("Problem in handler")
 
     wrapped = wrapped_handler(obj, handler)
 
@@ -480,6 +372,33 @@ async def test_coroutine_handler_with_cleanup_error(capsys):
     )
 
 
+async def test_generator_handler():
+    """A generator cannot be used as a handler."""
+    obj = Mock()
+    handler_call = {}
+
+    def handler(*args, **kwargs):
+        handler_call["args"] = args
+        handler_call["kwargs"] = kwargs
+        yield 0.01  # A short sleep
+        handler_call["slept"] = True
+        yield  # A yield without a sleep
+        handler_call["done"] = True
+        return 42
+
+    wrapped = wrapped_handler(obj, handler)
+
+    # Raw handler is the original generator
+    assert wrapped._raw == handler
+
+    # Invoke the handler; an error will be raised
+    with pytest.raises(
+        ValueError,
+        match=r"Generators cannot be used as handlers",
+    ):
+        wrapped("arg1", "arg2", kwarg1=3, kwarg2=4)
+
+
 def test_native_handler():
     """A native function can be used as a handler."""
     obj = Mock()
@@ -495,7 +414,7 @@ def test_native_handler():
 
 async def test_async_result_non_comparable():
     """An async result can't be compared or evaluated."""
-    result = ExampleAsyncResult(None)
+    result = ExampleAsyncResult()
 
     # repr for the result is useful
     assert repr(result).startswith("<Async Test result; future=<Future pending")
@@ -504,39 +423,47 @@ async def test_async_result_non_comparable():
 
     with pytest.raises(
         RuntimeError,
-        match=r"Can't check Test result directly; use await or an on_result handler",
+        match=r"Can't check Test result directly; use await",
     ):
         _ = result == 42
 
     with pytest.raises(
         RuntimeError,
-        match=r"Can't check Test result directly; use await or an on_result handler",
+        match=r"Can't check Test result directly; use await",
     ):
         _ = result < 42
 
     with pytest.raises(
         RuntimeError,
-        match=r"Can't check Test result directly; use await or an on_result handler",
+        match=r"Can't check Test result directly; use await",
     ):
         _ = result <= 42
 
     with pytest.raises(
         RuntimeError,
-        match=r"Can't check Test result directly; use await or an on_result handler",
+        match=r"Can't check Test result directly; use await",
     ):
         _ = result > 42
 
     with pytest.raises(
         RuntimeError,
-        match=r"Can't check Test result directly; use await or an on_result handler",
+        match=r"Can't check Test result directly; use await",
     ):
         _ = result >= 42
 
     with pytest.raises(
         RuntimeError,
-        match=r"Can't check Test result directly; use await or an on_result handler",
+        match=r"Can't check Test result directly; use await",
     ):
         _ = result != 42
+
+    # Truthiness must raise the same helpful error (regression:
+    # __bool__ carried an extra parameter, so bool() raised TypeError).
+    with pytest.raises(
+        RuntimeError,
+        match=r"Can't check Test result directly; use await",
+    ):
+        _ = bool(result)
 
 
 async def test_async_result():
@@ -635,99 +562,6 @@ async def test_simple_handler_coroutine():
         "args": ("arg1", "arg2"),
         "kwargs": {"kwarg1": 3, "kwarg2": 4},
     }
-
-
-######################################################################
-# 2023-12: Backwards compatibility for <= 0.4.0
-######################################################################
-
-
-async def test_async_result_sync():
-    """The deprecated behavior of using a synchronous result handler is supported."""
-    on_result = Mock()
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Synchronous `on_result` handlers have been deprecated;",
-    ):
-        result = ExampleAsyncResult(on_result)
-
-    result.set_result(42)
-
-    # Evaluate the future
-    async_answer = await result.future
-
-    # The answer was returned, and passed to the callback
-    assert async_answer == 42
-    on_result.assert_called_once_with(42)
-
-
-async def test_async_result_cancelled_sync():
-    """A deprecated on_result handler won't be fired on a cancelled future."""
-    on_result = Mock()
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Synchronous `on_result` handlers have been deprecated;",
-    ):
-        result = ExampleAsyncResult(on_result)
-
-    # cancel the future.
-    result.future.cancel()
-
-    result.set_result(42)
-
-    # Evaluate the future. This will raise an error
-    with pytest.raises(asyncio.CancelledError):
-        await result.future
-
-    # The callback wasn't called
-    on_result.assert_not_called()
-
-
-async def test_async_exception_sync():
-    """A deprecated on_result handler can raise an exception."""
-    on_result = Mock()
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Synchronous `on_result` handlers have been deprecated;",
-    ):
-        result = ExampleAsyncResult(on_result)
-
-    result.set_exception(ValueError("Bad stuff"))
-
-    # Evaluate the future; this will raise an exception
-    with pytest.raises(ValueError, match=r"Bad stuff"):
-        await result.future
-
-    # The answer was returned, and passed to the callback
-    on_result.assert_called_once()
-    assert on_result.call_args[0] == (None,)
-    assert isinstance(on_result.call_args[1]["exception"], ValueError)
-
-
-async def test_async_exception_cancelled_sync():
-    """An async result can raise an exception even if the future is cancelled."""
-    on_result = Mock()
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Synchronous `on_result` handlers have been deprecated;",
-    ):
-        result = ExampleAsyncResult(on_result)
-
-    # Cancel the future
-    result.future.cancel()
-
-    result.set_exception(ValueError("Bad stuff"))
-
-    # Evaluate the future. This will raise an error
-    with pytest.raises(asyncio.CancelledError):
-        await result.future
-
-    # The callback wasn't called
-    on_result.assert_not_called()
 
 
 def test_weakref_function_call():

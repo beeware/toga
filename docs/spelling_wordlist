@@ -40,6 +40,7 @@ CMD
 codebase
 codepoint
 CommandSet
+context's
 coroutine
 cryptographically
 CSS
@@ -52,6 +53,7 @@ DetailedLists
 dev
 dialogs
 Diataxis
+distribution's
 Django
 DLL
 DLLs
@@ -70,12 +72,15 @@ Flatpak
 Flexbox
 fosstodon
 FreeBSD
+freedesktop
 GBulb
+GdkPixbuf
 GeoClue
 geolocation
 getter
 GIO
 GLib
+Glycin
 GMail
 GObject
 Gradle
@@ -103,7 +108,9 @@ KDE
 KWin
 libadwaita
 libhelium
+lifecycle
 linters
+list's
 ListSource
 macOS
 MainWindow
@@ -119,6 +126,7 @@ namespace
 NumberInput
 NumberInput's
 NumLock
+OneDrive
 OpenStreetMap
 OpenSUSE
 OptionContainer
@@ -190,6 +198,8 @@ subdirectories
 subdirectory
 submodule
 subpackage
+subprocess
+subprocesses
 substring
 substrings
 Sur
@@ -206,6 +216,7 @@ TextView
 TimeInput
 tldr
 Todo
+Toga's
 toolbar
 toolbars
 Toolbars
@@ -229,6 +240,7 @@ unminimized
 unselectable
 validator
 validators
+value's
 ValueSource
 ValueSources
 Ventura
@@ -243,7 +255,6 @@ WebViews
 WGS
 whitespace
 widget's
-Winforms
 WinForms
 WinUI
 WxPython

@@ -3,7 +3,6 @@ from unittest.mock import Mock
 import pytest
 
 import toga
-from toga.platform import get_factory
 from toga.style import Pack
 from toga_dummy.utils import (
     EventLog,
@@ -15,21 +14,6 @@ from toga_dummy.utils import (
 )
 
 from ..utils import ExampleLeafWidget, ExampleWidget
-
-
-# Represent a hypothetical user-created widget class that does create and assign a valid
-# implementation, but doesn't do so in _create(). This is to assist with migration for
-# existing user code written before #2942 reorganized widget initialization.
-#
-# Right now this only issues a warning. Unfortunately it only works if the _impl is
-# set *before* super().__init__; any existing code that does so afterward will raise an
-# exception.
-class WidgetSubclassWithoutCreate(toga.Widget):
-    def __init__(self, *args, **kwargs):
-        self.factory = get_factory()
-        self._impl = self.factory.Widget(interface=self)
-
-        super().__init__(*args, **kwargs)
 
 
 @pytest.fixture
@@ -349,8 +333,9 @@ def test_reparent_child_to_self(widget):
     # as the widget was already a child
     assert_action_not_performed(widget, "add child")
 
-    # The widget's layout has been refreshed
-    assert_action_performed_with(widget, "refresh")
+    # The widget's layout has *not* been refreshed,
+    # as the widget was already a child
+    assert_action_not_performed(widget, "refresh")
 
 
 def test_insert_child_into_leaf():
@@ -643,8 +628,9 @@ def test_insert_reparent_child_to_self(widget):
     # as the widget was already a child
     assert_action_not_performed(widget, "insert child")
 
-    # The widget's layout has been refreshed
-    assert_action_performed_with(widget, "refresh")
+    # The widget's layout has *not* been refreshed,
+    # as the widget was already a child
+    assert_action_not_performed(widget, "refresh")
 
 
 def test_remove_child_from_leaf():
@@ -1255,9 +1241,10 @@ def test_one_apply_during_init():
 
 
 def test_widget_with_no_create():
-    """Creating a widget with no _create() method issues a warning."""
-    with pytest.warns(
-        RuntimeWarning,
-        match=r"Widgets should create and return their implementation",
-    ):
+    """A widget subclass that doesn't define _create() can't be instantiated."""
+
+    class WidgetSubclassWithoutCreate(toga.Widget):
+        pass
+
+    with pytest.raises(TypeError, match=r"abstract method '?_create'?"):
         WidgetSubclassWithoutCreate()

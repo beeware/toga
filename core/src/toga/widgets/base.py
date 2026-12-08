@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from builtins import id as identifier
 from functools import cached_property
 from os import environ
 from typing import TYPE_CHECKING, Any, TypeVar
-from warnings import warn
 
 from travertino.node import Node
 from travertino.style import BaseStyle
@@ -69,10 +68,17 @@ class Widget(Node, PackMixin, ABC):
 
         This is an abstract base class; it cannot be instantiated.
 
+        Properties provided by the widget's style can also be passed as constructor
+        keyword arguments, or read and written directly on the widget. For example,
+        `widget.margin = 10` is equivalent to `widget.style.margin = 10`.
+        By default, the widget will use [Pack](/reference/api/style/pack.md),
+        style attributes, but Toga allows for other style representations.
+
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style
             will be applied to the widget.
-        :param kwargs: Initial style properties.
+        :param kwargs: Initial style properties. These override any matching
+            properties on the `style` argument.
         """
         if style is None:
             style = Pack(**kwargs)
@@ -94,25 +100,7 @@ class Widget(Node, PackMixin, ABC):
         self._window: Window | None = None
         self._app: App | None = None
 
-        ##################################################################
-        # 2024-12: Backwards compatibility for Toga < 0.5.0
-        ##################################################################
-
-        # Just in case we're working with a third-party widget created before
-        # the _create() mechanism was added, which has already defined its
-        # implementation. We still want to call _create(), to issue the warning and
-        # inform users about where they should be creating the implementation, but if
-        # there already is one, we don't want to do the assignment and thus replace it
-        # with None.
-
-        impl = self._create()
-
-        if not hasattr(self, "_impl"):
-            self._impl = impl
-
-        #############################
-        # End backwards compatibility
-        #############################
+        self._impl = self._create()
 
         self.applicator = TogaApplicator()
 
@@ -120,29 +108,12 @@ class Widget(Node, PackMixin, ABC):
     def factory(self):
         return get_factory()
 
+    @abstractmethod
     def _create(self) -> Any:
         """Create a platform-specific implementation of this widget.
 
-        A subclass of Widget should redefine this method to return its implementation.
+        A subclass of Widget must define this method to return its implementation.
         """
-        ##################################################################
-        # 2024-12: Backwards compatibility for Toga < 0.5.0
-        ##################################################################
-
-        # When this is removed, _create can be decorated as @abstractmethod.
-
-        warn(
-            (
-                "Widgets should create and return their implementation in ._create(). "
-                "This will be an exception in a future version."
-            ),
-            RuntimeWarning,
-            stacklevel=2,
-        )
-
-        #############################
-        # End backwards compatibility
-        #############################
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__}:0x{identifier(self):x}>"
@@ -186,6 +157,7 @@ class Widget(Node, PackMixin, ABC):
         :raises ValueError: If this widget cannot have children.
         """
         self._assert_can_have_children()
+        added = False
         for child in children:
             if child.parent is not self:
                 # remove from old parent
@@ -203,9 +175,11 @@ class Widget(Node, PackMixin, ABC):
                 super().add(child)
 
                 self._impl.add_child(child._impl)
+                added = True
 
         # Whatever layout we're a part of needs to be refreshed
-        self.refresh()
+        if added:
+            self.refresh()
 
     def insert(self, index: int, child: Widget) -> None:
         """Insert a widget as a child of this widget.
@@ -237,8 +211,8 @@ class Widget(Node, PackMixin, ABC):
 
             self._impl.insert_child(index, child._impl)
 
-        # Whatever layout we're a part of needs to be refreshed
-        self.refresh()
+            # Whatever layout we're a part of needs to be refreshed
+            self.refresh()
 
     def index(self, child: Widget) -> int:
         """Get the index of a widget in the list of children of this widget.

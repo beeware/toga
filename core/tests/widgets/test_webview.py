@@ -10,6 +10,7 @@ from toga_dummy.utils import (
     assert_action_performed,
     assert_action_performed_with,
     attribute_value,
+    attribute_values,
 )
 from toga_dummy.widgets.webview import WebView as DummyWebView
 
@@ -165,6 +166,18 @@ async def test_load_url(widget, url):
     assert attribute_value(widget, "loaded_future") is None
 
 
+def test_url_empty(widget):
+    """An empty URL clears the WebView, as None does."""
+    # Assert an actual value for the URL
+    widget.url = "https://example.com"
+    assert widget.url == "https://example.com"
+    # Set the URL to an empty value
+    widget.url = ""
+    assert widget.url is None
+    # The backend is given None, not ""
+    assert attribute_values(widget, "url")[-1] is None
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -187,13 +200,21 @@ async def test_invalid_url(widget, url):
         await widget.load_url(url)
 
 
-def test_set_content(widget):
+@pytest.mark.parametrize(
+    ("content_url", "root_url"),
+    [
+        ("https://example.com", "https://example.com"),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_set_content(widget, content_url, root_url):
     """Static HTML content can be loaded into the page."""
-    widget.set_content("https://example.com", "<h1>Fancy page</h1>")
+    widget.set_content(content_url, "<h1>Fancy page</h1>")
     assert_action_performed_with(
         widget,
         "set content",
-        root_url="https://example.com",
+        root_url=root_url,
         content="<h1>Fancy page</h1>",
     )
 
@@ -231,9 +252,7 @@ async def test_evaluate_javascript(widget):
     # Attempting to use or compare the result raises an error
     with pytest.raises(
         RuntimeError,
-        match=(
-            r"Can't check JavaScript result directly; use await or an on_result handler"
-        ),
+        match=r"Can't check JavaScript result directly; use await",
     ):
         _ = result == 42
 
@@ -255,36 +274,6 @@ async def test_evaluate_javascript_async(widget):
     assert_action_performed(widget, "evaluate_javascript")
 
     assert result == 42
-
-
-async def test_evaluate_javascript_sync(widget):
-    """Deprecated sync handlers can be used for Javascript evaluation."""
-
-    # An async task that simulates evaluation of Javascript after a delay
-    async def delayed_page_load():
-        await asyncio.sleep(0.1)
-
-        # Complete the Javascript
-        widget._impl.simulate_javascript_result(42)
-
-    asyncio.create_task(delayed_page_load())
-
-    on_result_handler = Mock()
-
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"Synchronous `on_result` handlers have been deprecated;",
-    ):
-        result = await widget.evaluate_javascript(
-            "test(1);", on_result=on_result_handler
-        )
-
-    assert_action_performed(widget, "evaluate_javascript")
-
-    assert result == 42
-
-    # The async handler was invoked
-    on_result_handler.assert_called_once_with(42)
 
 
 async def test_retrieve_cookies(widget):
@@ -404,10 +393,7 @@ def test_navigation_starting_sync(widget, initial_url, url, final_url):
     """Navigation can be controlled by a synchronous handler."""
 
     def handler(widget, url, **kwargs):
-        if url == "https://beeware.org":
-            return True
-        else:
-            return False
+        return url == "https://beeware.org"
 
     widget.url = initial_url
     widget.on_navigation_starting = handler
@@ -415,6 +401,34 @@ def test_navigation_starting_sync(widget, initial_url, url, final_url):
     # test navigation to the URL
     widget._impl.simulate_navigation_starting(url)
     assert widget.url == final_url
+
+
+def test_navigation_starting_sync_loads_once(widget):
+    """A synchronous handler that allows navigation doesn't start it again."""
+
+    def handler(widget, url, **kwargs):
+        return True
+
+    widget.on_navigation_starting = handler
+
+    widget._impl.simulate_navigation_starting("https://beeware.org")
+    assert widget.url == "https://beeware.org"
+    # The backend's own navigation is the only one; the URL isn't set a second time.
+    assert attribute_values(widget, "url").count("https://beeware.org") == 1
+
+
+def test_navigation_starting_sync_non_http(widget, capsys):
+    """A synchronous handler can allow a URL that can't be set directly."""
+
+    def handler(widget, url, **kwargs):
+        return True
+
+    widget.on_navigation_starting = handler
+
+    # e.g., a backend asking about the about:blank base URL used by `content`
+    widget._impl.simulate_navigation_starting("about:blank")
+    assert widget.url == "about:blank"
+    assert "Error in handler cleanup" not in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -430,10 +444,7 @@ async def test_navigation_starting_async(widget, initial_url, url, final_url):
     """Navigation can be controlled by an async handler."""
 
     async def handler(widget, url, **kwargs):
-        if url == "https://beeware.org":
-            return True
-        else:
-            return False
+        return url == "https://beeware.org"
 
     widget.url = initial_url
     widget.on_navigation_starting = handler

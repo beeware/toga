@@ -2,17 +2,12 @@ from __future__ import annotations
 
 import importlib
 import os
-import warnings
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
-from warnings import warn
 
 import toga
 from toga.platform import entry_points, get_factory
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
 
 if TYPE_CHECKING:
     from typing import TypeAlias
@@ -110,54 +105,15 @@ class ImageConverter(Protocol):
         """
 
 
-NOT_PROVIDED = object()
-
-
 class Image:
-    def __init__(
-        self,
-        src: ImageContentT = NOT_PROVIDED,
-        *,
-        path: object = NOT_PROVIDED,  # DEPRECATED
-        data: object = NOT_PROVIDED,  # DEPRECATED
-    ):
+    def __init__(self, src: ImageContentT):
         """Create a new image.
 
         :param src: The source from which to load the image. Can be any valid
             [`ImageContentT`][toga.images.ImageContentT] type.
-        :param path: **DEPRECATED** - Use `src`.
-        :param data: **DEPRECATED** - Use `src`.
         :raises FileNotFoundError: If a path is provided, but that path does not exist.
         :raises ValueError: If the source cannot be loaded as an image.
         """
-        ######################################################################
-        # 2023-11: Backwards compatibility for <= 0.4.0
-        ######################################################################
-        num_provided = sum(arg is not NOT_PROVIDED for arg in (src, path, data))
-        if num_provided > 1:
-            raise TypeError("Received multiple arguments to constructor.")
-        if num_provided == 0:
-            raise TypeError(
-                "Image.__init__() missing 1 required positional argument: 'src'"
-            )
-        if path is not NOT_PROVIDED:
-            src = path
-            warn(
-                "Path argument is deprecated, use src instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-        elif data is not NOT_PROVIDED:
-            src = data
-            warn(
-                "Data argument is deprecated, use src instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-        ######################################################################
-        # End backwards compatibility
-        ######################################################################
-
         self.factory = get_factory()
         self._path = None
 
