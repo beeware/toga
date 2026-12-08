@@ -227,6 +227,13 @@ class App:
         # 2: Dark
         return UIScreen.mainScreen.traitCollection.userInterfaceStyle == 2
 
+    def get_high_contrast_state(self):
+        # UIAccessibilityContrast is an enum with the following values:
+        # -1: Unspecified
+        # 0: Normal
+        # 1: High (the "Increase Contrast" accessibility setting)
+        return UIScreen.mainScreen.traitCollection.accessibilityContrast == 1
+
     ######################################################################
     # App capabilities
     ######################################################################
