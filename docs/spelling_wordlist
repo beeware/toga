@@ -7,6 +7,7 @@ amongst
 AndroidX
 api
 APIs
+APNs
 App
 AppKit
 AppleTV
@@ -64,6 +65,7 @@ elementaryOS
 elementaryOS's
 Embedder
 FastAPI
+FCM
 Flatpak
 Flexbox
 fosstodon
@@ -202,6 +204,7 @@ taRpnCalcTG
 tauOS
 tauOS's
 testbed
+TestFlight
 TestPyPI
 TextInput
 TextView

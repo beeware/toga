@@ -150,3 +150,18 @@ class AlarmDelivery(Enum):
     """The alarm came due while the app wasn't able to run code, and the user didn't tap
     its notification. The handler is called the next time the app starts, or comes to
     the foreground."""
+
+
+##########################################################################
+# Push messages
+##########################################################################
+
+
+class PushDelivery(Enum):
+    """How a push message reached the app."""
+
+    RECEIVED = 0
+    """The message arrived while the app was in the foreground."""
+
+    ACTIVATED = 1
+    """The user tapped the message's notification."""

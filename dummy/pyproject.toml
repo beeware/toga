@@ -64,6 +64,7 @@ Font = "toga_dummy.fonts:Font"
 Icon = "toga_dummy.icons:Icon"
 Image = "toga_dummy.images:Image"
 Paths = "toga_dummy.paths:Paths"
+Push = "toga_dummy.push:Push"
 dialogs = "toga_dummy.dialogs"
 resources = "toga_dummy.resources"
 
