@@ -35,16 +35,21 @@ def test_no_camera(monkeypatch, app):
         _ = app.camera
 
 
-def test_barcode_format_all_values():
-    """All expected BarcodeFormat members can be enumerated and cross-referenced.
-
-    A common real-world use case is building a selection list for users to choose
-    which barcode types to scan for.
-    """
-    all_types = list(BarcodeFormat)
-    assert len(all_types) == 7
-    names = {str(t) for t in all_types}
-    assert names == {"Qr", "Code128", "Ean13", "Ean8", "Pdf417", "Aztec", "Data_Matrix"}
+@pytest.mark.parametrize(
+    "code_type, name",
+    [
+        (BarcodeFormat.QR, "Qr"),
+        (BarcodeFormat.CODE128, "Code128"),
+        (BarcodeFormat.EAN13, "Ean13"),
+        (BarcodeFormat.EAN8, "Ean8"),
+        (BarcodeFormat.PDF417, "Pdf417"),
+        (BarcodeFormat.AZTEC, "Aztec"),
+        (BarcodeFormat.DATA_MATRIX, "Data_Matrix"),
+    ],
+)
+def test_barcode_format_str(code_type, name):
+    """Each BarcodeFormat has a readable name, for use in a selection list."""
+    assert str(code_type) == name
 
 
 @pytest.mark.parametrize(
@@ -335,13 +340,12 @@ def test_start_scanning_with_code_type(app, code_type):
 
 
 def test_start_scanning_with_single_code_type(app):
-    """A single BarcodeFormat value (not wrapped in a list) is accepted."""
+    """A single BarcodeFormat value (not wrapped in a list) is accepted as the first
+    argument."""
     app.camera._impl._has_permission = 1
     app.camera._impl.simulate_scan("single_qr")
 
-    result = app.loop.run_until_complete(
-        app.camera.start_scanning(code_types=BarcodeFormat.QR)
-    )
+    result = app.loop.run_until_complete(app.camera.start_scanning(BarcodeFormat.QR))
 
     assert result == "single_qr"
     assert_action_performed_with(

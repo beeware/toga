@@ -148,12 +148,12 @@ class Camera:
     def on_detection(self) -> Callable:
         """A handler to invoke when a barcode is detected during scanning.
 
-        The callback receives the camera as the first argument, and the detected content
-        as a keyword argument: ``on_detection(camera, content=content)``.
+        The handler receives the camera as the first argument, and the detected content
+        as a keyword argument: `on_detection(camera, content=content)`.
 
-        If scanning was started with ``continuous=True``, the callback will be invoked
-        each time a barcode is detected. If ``continuous=False`` (the default), the
-        callback is invoked once before scanning stops automatically.
+        If scanning was started with `continuous=True`, the handler is invoked each
+        time a barcode is detected. Otherwise, it is invoked once, before scanning
+        stops.
         """
         return self._on_detection
 
@@ -168,24 +168,19 @@ class Camera:
 
     def start_scanning(
         self,
-        device: CameraDevice | None = None,
         code_types: BarcodeFormat | list[BarcodeFormat] | None = None,
+        device: CameraDevice | None = None,
+        *,
         on_detection: Callable | None = None,
         continuous: bool = False,
-        *,
         preview: CameraPreview | None = None,
     ) -> ScanResult:
         """Start scanning for barcodes (including QR codes) in real-time.
 
-        Scans for supported barcode types in the camera picture. When a barcode is
-        detected, the ``on_detection`` callback is invoked. By default, this displays a
+        Scans for barcodes in the camera picture, and invokes the `on_detection`
+        handler each time a barcode is detected. By default, this displays a
         full-screen scanner. If a `preview` is provided, the scan uses the preview's
         camera, and no other UI is displayed.
-
-        If ``continuous`` is ``False`` (the default), scanning stops automatically after
-        the first detection, and the returned ``ScanResult`` resolves with the detected
-        content string. If ``continuous`` is ``True``, scanning continues until
-        :meth:`stop_scanning` is called, and the ``ScanResult`` resolves with ``None``.
 
         If the platform requires permission to access the camera, and the user hasn't
         previously provided that permission, this will cause permission to be requested.
@@ -195,20 +190,22 @@ class Camera:
         The return value can be awaited in an asynchronous context, but cannot be used
         directly.
 
-        :param device: The camera device to use for scanning. If ``None``, the default
+        :param code_types: The types of barcodes to scan for: a single
+            [`BarcodeFormat`][toga.constants.BarcodeFormat], or a list of them. If
+            `None`, all supported types are detected.
+        :param device: The camera device to use for scanning. If `None`, the default
             camera will be used.
-        :param code_types: The types of barcodes to scan for. A single
-            :class:`~toga.constants.BarcodeFormat` value, or a ``list`` of values.
-            If ``None``, all supported types will be detected.
         :param on_detection: A handler to invoke when a barcode is detected. This can
-            also be set via the :attr:`on_detection` property.
-        :param continuous: If ``False`` (default), scanning stops after the first
-            detection. If ``True``, scanning continues until :meth:`stop_scanning` is
-            called.
+            also be set via the
+            [`on_detection`][toga.hardware.camera.Camera.on_detection] property.
+        :param continuous: If `False` (the default), scanning stops after the first
+            detection. If `True`, scanning continues until
+            [`stop_scanning()`][toga.hardware.camera.Camera.stop_scanning] is called.
         :param preview: The [`CameraPreview`][toga.CameraPreview] to scan. A device
             can't be specified as well, because the preview's device is used.
-        :returns: An asynchronous result; when awaited, returns the detected content
-            string if a barcode was found, or ``None`` if scanning was cancelled.
+        :returns: An asynchronous result. When awaited, it returns the content of the
+            detected barcode if scanning stopped after the first detection, or `None`
+            if scanning was continuous or was stopped.
         :raises PermissionError: if the app does not have permission to use the camera.
         """
         _check_preview(device, preview)
@@ -234,8 +231,9 @@ class Camera:
     def stop_scanning(self) -> None:
         """Stop scanning for barcodes.
 
-        If the camera is currently scanning, the scan preview will be dismissed and the
-        pending :class:`ScanResult` from :meth:`start_scanning` will resolve with
-        ``None``.
+        If the camera is currently scanning, the full-screen scanner (if one is shown)
+        is dismissed, and the result returned by
+        [`start_scanning()`][toga.hardware.camera.Camera.start_scanning] resolves with
+        `None`.
         """
         self._impl.stop_scanning()

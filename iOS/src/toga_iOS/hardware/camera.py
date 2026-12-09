@@ -152,7 +152,7 @@ class Camera:
         # This block is invoked when the permission is granted; however, permission is
         # granted from a different (inaccessible) thread, so it isn't picked up by
         # coverage.
-        def permission_complete(result) -> None:  # pragma: no cover
+        def permission_complete(result) -> None:
             future.set_result(result)
 
         iOS.AVCaptureDevice.requestAccessForMediaType(
