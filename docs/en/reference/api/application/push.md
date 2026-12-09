@@ -23,7 +23,7 @@ class MyApp(toga.App):
             self.open_chat(chat_id)
 ```
 
-The token is an APNs device token on iOS, and a Firebase installation ID on Android, so your server needs to know the platform to send a message to it. On Android, address the message to the installation ID with the `fid` field of an FCM message.
+The token is an APNs device token on iOS, and a Firebase installation ID on Android, so your server needs to know the platform to send a message to it. On Android, address the message to the installation ID with the `fid` field of an FCM message. [Sending push messages from your server](../../../how-to/send-push-messages.md) shows what your server needs, with examples in Python.
 
 When a message reaches the app, it is delivered to [`App.on_push()`][toga.App.on_push] as a [`PushMessage`][toga.PushMessage]. The `delivery` argument says how the message reached the app:
 

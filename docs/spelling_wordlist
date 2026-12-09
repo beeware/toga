@@ -89,6 +89,7 @@ HIG
 HSL
 HSLA
 HTTPS
+httpx
 ICNS
 ICO
 IDEs
@@ -100,6 +101,8 @@ instantiation
 iOS
 iPadOS
 iterable
+JSON
+JWT
 KDE
 KWin
 libadwaita
@@ -149,6 +152,7 @@ Pygame
 PyGObject
 PyGObject's
 PyInstaller
+PyJWT
 PyPI
 pyPlayground
 PyScript
