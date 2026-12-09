@@ -17,14 +17,12 @@ from toga_cocoa.images import nsdata_to_bytes
 from toga_cocoa.libs import (
     AVAuthorizationStatus,
     AVCaptureFlashMode,
-    AVCaptureMetadataOutput,
     AVCapturePhotoOutput,
     AVCaptureSession,
     AVCaptureSessionPresetPhoto,
     AVCaptureVideoPreviewLayer,
     AVLayerVideoGravityResizeAspectFill,
     AVMediaTypeVideo,
-    AVMetadataMachineReadableCodeObject,
     AVMetadataObjectTypeAztecCode,
     AVMetadataObjectTypeCode128Code,
     AVMetadataObjectTypeDataMatrixCode,
@@ -268,61 +266,45 @@ class TogaCameraWindow(toga.Window):
         self.camera.preview_windows.remove(self)
 
 
-class TogaCameraScannerDelegate(NSObject):  # pragma: no cover
+class TogaCameraScannerDelegate(NSObject):
     @objc_method
     def metadataOutput_didOutputMetadataObjects_fromConnection_(
         self, output, metadata_objects, connection
     ) -> None:
-        count = metadata_objects.count()
-        if count > 0:
-            metadata_object = metadata_objects.objectAtIndex(0)
-            if metadata_object.isKindOfClass_(AVMetadataMachineReadableCodeObject):
-                content = str(metadata_object.stringValue())
-                if content:
-                    self.camera._handle_scan(content)
+        # Only barcode types are requested, so every object is a barcode. A barcode
+        # whose content isn't text has no string value, and is ignored.
+        contents = [str(obj.stringValue) for obj in metadata_objects if obj.stringValue]
+        for content in contents:
+            self.camera._handle_detection(content)
 
 
-class TogaCameraScannerWindow(toga.Window):  # pragma: no cover
-    def __init__(self, camera, device, code_types, future, continuous):
+class TogaCameraScannerWindow(toga.Window):
+    def __init__(self, camera, preview):
+        # The window can only be closed with the Cancel button, so that a scan always
+        # has a result.
         super().__init__(
             title="Scan Barcode",
-            on_close=self.close_window,
             resizable=False,
+            closable=False,
+            minimizable=False,
+            # This size is too small by design; it will be expanded by the layout rules.
             size=(640, 360),
         )
         self.camera = camera
-        self.future = future
-        self.continuous = continuous
-        self.code_types = code_types
-
-        self.create_preview_window()
-        self.create_scan_session(device)
-
-    def create_preview_window(self):
-        self.preview = toga.Box(style=Pack(width=640, height=360))
-
-        self.device_select = toga.Selection(
-            items=[],
-            on_change=self.change_camera,
-            style=Pack(width=200),
-        )
-
-        self.close_button = toga.Button(
+        self.cancel_button = toga.Button(
             text="Cancel",
-            on_press=self.close_window,
+            on_press=self.cancel,
             style=Pack(width=100),
         )
-
         self.content = toga.Box(
             children=[
+                preview,
                 toga.Box(
-                    children=[self.preview],
-                    style=Pack(background_color=BLACK),
-                ),
-                toga.Box(
+                    # The Cancel button is in the middle, non-flexible, so that it is
+                    # centered.
                     children=[
-                        toga.Box(children=[self.device_select], style=Pack(flex=1)),
-                        self.close_button,
+                        toga.Box(style=Pack(flex=1)),
+                        self.cancel_button,
                         toga.Box(style=Pack(flex=1)),
                     ],
                     style=Pack(margin=10),
@@ -331,80 +313,8 @@ class TogaCameraScannerWindow(toga.Window):  # pragma: no cover
             style=Pack(direction=COLUMN),
         )
 
-    def create_scan_session(self, device):
-        self.camera_session = AVCaptureSession.alloc().init()
-        self.camera_session.beginConfiguration()
-
-        preview_layer = AVCaptureVideoPreviewLayer.layerWithSession(self.camera_session)
-        preview_layer.setVideoGravity(AVLayerVideoGravityResizeAspectFill)
-        preview_layer.frame = self.preview._impl.native.bounds
-        self.preview._impl.native.setLayer(preview_layer)
-
-        metadata_output = AVCaptureMetadataOutput.alloc().init()
-        self.camera_session.addOutput(metadata_output)
-
-        objc_types = [
-            BARCODE_FORMAT_MAP[ct] for ct in self.code_types if ct in BARCODE_FORMAT_MAP
-        ]
-        if objc_types:
-            metadata_output.setMetadataObjectTypes_(objc_types)
-
-        delegate = TogaCameraScannerDelegate.alloc().init()
-        delegate.camera = self
-        metadata_output.setMetadataObjectsDelegate_queue_(delegate, None)
-
-        self.camera_session.commitConfiguration()
-
-        self.camera_input = None
-        self.scan_delegate = delegate
-
-        Thread(
-            target=self._enable_camera,
-            kwargs={"device": device},
-        ).start()
-
-    def _enable_camera(self, device):
-        self.camera_session.startRunning()
-        self.camera.interface.app.loop.create_task(
-            self._update_camera_list(toga.App.app.camera.devices, device)
-        )
-
-    async def _update_camera_list(self, devices, device):
-        self.device_select.items = devices
-        if device:
-            self.device_select.value = device
-
-    def change_camera(self, widget=None, **kwargs):
-        for input in self.camera_session.inputs:
-            self.camera_session.removeInput(input)
-
-        if device := self.device_select.value:
-            input = cocoa.AVCaptureDeviceInput.deviceInputWithDevice(
-                device._impl.native, error=None
-            )
-            self.camera_session.addInput(input)
-
-    def close_window(self, widget, **kwargs):
-        self.camera_session.stopRunning()
-        if self.future is not None:
-            self.future.set_result(None)
-            self.future = None
-        self._cleanup()
-        return True
-
-    def _handle_scan(self, content):
-        self.camera.interface.on_detection(content=content)
-        if not self.continuous:
-            future = self.future
-            self.future = None
-            self.camera_session.stopRunning()
-            self._cleanup()
-            future.set_result(content)
-            self.close()
-
-    def _cleanup(self):
-        self.camera.preview_windows.remove(self)
-        self.future = None
+    def cancel(self, widget, **kwargs):
+        self.camera.stop_scanning()
 
 
 class Camera:
@@ -427,7 +337,12 @@ class Camera:
             else:
                 warnings.warn(msg, stacklevel=2)
         self.preview_windows = []
+        self._scan_preview = None
+        self._scan_window = None
+        self._scan_delegate = None
         self._scan_future = None
+        self._scan_continuous = False
+        self._scanner_preview = None
 
     def has_permission(self, allow_unknown=False):
         # To reset permissions to "factory" status, run:
@@ -475,29 +390,76 @@ class Camera:
         ]
 
     def take_photo(self, result, device, flash, preview):
-        if self.has_permission(allow_unknown=True):
+        if not self.has_permission(allow_unknown=True):
+            raise PermissionError("App does not have permission to take photos")
+        elif preview is not None:
+            preview._impl.take_photo(result, flash)
+        else:
             window = TogaCameraWindow(self, device, flash, result)
             self.preview_windows.append(window)
             window.show()
-        else:
-            raise PermissionError("App does not have permission to take photos")
 
     def is_scanning(self):
-        return self._scan_future is not None
+        return self._scan_preview is not None
 
     def start_scanning(self, future, device, code_types, continuous, preview):
-        if self.has_permission(allow_unknown=True):
-            self._scan_future = future
-            window = TogaCameraScannerWindow(
-                self, device, code_types, future, continuous
-            )
-            self.preview_windows.append(window)
-            window.show()
-        else:
+        if not self.has_permission(allow_unknown=True):
             raise PermissionError("App does not have permission to scan barcodes")
 
+        delegate = TogaCameraScannerDelegate.alloc().init()
+        delegate.camera = self
+
+        if preview is None:
+            # Show a scanner window, with a preview of its own. The preview is kept
+            # for later scans, because a closed window keeps its content.
+            if self._scanner_preview is None:
+                self._scanner_preview = toga.CameraPreview(
+                    style=Pack(width=640, height=360)
+                )
+            preview = self._scanner_preview
+            preview.device = device
+            window = TogaCameraScannerWindow(self, preview)
+        else:
+            window = None
+
+        if preview._impl.start(permission_requested=True):
+            self._scan_preview = preview
+            self._scan_window = window
+            self._scan_future = future
+            self._scan_continuous = continuous
+            self._scan_delegate = delegate
+
+            preview._impl.start_scanning(
+                delegate,
+                [BARCODE_FORMAT_MAP[code_type] for code_type in code_types],
+            )
+            if window is not None:
+                window.show()
+        else:
+            warnings.warn("No camera is available", stacklevel=2)
+            future.set_result(None)
+
     def stop_scanning(self):
-        self._scan_future = None
-        for window in list(self.preview_windows):
-            if isinstance(window, TogaCameraScannerWindow):
-                window.close()
+        self._finish_scan(None)
+
+    def _finish_scan(self, result):
+        if self._scan_preview is not None:
+            self._scan_preview._impl.stop_scanning()
+            if self._scan_window is not None:
+                # The scanner's preview stays in the closed window, so its camera
+                # must be stopped.
+                self._scan_preview._impl.stop()
+                self._scan_window.close()
+            self._scan_future.set_result(result)
+
+            self._scan_preview = None
+            self._scan_window = None
+            self._scan_future = None
+            self._scan_delegate = None
+
+    def _handle_detection(self, content):
+        # A detection may already be queued when scanning stops.
+        if self.is_scanning():
+            self.interface.on_detection(content=content)
+            if not self._scan_continuous:
+                self._finish_scan(content)
