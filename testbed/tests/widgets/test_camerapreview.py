@@ -5,7 +5,7 @@ from toga.constants import ScanTarget
 from toga.style import Pack
 from toga.widgets.camerapreview import target_frame
 
-from ..conftest import skip_on_platforms
+from ..conftest import skip_on_backends, skip_on_platforms
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
     test_enable_noop,
@@ -16,6 +16,11 @@ skip_on_platforms(
     "linux",
     "windows",
     reason="CameraPreview isn't implemented on this platform.",
+    allow_module_level=True,
+)
+skip_on_backends(
+    "toga_textual",
+    reason="CameraPreview is not implemented on Textual.",
     allow_module_level=True,
 )
 
