@@ -10,6 +10,31 @@ if TYPE_CHECKING:
     from toga.hardware.camera import CameraDevice
 
 
+def target_frame(
+    target: ScanTarget, width: float, height: float
+) -> tuple[float, float, float, float]:
+    """Compute where a target is drawn in a camera picture of the given size.
+
+    For use by backends, so that every platform draws targets the same way.
+
+    :param target: The target to draw.
+    :param width: The width of the camera picture.
+    :param height: The height of the camera picture.
+    :returns: The (x, y, width, height) of the target, centered in the picture.
+    """
+    target_width = min(width, height) * 2 / 3
+    if target == ScanTarget.SQUARE:
+        target_height = target_width
+    else:
+        target_height = target_width / 3
+    return (
+        (width - target_width) / 2,
+        (height - target_height) / 2,
+        target_width,
+        target_height,
+    )
+
+
 class CameraPreview(Widget):
     def __init__(
         self,

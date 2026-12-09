@@ -3,6 +3,7 @@ import pytest
 import toga
 from toga.constants import ScanTarget
 from toga.hardware.camera import CameraDevice
+from toga.widgets.camerapreview import target_frame
 from toga_dummy.hardware.camera import Camera as DummyCamera
 from toga_dummy.utils import (
     assert_action_not_performed,
@@ -60,3 +61,16 @@ def test_focus_noop(widget):
     """Focus is a no-op."""
     widget.focus()
     assert_action_not_performed(widget, "focus")
+
+
+@pytest.mark.parametrize(
+    "target, width, height, frame",
+    [
+        (ScanTarget.SQUARE, 300, 600, (50, 200, 200, 200)),
+        (ScanTarget.SQUARE, 600, 300, (200, 50, 200, 200)),
+        (ScanTarget.WIDE, 300, 600, (50, 300 - 100 / 3, 200, 200 / 3)),
+    ],
+)
+def test_target_frame(target, width, height, frame):
+    """A target is centered, and sized from the picture's shorter side."""
+    assert target_frame(target, width, height) == pytest.approx(frame)

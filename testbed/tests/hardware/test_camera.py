@@ -1,8 +1,10 @@
 import warnings
+from unittest.mock import Mock, call
 
 import pytest
 
-from toga.constants import FlashMode
+import toga
+from toga.constants import BarcodeFormat, FlashMode, ScanTarget
 
 from ..conftest import skip_on_backends
 from .probe import list_probes
@@ -138,13 +140,40 @@ async def test_cancel_photo(app, camera_probe):
     assert image is None
 
 
-async def test_take_photo_no_permission(app, camera_probe):
+async def test_take_photo_with_preview(app, camera_probe):
+    """A photo can be taken through a camera preview, with any camera"""
+    # Ensure the camera has permissions
+    camera_probe.grant_permission()
+
+    preview = toga.CameraPreview()
+    photo = app.camera.take_photo(preview=preview, flash=FlashMode.ON)
+    image, device_id, flash_mode = await camera_probe.take_preview_photo(preview, photo)
+    assert image.size == (512, 512)
+    assert device_id == app.camera.devices[0].id
+    assert flash_mode == FlashMode.ON
+
+    # Change the preview's camera
+    preview.device = app.camera.devices[1]
+    photo = app.camera.take_photo(preview=preview)
+    image, device_id, flash_mode = await camera_probe.take_preview_photo(preview, photo)
+    assert image.size == (512, 512)
+    assert device_id == app.camera.devices[1].id
+    assert flash_mode == FlashMode.AUTO
+
+
+async def test_no_permission(app, camera_probe):
     """If the user doesn't have camera permission, an error is raised"""
     # Revoke camera permission
     camera_probe.reject_permission()
 
     with pytest.raises(PermissionError):
         await app.camera.take_photo()
+
+    with pytest.raises(PermissionError):
+        await app.camera.take_photo(preview=toga.CameraPreview())
+
+    with pytest.raises(PermissionError):
+        await app.camera.start_scanning()
 
 
 async def test_change_camera(app, camera_probe):
@@ -201,3 +230,81 @@ async def test_no_cameras(app, camera_probe):
 
     # No image was returned
     assert image is None
+
+    # Scanning, and taking a photo through a preview, return no result. This may
+    # raise a warning.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", "No camera is available")
+        result = app.camera.start_scanning()
+        photo = app.camera.take_photo(preview=toga.CameraPreview())
+
+    assert await result is None
+    assert await photo is None
+
+
+async def test_scan(app, camera_probe):
+    """A barcode can be scanned"""
+    # Ensure the camera has permissions
+    camera_probe.grant_permission()
+
+    on_detection = Mock()
+    result = app.camera.start_scanning(on_detection=on_detection)
+    await camera_probe.wait_for_scan_start()
+    assert app.camera.is_scanning
+
+    await camera_probe.simulate_scan_detection("https://beeware.org")
+
+    # Scanning stops after the first detection, and returns the content
+    assert await result == "https://beeware.org"
+    on_detection.assert_called_once_with(app.camera, content="https://beeware.org")
+    assert not app.camera.is_scanning
+
+    # Stopping a scan that has already finished is a no-op
+    app.camera.stop_scanning()
+    assert not app.camera.is_scanning
+
+
+async def test_scan_continuous(app, camera_probe):
+    """A preview can scan continuously, reporting every detection until stopped"""
+    # Ensure the camera has permissions
+    camera_probe.grant_permission()
+
+    on_detection = Mock()
+    result = app.camera.start_scanning(
+        code_types=BarcodeFormat.QR,
+        on_detection=on_detection,
+        continuous=True,
+        preview=toga.CameraPreview(target=ScanTarget.SQUARE),
+    )
+    await camera_probe.wait_for_scan_start()
+
+    await camera_probe.simulate_scan_detection("first")
+    await camera_probe.simulate_scan_detection("second")
+
+    assert on_detection.call_args_list == [
+        call(app.camera, content="first"),
+        call(app.camera, content="second"),
+    ]
+    assert app.camera.is_scanning
+
+    app.camera.stop_scanning()
+    assert await result is None
+    assert not app.camera.is_scanning
+
+    # A detection that was already queued when scanning stopped is ignored
+    await camera_probe.simulate_scan_detection("third")
+    assert on_detection.call_count == 2
+
+
+async def test_cancel_scan(app, camera_probe):
+    """A user can cancel scanning"""
+    # Ensure the camera has permissions
+    camera_probe.grant_permission()
+
+    result = app.camera.start_scanning()
+    await camera_probe.wait_for_scan_start()
+
+    await camera_probe.cancel_scan()
+
+    assert await result is None
+    assert not app.camera.is_scanning

@@ -26,6 +26,22 @@ AVLayerVideoGravityResizeAspectFill = objc_const(
 # AVCaptureDevice.h
 AVCaptureDevice = ObjCClass("AVCaptureDevice")
 
+AVCaptureDeviceTypeBuiltInWideAngleCamera = objc_const(
+    av_foundation, "AVCaptureDeviceTypeBuiltInWideAngleCamera"
+)
+
+
+class AVCaptureDevicePosition(Enum):
+    Unspecified = 0
+    Back = 1
+    Front = 2
+
+
+class AVCaptureFlashMode(Enum):
+    Off = 0
+    On = 1
+    Auto = 2
+
 
 class AVAuthorizationStatus(Enum):
     NotDetermined = 0
@@ -41,6 +57,11 @@ AVCaptureDeviceInput = ObjCClass("AVCaptureDeviceInput")
 ######################################################################
 # AVCaptureMetadataOutput.h
 AVCaptureMetadataOutput = ObjCClass("AVCaptureMetadataOutput")
+
+######################################################################
+# AVCapturePhotoOutput.h
+AVCapturePhotoOutput = ObjCClass("AVCapturePhotoOutput")
+AVCapturePhotoSettings = ObjCClass("AVCapturePhotoSettings")
 
 ######################################################################
 # AVMetadataObject.h

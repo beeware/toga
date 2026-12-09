@@ -184,6 +184,10 @@ class UIBarButtonSystemItem(Enum):
 
 
 ######################################################################
+# UIBezierPath.h
+UIBezierPath = ObjCClass("UIBezierPath")
+
+######################################################################
 # UIButton.h
 UIButton = ObjCClass("UIButton")
 
@@ -521,6 +525,19 @@ class UIViewAutoresizing(IntEnum):
 ######################################################################
 # UIViewController.h
 UIViewController = ObjCClass("UIViewController")
+
+
+class UIModalPresentationStyle(IntEnum):
+    FullScreen = 0
+
+
+######################################################################
+# QuartzCore: CAShapeLayer.h
+quartzcore = cdll.LoadLibrary(util.find_library("QuartzCore"))
+
+CAShapeLayer = ObjCClass("CAShapeLayer")
+
+kCAFillRuleEvenOdd = objc_const(quartzcore, "kCAFillRuleEvenOdd")
 
 ######################################################################
 # UIWindow.h

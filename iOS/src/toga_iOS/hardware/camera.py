@@ -9,14 +9,7 @@ from toga.constants import BarcodeFormat, FlashMode
 from toga_iOS import libs as iOS
 from toga_iOS.libs import (
     AVAuthorizationStatus,
-    AVCaptureDevice,
-    AVCaptureDeviceInput,
-    AVCaptureMetadataOutput,
-    AVCaptureSession,
-    AVCaptureVideoPreviewLayer,
-    AVLayerVideoGravityResizeAspectFill,
     AVMediaTypeVideo,
-    AVMetadataMachineReadableCodeObject,
     AVMetadataObjectTypeAztecCode,
     AVMetadataObjectTypeCode128Code,
     AVMetadataObjectTypeDataMatrixCode,
@@ -33,11 +26,10 @@ from toga_iOS.libs import (
     UIImagePickerControllerCameraDevice,
     UIImagePickerControllerCameraFlashMode,
     UIImagePickerControllerSourceTypeCamera,
+    UIModalPresentationStyle,
+    UIViewAutoresizing,
     UIViewController,
 )
-
-AVCaptureDevicePositionBack = 1
-AVCaptureDevicePositionFront = 2
 
 BARCODE_FORMAT_MAP = {
     BarcodeFormat.QR: AVMetadataObjectTypeQRCode,
@@ -101,13 +93,11 @@ class TogaCameraScannerDelegate(NSObject):
     def metadataOutput_didOutputMetadataObjects_fromConnection_(
         self, output, metadata_objects, connection
     ) -> None:
-        count = metadata_objects.count()
-        if count > 0:
-            metadata_object = metadata_objects.objectAtIndex(0)
-            if metadata_object.isKindOfClass_(AVMetadataMachineReadableCodeObject):
-                content = str(metadata_object.stringValue())
-                if content:
-                    self.camera._handle_detection(content)
+        # Only barcode types are requested, so every object is a barcode. A barcode
+        # whose content isn't text has no string value, and is ignored.
+        contents = [str(obj.stringValue) for obj in metadata_objects if obj.stringValue]
+        for content in contents:
+            self.camera._handle_detection(content)
 
     @objc_method
     def cancelScanning_(self, sender) -> None:
@@ -119,11 +109,12 @@ class Camera:
         self.interface = interface
 
         if NSBundle.mainBundle.objectForInfoDictionaryKey("NSCameraUsageDescription"):
-            self._scan_session = None
-            self._scan_preview_controller = None
+            self._scan_preview = None
+            self._scan_controller = None
             self._scan_delegate = None
             self._scan_future = None
             self._scan_continuous = False
+            self._scanner_preview = None
 
             if iOS.UIImagePickerController.isSourceTypeAvailable(
                 UIImagePickerControllerSourceTypeCamera
@@ -196,7 +187,11 @@ class Camera:
         )
 
     def take_photo(self, result, device, flash, preview):
-        if self.native is None:
+        if preview is not None:
+            if not self.has_permission(allow_unknown=True):
+                raise PermissionError("App does not have permission to take photos")
+            preview._impl.take_photo(result, flash)
+        elif self.native is None:
             warnings.warn("No camera is available", stacklevel=2)
             result.set_result(None)
         elif self.has_permission(allow_unknown=True):
@@ -224,122 +219,98 @@ class Camera:
             raise PermissionError("App does not have permission to take photos")
 
     def is_scanning(self):
-        return self._scan_session is not None
+        return self._scan_preview is not None
 
     def start_scanning(self, future, device, code_types, continuous, preview):
         if not self.has_permission(allow_unknown=True):
             raise PermissionError("App does not have permission to take photos")
 
-        self._scan_future = future
-        self._scan_continuous = continuous
+        delegate = TogaCameraScannerDelegate.alloc().init()
+        delegate.camera = self
 
-        session = self._build_scan_session(device, code_types)
-        if session is None:
+        if preview is None:
+            # Show a full-screen scanner, with a preview of its own. The preview is
+            # kept for later scans, because its view outlives the scan while the
+            # scanner is being dismissed.
+            if self._scanner_preview is None:
+                self._scanner_preview = toga.CameraPreview()
+            preview = self._scanner_preview
+            preview.device = device
+            controller = self._build_scan_ui(preview, delegate)
+        else:
+            controller = None
+
+        if preview._impl.start(permission_requested=True):
+            self._scan_preview = preview
+            self._scan_controller = controller
+            self._scan_future = future
+            self._scan_continuous = continuous
+            self._scan_delegate = delegate
+
+            preview._impl.start_scanning(
+                delegate,
+                [BARCODE_FORMAT_MAP[code_type] for code_type in code_types],
+            )
+            if controller is not None:
+                root = toga.App.app.current_window._impl.native.rootViewController
+                root.presentViewController(controller, animated=True, completion=None)
+        else:
+            warnings.warn("No camera is available", stacklevel=2)
             future.set_result(None)
-            return
 
-        self._scan_delegate = TogaCameraScannerDelegate.alloc().init()
-        self._scan_delegate.camera = self
-
-        for output in session.outputs():
-            if output.isKindOfClass_(AVCaptureMetadataOutput):
-                output.setMetadataObjectsDelegate_queue_(self._scan_delegate, None)
-                break
-
-        self._scan_preview_controller = self._build_scan_ui(session)
-        self._scan_session = session
-
-        session.startRunning()
-        self._present_scan_ui(self._scan_preview_controller)
-
-    def _build_scan_session(self, device, code_types):
-        session = AVCaptureSession.alloc().init()
-
-        capture_device = self._resolve_capture_device(device)
-        if capture_device is None:
-            warnings.warn("No camera is available for scanning", stacklevel=2)
-            return None
-
-        device_input = AVCaptureDeviceInput.deviceInputWithDevice_error_(
-            capture_device, None
-        )
-        if not session.canAddInput(device_input):
-            warnings.warn("Cannot add camera input", stacklevel=2)
-            return None
-        session.addInput(device_input)
-
-        metadata_output = AVCaptureMetadataOutput.alloc().init()
-        if not session.canAddOutput(metadata_output):
-            warnings.warn("Cannot add metadata output", stacklevel=2)
-            return None
-        session.addOutput(metadata_output)
-
-        objc_types = [
-            BARCODE_FORMAT_MAP[ct] for ct in code_types if ct in BARCODE_FORMAT_MAP
-        ]
-        if objc_types:
-            metadata_output.setMetadataObjectTypes_(objc_types)
-
-        return session
-
-    def _resolve_capture_device(self, device):
-        position = (
-            AVCaptureDevicePositionFront
-            if device is not None
-            and device._impl.native == UIImagePickerControllerCameraDevice.Front
-            else AVCaptureDevicePositionBack
-        )
-        for dev in AVCaptureDevice.devicesWithMediaType(AVMediaTypeVideo):
-            if dev.position() == position:
-                return dev
-        return None
-
-    def _build_scan_ui(self, session):
-        preview_layer = AVCaptureVideoPreviewLayer.layerWithSession(session)
-        preview_layer.setVideoGravity(AVLayerVideoGravityResizeAspectFill)
-
+    def _build_scan_ui(self, preview, delegate):
         controller = UIViewController.alloc().init()
-        controller.view.layer().insertSublayer_atIndex_(preview_layer, 0)
+        # Present full screen, so the scanner can't be swiped away without a result.
+        controller.modalPresentationStyle = UIModalPresentationStyle.FullScreen
 
-        cancel_button = UIButton.buttonWithType_(0)
-        cancel_button.setTitle_forState_("Cancel", UIControlStateNormal)
-        cancel_button.setTitleColor_forState_(
-            UIColor.whiteColor(), UIControlStateNormal
+        preview_view = preview._impl.native
+        preview_view.translatesAutoresizingMaskIntoConstraints = True
+        preview_view.autoresizingMask = (
+            UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight
         )
-        cancel_button.sizeToFit()
-        cancel_button.addTarget_action_forControlEvents_(
-            self._scan_delegate, SEL("cancelScanning:"), UIControlEventTouchUpInside
+        preview_view.frame = controller.view.bounds
+        controller.view.addSubview(preview_view)
+
+        cancel_button = UIButton.buttonWithType(0)
+        cancel_button.setTitle("Cancel", forState=UIControlStateNormal)
+        cancel_button.setTitleColor(UIColor.whiteColor, forState=UIControlStateNormal)
+        cancel_button.addTarget(
+            delegate,
+            action=SEL("cancelScanning:"),
+            forControlEvents=UIControlEventTouchUpInside,
         )
-        cancel_button.setTranslatesAutoresizingMaskIntoConstraints(True)
+        cancel_button.translatesAutoresizingMaskIntoConstraints = False
         controller.view.addSubview(cancel_button)
+        safe_area = controller.view.safeAreaLayoutGuide
+        cancel_button.topAnchor.constraintEqualToAnchor(
+            safe_area.topAnchor, constant=16
+        ).active = True
+        cancel_button.leadingAnchor.constraintEqualToAnchor(
+            safe_area.leadingAnchor, constant=16
+        ).active = True
 
-        preview_layer.frame = controller.view.bounds
         return controller
 
-    def _present_scan_ui(self, controller):
-        (
-            toga.App.app.current_window._impl.native.rootViewController
-        ).presentViewController(controller, animated=True, completion=None)
-
     def stop_scanning(self):
-        if self._scan_session is not None:
-            self._scan_session.stopRunning()
-            self._scan_session = None
+        self._finish_scan(None)
 
-        if self._scan_preview_controller is not None:
-            self._scan_preview_controller.dismissViewControllerAnimated(
-                True, completion=None
-            )
-            self._scan_preview_controller = None
+    def _finish_scan(self, result):
+        if self._scan_preview is not None:
+            self._scan_preview._impl.stop_scanning()
+            if self._scan_controller is not None:
+                self._scan_controller.dismissViewControllerAnimated(
+                    True, completion=None
+                )
+            self._scan_future.set_result(result)
 
-        if self._scan_future is not None:
-            self._scan_future.set_result(None)
+            self._scan_preview = None
+            self._scan_controller = None
             self._scan_future = None
-
-        self._scan_delegate = None
-        self._scan_continuous = False
+            self._scan_delegate = None
 
     def _handle_detection(self, content):
-        self.interface.on_detection(content=content)
-        if not self._scan_continuous:
-            self.stop_scanning()
+        # A detection may already be queued when scanning stops.
+        if self.is_scanning():
+            self.interface.on_detection(content=content)
+            if not self._scan_continuous:
+                self._finish_scan(content)
