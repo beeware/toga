@@ -474,7 +474,7 @@ class Camera:
             for device in cocoa.AVCaptureDevice.devicesWithMediaType(AVMediaTypeVideo)
         ]
 
-    def take_photo(self, result, device, flash):
+    def take_photo(self, result, device, flash, preview):
         if self.has_permission(allow_unknown=True):
             window = TogaCameraWindow(self, device, flash, result)
             self.preview_windows.append(window)
@@ -485,7 +485,7 @@ class Camera:
     def is_scanning(self):
         return self._scan_future is not None
 
-    def start_scanning(self, future, device, code_types, continuous):
+    def start_scanning(self, future, device, code_types, continuous, preview):
         if self.has_permission(allow_unknown=True):
             self._scan_future = future
             window = TogaCameraScannerWindow(

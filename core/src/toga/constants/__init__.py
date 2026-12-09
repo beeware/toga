@@ -50,6 +50,18 @@ class BarcodeFormat(Enum):
         return self.name.title()
 
 
+class ScanTarget(Enum):
+    """The target that a [`CameraPreview`][toga.CameraPreview] draws over the camera
+    picture, to show where to aim at a barcode."""
+
+    SQUARE = auto()
+    """A square in the middle of the picture, for square codes such as QR, Aztec and
+    Data Matrix codes."""
+    WIDE = auto()
+    """A rectangle as wide as `SQUARE` and a third as tall, for long barcodes such as
+    EAN-13 and Code 128."""
+
+
 class FlashMode(Enum):
     """The flash mode to use when capturing photos or videos."""
 

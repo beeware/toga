@@ -27,7 +27,7 @@ Toga will confirm whether the app has been granted permission to use the camera 
 
 ## Scanning for Barcodes
 
-The camera can be used to scan QR codes and other barcode types in real-time. Scanning is supported on iOS, macOS, and in the Dummy (test) backend.
+The camera can be used to scan QR codes and other barcode types in real-time.
 
 To scan a barcode, call [`Camera.start_scanning()`][toga.hardware.camera.Camera.start_scanning]. By default, scanning stops automatically when the first barcode is detected, and the result resolves to the content string:
 
@@ -44,8 +44,10 @@ async def start_continuous_scan(self, widget, **kwargs):
     self.camera.on_detection = self.on_barcode
     await self.camera.start_scanning(continuous=True)
 
+
 def on_barcode(self, camera, content, **kwargs):
     self.log(f"Detected: {content}")
+
 
 def stop_scan(self, widget, **kwargs):
     self.camera.stop_scanning()
@@ -63,6 +65,15 @@ content = await self.camera.start_scanning(
 )
 ```
 
+## Showing the camera in your app's layout
+
+By default, [`Camera.take_photo()`][toga.hardware.camera.Camera.take_photo] and [`Camera.start_scanning()`][toga.hardware.camera.Camera.start_scanning] display a full-screen camera UI. To show the camera inside your app's own layout instead, add a [`CameraPreview`][toga.CameraPreview] widget, and pass it to either method as `preview`. With a preview, `take_photo()` captures a photo immediately, and `start_scanning()` scans the preview's picture, with no other UI:
+
+```python
+photo = await self.camera.take_photo(preview=self.preview)
+content = await self.camera.start_scanning(preview=self.preview)
+```
+
 ## Notes
 
 - Apps that use a camera must be configured to provide permission to the camera device. The permissions required are platform specific:
@@ -70,7 +81,7 @@ content = await self.camera.start_scanning(
     - macOS: The `com.apple.security.device.camera` entitlement must be enabled, and `NSCameraUsageDescription` must be defined in the app's `Info.plist` file.
     - Android: The `android.permission.CAMERA` permission must be declared.
 - The iOS simulator implements the iOS Camera APIs, but is not able to take photographs or scan barcodes. To test your app's Camera usage, you must use a physical iOS device.
-- Barcode scanning is currently available on iOS, macOS, and in the Dummy (test) backend. Other backends will raise `NotImplementedError`.
+- Availability of barcode scanning is currently limited to iOS and macOS.
 
 ## Reference
 

@@ -10,6 +10,14 @@ from toga.platform import get_factory
 if TYPE_CHECKING:
     from toga.app import App
     from toga.widgets.base import Widget
+    from toga.widgets.camerapreview import CameraPreview
+
+
+def _check_preview(device: CameraDevice | None, preview: CameraPreview | None) -> None:
+    if device is not None and preview is not None:
+        raise ValueError(
+            "A device can't be specified with a preview; the preview's device is used."
+        )
 
 
 class PhotoResult(AsyncResult):
@@ -102,8 +110,14 @@ class Camera:
         self,
         device: CameraDevice | None = None,
         flash: FlashMode = FlashMode.AUTO,
+        *,
+        preview: CameraPreview | None = None,
     ) -> PhotoResult:
         """Capture a photo using one of the device's cameras.
+
+        By default, this displays the platform's camera UI, and the photo is captured
+        when the user presses its shutter button. If a `preview` is provided, the photo
+        is captured from the preview's camera immediately, with no other UI.
 
         If the platform requires permission to access the camera, and the user hasn't
         previously provided that permission, this will cause permission to be requested.
@@ -118,12 +132,16 @@ class Camera:
             may be able to change the camera used to capture the image at runtime.
         :param flash: The initial flash mode to use; defaults to "auto". Depending on
             the hardware available, this may be modified by the user at runtime.
+        :param preview: The [`CameraPreview`][toga.CameraPreview] to capture the photo
+            from. A device can't be specified as well, because the preview's device is
+            used.
         :returns: An asynchronous result; when awaited, returns the [`toga.Image`][]
             captured by the camera, or `None` if the photo was  cancelled.
         :raises PermissionError: if the app does not have permission to use the camera.
         """
+        _check_preview(device, preview)
         photo = PhotoResult()
-        self._impl.take_photo(photo, device=device, flash=flash)
+        self._impl.take_photo(photo, device=device, flash=flash, preview=preview)
         return photo
 
     @property
@@ -154,11 +172,15 @@ class Camera:
         code_types: BarcodeFormat | list[BarcodeFormat] | None = None,
         on_detection: Callable | None = None,
         continuous: bool = False,
+        *,
+        preview: CameraPreview | None = None,
     ) -> ScanResult:
         """Start scanning for barcodes (including QR codes) in real-time.
 
-        Displays a live camera preview that scans for supported barcode types. When a
-        barcode is detected, the ``on_detection`` callback is invoked.
+        Scans for supported barcode types in the camera picture. When a barcode is
+        detected, the ``on_detection`` callback is invoked. By default, this displays a
+        full-screen scanner. If a `preview` is provided, the scan uses the preview's
+        camera, and no other UI is displayed.
 
         If ``continuous`` is ``False`` (the default), scanning stops automatically after
         the first detection, and the returned ``ScanResult`` resolves with the detected
@@ -183,10 +205,14 @@ class Camera:
         :param continuous: If ``False`` (default), scanning stops after the first
             detection. If ``True``, scanning continues until :meth:`stop_scanning` is
             called.
+        :param preview: The [`CameraPreview`][toga.CameraPreview] to scan. A device
+            can't be specified as well, because the preview's device is used.
         :returns: An asynchronous result; when awaited, returns the detected content
             string if a barcode was found, or ``None`` if scanning was cancelled.
         :raises PermissionError: if the app does not have permission to use the camera.
         """
+        _check_preview(device, preview)
+
         if on_detection is not None:
             self.on_detection = on_detection
 
@@ -195,9 +221,13 @@ class Camera:
         elif isinstance(code_types, BarcodeFormat):
             code_types = [code_types]
 
-        result = ScanResult(None)
+        result = ScanResult()
         self._impl.start_scanning(
-            result, device=device, code_types=code_types, continuous=continuous
+            result,
+            device=device,
+            code_types=code_types,
+            continuous=continuous,
+            preview=preview,
         )
         return result
 

@@ -205,6 +205,39 @@ def test_take_photo_no_permission(app, photo):
     assert_action_not_performed(app.camera, "take photo")
 
 
+def test_take_photo_with_preview(app, photo):
+    """A photo can be taken from a preview."""
+    app.camera._impl._has_permission = 1
+    app.camera._impl.simulate_photo(photo)
+    preview = toga.CameraPreview()
+
+    result = app.loop.run_until_complete(app.camera.take_photo(preview=preview))
+
+    assert result == photo
+    assert_action_performed_with(
+        app.camera,
+        "take photo",
+        device=None,
+        preview=preview,
+    )
+
+
+@pytest.mark.parametrize("method", ["take_photo", "start_scanning"])
+def test_preview_with_device(app, method):
+    """A device can't be specified as well as a preview."""
+    with pytest.raises(
+        ValueError,
+        match=r"A device can't be specified with a preview",
+    ):
+        getattr(app.camera, method)(
+            device=CameraDevice(DummyCamera.CAMERA_1),
+            preview=toga.CameraPreview(),
+        )
+
+    assert_action_not_performed(app.camera, "take photo")
+    assert_action_not_performed(app.camera, "start scanning")
+
+
 ##########################################################################
 # Scanning API
 ##########################################################################
@@ -263,6 +296,23 @@ def test_start_scanning_with_device(app):
         app.camera,
         "start scanning",
         device=device,
+    )
+
+
+def test_start_scanning_with_preview(app):
+    """Scanning can use a preview."""
+    app.camera._impl._has_permission = 1
+    app.camera._impl.simulate_scan("content")
+    preview = toga.CameraPreview()
+
+    result = app.loop.run_until_complete(app.camera.start_scanning(preview=preview))
+
+    assert result == "content"
+    assert_action_performed_with(
+        app.camera,
+        "start scanning",
+        device=None,
+        preview=preview,
     )
 
 

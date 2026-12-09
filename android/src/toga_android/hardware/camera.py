@@ -83,7 +83,7 @@ class Camera:
             for ident in manager.getCameraIdList()
         ]
 
-    def take_photo(self, result, device, flash):
+    def take_photo(self, result, device, flash, preview):
         if not self.has_camera:
             warnings.warn(
                 "No camera is available",
@@ -124,7 +124,7 @@ class Camera:
     def is_scanning(self):
         raise NotImplementedError("Barcode scanning is not yet implemented on Android")
 
-    def start_scanning(self, future, device, code_types, continuous):
+    def start_scanning(self, future, device, code_types, continuous, preview):
         raise NotImplementedError("Barcode scanning is not yet implemented on Android")
 
     def stop_scanning(self):

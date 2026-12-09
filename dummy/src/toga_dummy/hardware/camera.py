@@ -49,13 +49,14 @@ class Camera(LoggedObject):
         self._action("get devices")
         return [self.CAMERA_1, self.CAMERA_2]
 
-    def take_photo(self, future, device, flash):
+    def take_photo(self, future, device, flash, preview):
         if self.has_permission(allow_unknown=True):
             self._action(
                 "take photo",
                 permission_requested=self._has_permission < 0,
                 device=device,
                 flash=flash,
+                preview=preview,
             )
 
             future.set_result(self._photo)
@@ -70,7 +71,7 @@ class Camera(LoggedObject):
         self._action("is scanning")
         return self._is_scanning
 
-    def start_scanning(self, future, device, code_types, continuous):
+    def start_scanning(self, future, device, code_types, continuous, preview):
         if self.has_permission(allow_unknown=True):
             self._action(
                 "start scanning",
@@ -78,6 +79,7 @@ class Camera(LoggedObject):
                 device=device,
                 code_types=code_types,
                 continuous=continuous,
+                preview=preview,
             )
             self._scan_future = future
             self._scan_continuous = continuous
