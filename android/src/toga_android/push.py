@@ -5,15 +5,17 @@ import toga
 try:
     from org.beeware.android import PushService
 except ImportError:  # pragma: no cover
-    # Only apps with a google_services_json setting include PushService. The testbed
-    # doesn't, and replaces PushService, so this is marked no-cover.
+    # Only apps generated from a template that supports push messages, with a
+    # google_services_json setting, include PushService. The testbed doesn't, and
+    # replaces PushService, so this is marked no-cover.
     class PushService:
         @staticmethod
         def register():
             toga.App.app.push._registration_failed(
                 RuntimeError(
-                    "Push messages need Firebase. Set google_services_json in your "
-                    "app's Android configuration, and regenerate the app."
+                    "Push messages need Firebase, and a Briefcase template that "
+                    "supports them. See the Toga push documentation, and regenerate "
+                    "the app."
                 )
             )
 
