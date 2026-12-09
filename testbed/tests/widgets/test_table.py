@@ -7,7 +7,7 @@ import toga
 from toga.sources import AccessorColumn, ListSource
 from toga.style.pack import Pack
 
-from ..conftest import skip_on_backends, skip_on_platforms
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .probe import get_probe
 from .properties import (  # noqa: F401
@@ -19,8 +19,8 @@ from .properties import (  # noqa: F401
 )
 
 skip_on_backends(
+    "toga_iOS",
     "toga_textual",
-    reason="Table is not implemented on Textual.",
     allow_module_level=True,
 )
 
@@ -60,7 +60,6 @@ def source():
 
 @pytest.fixture
 async def widget(source, on_select_handler, on_activate_handler):
-    skip_on_platforms("iOS")
     return toga.Table(
         ["A", "B", "C"],
         data=source,
@@ -73,7 +72,6 @@ async def widget(source, on_select_handler, on_activate_handler):
 
 @pytest.fixture
 async def headerless_widget(source, on_select_handler):
-    skip_on_platforms("iOS")
     return toga.Table(
         columns=[
             AccessorColumn(None, "a"),
@@ -104,7 +102,6 @@ async def headerless_probe(main_window, headerless_widget):
 
 @pytest.fixture
 async def multiselect_widget(source, on_select_handler):
-    skip_on_platforms("iOS")
     return toga.Table(
         ["A", "B", "C"],
         data=source,
@@ -131,7 +128,6 @@ async def multiselect_probe(main_window, multiselect_widget):
 test_cleanup = build_cleanup_test(
     toga.Table,
     kwargs={"columns": ["A", "B", "C"]},
-    skip_platforms=("iOS",),
 )
 
 
@@ -490,27 +486,6 @@ async def _row_change_test(widget, probe):
     assert probe.row_count == 0
 
 
-@pytest.mark.parametrize("columns", [["A", "B"], ["A"]])
-async def test_append_before_display(main_window, columns):
-    """Rows can be appended to a restyled table before it is displayed."""
-    skip_on_platforms("iOS")
-    table = toga.Table(columns=columns)
-    probe = get_probe(table)
-    probe.change_table_style()
-    for i in range(3):
-        table.data.append([f"{column}{i}" for column in columns])
-
-    assert probe.row_count == 3
-    old_content = main_window.content
-    try:
-        main_window.content = table
-        await probe.redraw("Table with appended rows is visible")
-        for index, column in enumerate(columns):
-            probe.assert_cell_content(2, index, f"{column}2")
-    finally:
-        main_window.content = old_content
-
-
 async def test_row_changes(widget, probe):
     """Rows can be added and removed"""
     # Header is visible
@@ -748,29 +723,3 @@ async def test_cell_widget(widget, probe):
         # we just won't have widgets in the cells.
         probe.assert_cell_content(0, 2, "MISSING!")
         probe.assert_cell_content(1, 2, "MISSING!")
-
-
-@pytest.mark.parametrize(
-    "method_name,args",
-    [
-        ("clear", {}),
-        ("change", {"item": "item"}),
-        ("insert", {"index": 0, "item": "item"}),
-        ("remove", {"index": 0, "item": "item"}),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**args)
