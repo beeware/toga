@@ -19,6 +19,8 @@ from toga_iOS.libs import (
     UIRefreshControl,
     UISwipeActionsConfiguration,
     UITableViewCell,
+    UITableViewCellAccessoryDisclosureIndicator,
+    UITableViewCellAccessoryNone,
     UITableViewCellSeparatorStyleNone,
     UITableViewCellStyleSubtitle,
     UITableViewController,
@@ -81,6 +83,14 @@ class TogaTableViewController(UITableViewController):
             cell.textLabel.textColor = self.impl._color
             cell.detailTextLabel.textColor = self.impl._color
         cell.backgroundColor = UIColor.clearColor
+
+        # When the list is the context of a DetailContainer, selecting a row shows
+        # more detail; an arrow on each row indicates this.
+        cell.accessoryType = (
+            UITableViewCellAccessoryDisclosureIndicator
+            if self.impl.detail_indicator
+            else UITableViewCellAccessoryNone
+        )
         return cell
 
     @objc_method
@@ -150,6 +160,7 @@ class DetailedList(Widget):
 
         self.primary_action_enabled = False
         self.secondary_action_enabled = False
+        self.detail_indicator = False
         self._color = None
         default_cell = UITableViewCell.alloc().initWithStyle(
             UITableViewCellStyleSubtitle, reuseIdentifier=None
@@ -278,6 +289,17 @@ class DetailedList(Widget):
 
     def source_clear(self):
         self.native.reloadData()
+
+    def set_detail_indicator(self, enabled):
+        # Used by DetailContainer to mark rows that lead to more detail.
+        self.detail_indicator = enabled
+        self.native.reloadData()
+
+    def clear_selection(self):
+        # Used by DetailContainer when the user returns from the detail view.
+        # Deselecting (rather than reloading the data) preserves the scroll position.
+        for path in self.native.indexPathsForSelectedRows or []:
+            self.native.deselectRowAtIndexPath(path, animated=True)
 
     def get_selection(self):
         path = self.native.indexPathForSelectedRow

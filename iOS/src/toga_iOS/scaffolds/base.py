@@ -1,5 +1,29 @@
+from rubicon.objc import objc_method, objc_property
+
 from toga_iOS.container import ControlledContainer
-from toga_iOS.libs import UINavigationController
+from toga_iOS.libs import UIColor, UINavigationController
+
+
+class TogaNavigationController(UINavigationController):
+    impl = objc_property(object, weak=True)
+
+    # UINavigationControllerDelegate methods. The system back button and the
+    # swipe-back gesture pop screens without asking Toga, so these are how
+    # the Scaffold finds out.
+    @objc_method
+    def navigationController_willShowViewController_animated_(
+        self, navigationController, viewController, animated: bool
+    ) -> None:
+        self.impl.update_navigation_bar(viewController)
+
+    @objc_method
+    def navigationController_didShowViewController_animated_(
+        self, navigationController, viewController, animated: bool
+    ) -> None:
+        # If the user started to swipe back, but changed their mind, the screen
+        # they stayed on is shown again; make sure the bar is right for it.
+        self.impl.update_navigation_bar(viewController)
+        self.impl.drop_popped_containers()
 
 
 class Scaffold:
@@ -10,9 +34,16 @@ class Scaffold:
         self.container = ControlledContainer(
             on_refresh=self.content_refreshed, on_native_layout=self.on_native_layout
         )
-        self.nav_controller = UINavigationController.alloc().initWithRootViewController(
-            self.container.controller
+        # Containers for the screens that have been pushed on top of the root
+        # content, in the order they were pushed.
+        self.pushed_containers = []
+        self.nav_controller = (
+            TogaNavigationController.alloc().initWithRootViewController(
+                self.container.controller
+            )
         )
+        self.nav_controller.impl = self
+        self.nav_controller.delegate = self.nav_controller
 
     @property
     def navigation_bar_hidden(self):
@@ -20,7 +51,7 @@ class Scaffold:
 
     @property
     def current_container(self):
-        return self.container
+        return self.pushed_containers[-1] if self.pushed_containers else self.container
 
     @navigation_bar_hidden.setter
     def navigation_bar_hidden(self, hidden):
@@ -29,6 +60,69 @@ class Scaffold:
 
     def set_content(self, widget):
         self.container.content = widget
+
+    ######################################################################
+    # Navigation stack
+    ######################################################################
+
+    def push(self, widget, title, on_pop):
+        """Show a new screen containing `widget`, on top of the current screen.
+
+        :param widget: The widget impl to show on the new screen.
+        :param title: The title to show in the navigation bar of the new screen.
+        :param on_pop: A callable to invoke once the screen has been popped.
+        :returns: The container that holds the widget on the new screen.
+        """
+        container = ControlledContainer(
+            on_refresh=self.pushed_content_refreshed,
+            on_native_layout=self.pushed_native_layout,
+        )
+        # Give the new screen an opaque background, so the screen below doesn't
+        # show through while the new screen slides in.
+        container.native.backgroundColor = UIColor.systemBackgroundColor()
+        container.last_refreshed_size = (0, 0)
+        container.on_pop = on_pop
+        container.content = widget
+        container.controller.title = title
+
+        self.pushed_containers.append(container)
+        self.nav_controller.pushViewController(container.controller, animated=True)
+        return container
+
+    def pop(self):
+        """Return to the previous screen."""
+        self.nav_controller.popViewControllerAnimated(True)
+
+    def update_navigation_bar(self, controller):
+        # A window that hides its navigation bar still needs one while there's a
+        # screen to go back to; hide it again on return to the root screen.
+        self.nav_controller.setNavigationBarHidden(
+            self._navigation_bar_hidden and controller == self.container.controller,
+            animated=True,
+        )
+
+    def drop_popped_containers(self):
+        # The root content is always the first controller on the stack; drop any
+        # pushed container whose controller is no longer on the stack.
+        while len(self.pushed_containers) >= len(self.nav_controller.viewControllers):
+            container = self.pushed_containers.pop()
+            container.content = None
+            container.on_pop()
+
+    def pushed_content_refreshed(self, container):
+        # Pushed screens have no minimum size to check.
+        pass
+
+    def pushed_native_layout(self, container):
+        # A pushed screen always shows the navigation bar.
+        container.top_inset = (
+            self.nav_controller.navigationBar.frame.origin.y
+            + self.nav_controller.navigationBar.frame.size.height
+        )
+        size = (container.width, container.height)
+        if size != container.last_refreshed_size:
+            container.last_refreshed_size = size
+            container.content.interface.refresh()
 
     @property
     def title(self):

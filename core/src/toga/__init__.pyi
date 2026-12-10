@@ -40,6 +40,7 @@ from toga.widgets.button import Button as Button
 from toga.widgets.canvas import Canvas as Canvas
 from toga.widgets.box import Column as Column
 from toga.widgets.dateinput import DateInput as DateInput
+from toga.widgets.detailcontainer import DetailContainer as DetailContainer
 from toga.widgets.detailedlist import DetailedList as DetailedList
 from toga.widgets.divider import Divider as Divider
 from toga.widgets.imageview import ImageView as ImageView

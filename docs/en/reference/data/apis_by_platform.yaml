@@ -235,6 +235,18 @@ Container widgets:
       - web
       - textual
 
+  DetailContainer:
+    description: A container that shows the detail of an item selected from a list.
+    display: table
+    unsupported:
+      - cocoa
+      - gtk
+      - qt
+      - winforms
+      - android
+      - web
+      - textual
+
 
 Style:
   Pack:
