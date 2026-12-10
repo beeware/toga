@@ -29,6 +29,11 @@ class DetailContainerProbe(SimpleProbe):
         assert self.nav_controller.topViewController == container.controller
         assert container.content is detail._impl
 
+    def assert_detail_hidden(self):
+        # No screen is left pushed on top of the root content.
+        assert not self.scaffold_impl.pushed_containers
+        assert len(self.nav_controller.viewControllers) == 1
+
     def go_back(self):
         # Equivalent to the user pressing the back button.
         self.scaffold_impl.pop()
