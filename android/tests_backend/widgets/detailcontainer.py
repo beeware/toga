@@ -36,6 +36,11 @@ class DetailContainerProbe(SimpleProbe):
         # Back returns to the previous page.
         assert self.scaffold_impl.back_callback.isEnabled()
 
+    def assert_detail_hidden(self):
+        # Only the window's root content is shown, with no page left on top of it.
+        assert self.root_view.getChildCount() == 1
+        assert self.root_view.getChildAt(0).isShown()
+
     def go_back(self):
         # Equivalent to the user pressing the Up arrow in the toolbar.
         toolbar = self.scaffold_impl.current_container.toolbar

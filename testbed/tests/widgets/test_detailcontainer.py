@@ -3,9 +3,10 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.scaffolds.base import Scaffold
 from toga.style.pack import Pack
 
-from ..conftest import skip_on_platforms
+from ..conftest import skip_on_platforms, xfail_on_platforms
 from .probe import get_probe
 
 if toga.platform.current_platform not in {"iOS", "android"}:
@@ -77,6 +78,29 @@ async def test_show_and_hide_detail(widget, probe, context):
         assert probe.navigation_bar_hidden
     finally:
         probe.set_navigation_bar_hidden(False)
+
+
+@pytest.mark.parametrize("replace_scaffold", [False, True])
+async def test_replace_window_content(
+    main_window, widget, probe, context, replace_scaffold
+):
+    """Replacing the window's content while the detail is shown leaves no detail page
+    behind."""
+    xfail_on_platforms("iOS", reason="Not yet implemented on iOS")
+    on_hide_detail = Mock()
+    widget.on_hide_detail = on_hide_detail
+    await get_probe(context).select_row(0)
+    await probe.wait_for_navigation("Detail has been shown")
+
+    scaffold = main_window.scaffold
+    try:
+        main_window.content = Scaffold(toga.Box()) if replace_scaffold else toga.Box()
+        await probe.redraw("Window content has been replaced")
+
+        on_hide_detail.assert_called_once_with(widget)
+        probe.assert_detail_hidden()
+    finally:
+        main_window.content = scaffold
 
 
 async def test_detail_indicator(widget, probe, context):

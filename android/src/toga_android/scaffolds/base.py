@@ -67,6 +67,8 @@ class Scaffold:
         return self.pushed_containers[-1] if self.pushed_containers else self.container
 
     def set_content(self, widget):
+        # Pages pushed on top of the old content go away with it.
+        self.pop_to_root()
         self.container.set_content(widget)
 
     def refresh(self):
@@ -139,6 +141,10 @@ class Scaffold:
         container.set_content(None)
         container.on_pop()
 
+    def pop_to_root(self):
+        while self.pushed_containers:
+            self.pop()
+
     def update_navigation(self):
         self.apply_navigation_bar()
         # Android needs to know whether the app will handle Back before it's pressed,
@@ -196,6 +202,9 @@ class Scaffold:
         )
 
     def detach(self):
+        # Pages are shown in the window's content view, not in the Scaffold's own
+        # container, so they would otherwise be left on top of the next Scaffold.
+        self.pop_to_root()
         self.back_callback.remove()
         self.container.detach_container()
         self._activity = None
