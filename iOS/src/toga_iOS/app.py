@@ -2,7 +2,6 @@ from rubicon.objc import SEL, objc_method, objc_property
 from rubicon.objc.eventloop import RubiconEventLoop, iOSLifecycle
 
 import toga
-from toga.fonts import _IMPL_CACHE
 from toga_iOS.libs import (
     NSNotificationCenter,
     UIContentSizeCategoryDidChangeNotification,
@@ -77,12 +76,6 @@ class PythonAppDelegate(UIResponder):
     def application_didFinishLaunchingWithOptions_(
         self, application, launchOptions
     ) -> bool:
-        NSNotificationCenter.defaultCenter.addObserver(
-            self,
-            selector=SEL("contentSizeCategoryDidChange:"),
-            name=UIContentSizeCategoryDidChangeNotification,
-            object=None,
-        )
         return App.app.uikit_application_didFinishLaunchingWithOptions(
             application, launchOptions
         )
@@ -167,6 +160,13 @@ class App:
         must call the base implementation and return its result.
         """
         self.native = application
+        # Follow changes to the user's preferred text size.
+        NSNotificationCenter.defaultCenter.addObserver(
+            application.delegate,
+            selector=SEL("contentSizeCategoryDidChange:"),
+            name=UIContentSizeCategoryDidChangeNotification,
+            object=None,
+        )
         self.create()
         self.interface.current_window.on_show()
         return True
@@ -237,7 +237,7 @@ class App:
         # The user has changed their preferred text size. The cached fonts were scaled
         # for the old size, so discard them, then reapply every widget's font so that
         # it's rebuilt at the new size and the layout is refreshed.
-        _IMPL_CACHE.clear()
+        toga.Font._clear_cache()
         for widget in self.interface.widgets:
             widget.style.apply("font_size")
 

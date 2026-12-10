@@ -65,6 +65,9 @@ class FontMixin:
     def preinstalled_font(self):
         pytest.skip("Use of arbitrary system fonts is not yet supported on Android.")
 
+    def change_text_size(self, scale):
+        pytest.xfail("Text size changes aren't handled on Android")
+
     def assert_font_options(self, weight=NORMAL, style=NORMAL, variant=NORMAL):
         assert (BOLD if self.typeface.isBold() else NORMAL) == weight
 
