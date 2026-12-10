@@ -45,11 +45,11 @@ classifiers = [
 # Extras used by developers *of* Toga are pinned to specific versions to
 # ensure environment consistency.
 test = [
-    "coverage[toml] == 7.17.2",
+    "coverage[toml] == 7.17.5",
     "coverage-conditional-plugin == 0.9.0",
     "Pillow == 13.0.0",
     "pytest == 9.2.0",
-    "pytest-asyncio == 1.4.1.post1",
+    "pytest-asyncio == 1.5.0",
     "pytest-freezer == 0.4.9",
     "pytest-xdist == 3.8.0",
     "setuptools_scm==10.3.4",
@@ -69,7 +69,6 @@ root = ".."
 parallel = true
 branch = true
 relative_files = true
-omit = ["test_compat.py"]
 
 # See notes in the root pyproject.toml file.
 source = ["src"]
@@ -83,8 +82,6 @@ source = [
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
-# Excludes collecting tests in compat
-norecursedirs = "compat"
 
 [tool.ruff]
 extend = "../pyproject.toml"

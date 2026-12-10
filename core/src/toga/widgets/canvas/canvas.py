@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import warnings
 from itertools import chain
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol
-from weakref import WeakSet
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import toga
 from toga.colors import BLACK, Color
@@ -27,10 +25,6 @@ from .state import BaseState, DrawingActionDispatch, State
 
 if TYPE_CHECKING:
     from toga.images import ColorT, ImageT
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
-
 
 BLACK_COLOR = Color.parse(BLACK)
 
@@ -124,9 +118,6 @@ class Canvas(Widget, DrawingActionDispatch):
     _MIN_WIDTH = 0
     _MIN_HEIGHT = 0
 
-    # 2026-02: Backwards compatibility for <= 0.5.3
-    _instances: ClassVar[WeakSet] = WeakSet()
-
     def __init__(
         self,
         id: str | None = None,
@@ -175,9 +166,6 @@ class Canvas(Widget, DrawingActionDispatch):
         self.on_alt_press = on_alt_press
         self.on_alt_release = on_alt_release
         self.on_alt_drag = on_alt_drag
-
-        # 2026-02: Backwards compatibility for <= 0.5.3
-        self._instances.add(self)
 
     def _create(self) -> Any:
         return self.factory.Canvas(interface=self)
@@ -243,23 +231,6 @@ class Canvas(Widget, DrawingActionDispatch):
     In the HTML Canvas API, this has to be set via setLineDash(). Here it's directly
     assignable.
     """
-
-    ######################################################################
-    # 2026-02: Backwards compatibility for <= 0.5.3
-    ######################################################################
-
-    @property
-    def context(self) -> State:
-        warnings.warn(
-            "Canvas.context has been renamed to Canvas.root_state",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self._root_state
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
 
     @property
     def _action_target(self):

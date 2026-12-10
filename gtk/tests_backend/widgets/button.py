@@ -44,3 +44,6 @@ class ButtonProbe(SimpleProbe):
             self.native.clicked()
         else:
             self.native.emit("clicked")
+
+    def assert_disabled_colors(self):
+        pytest.skip("Disabled button colors are not verified on GTK")

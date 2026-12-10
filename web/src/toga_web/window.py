@@ -51,6 +51,10 @@ class Window:
         self.interface.on_lose_focus()
 
     def dom_on_visibility_change(self, event):
+        # A hidden window isn't affected by the tab being hidden or shown.
+        if not self.get_visible():
+            return
+
         if js.document.visibilityState == "visible":
             self.interface.on_show()
         else:
@@ -81,6 +85,7 @@ class Window:
 
     def show(self):
         self.native.style = "visibility: visible;"
+        self.interface.on_show()
 
     ######################################################################
     # Window content and resources
@@ -133,10 +138,11 @@ class Window:
     ######################################################################
 
     def get_visible(self):
-        self.interface.factory.not_implemented("Window.get_visible()")
+        return self.native.style.visibility != "hidden"
 
     def hide(self):
         self.native.style = "visibility: hidden;"
+        self.interface.on_hide()
 
     ######################################################################
     # Window state

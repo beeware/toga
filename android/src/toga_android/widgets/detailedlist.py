@@ -2,7 +2,6 @@ import weakref
 from dataclasses import dataclass
 
 from android import R
-from android.app import AlertDialog
 from android.content import DialogInterface
 from android.graphics import Color, Rect
 from android.view import Gravity, View
@@ -17,6 +16,13 @@ except ImportError:  # pragma: no cover
     # Import will fail if SwipeRefreshLayout is not listed in dependencies
     # No cover due to not being able to test in CI
     SwipeRefreshLayout = None
+
+try:
+    from com.google.android.material.dialog import MaterialAlertDialogBuilder
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialAlertDialogBuilder = None
 
 
 class DetailedListOnClickListener(dynamic_proxy(View.OnClickListener)):
@@ -69,7 +75,7 @@ class DetailedListOnLongClickListener(dynamic_proxy(View.OnLongClickListener)):
 
             if actions:
                 row = self.interface.data[self.row_number]
-                AlertDialog.Builder(self.impl._native_activity).setItems(
+                MaterialAlertDialogBuilder(self.impl._native_activity).setItems(
                     [action.name for action in actions],
                     DetailedListActionListener(actions, row),
                 ).show()
@@ -109,6 +115,7 @@ class DetailedList(Widget):
                 "(androidx.swiperefreshlayout:swiperefreshlayout:1.1.0) is listed in "
                 "your app's dependencies."
             )
+        self.require_material(MaterialAlertDialogBuilder, "MaterialAlertDialogBuilder")
         # get the selection color from the current theme
         self.color_selected = self.get_theme_color(R.attr.colorControlHighlight)
 
@@ -211,66 +218,14 @@ class DetailedList(Widget):
     def after_on_refresh(self, widget, result):
         self._refresh_layout.setRefreshing(False)
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self._load_data()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
 
     def source_change(self, *, item):
         self._load_data()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
-
     def source_remove(self, *, index, item):
         self._load_data()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self._load_data()

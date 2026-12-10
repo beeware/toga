@@ -156,7 +156,9 @@ async def test_item_titles(widget, probe):
 
 async def test_selection_change(widget, probe):
     """The selection can be changed."""
-    on_change_handler = Mock()
+    # The handler sees the new value.
+    values = []
+    on_change_handler = Mock(side_effect=lambda widget: values.append(widget.value))
     widget.on_change = on_change_handler
 
     # Change the selection programmatically
@@ -175,6 +177,7 @@ async def test_selection_change(widget, probe):
 
     assert widget.value == "second"
     on_change_handler.assert_called_once_with(widget)
+    assert values == ["third", "second"]
 
 
 async def test_selection_change_same_text(widget, probe):
@@ -386,29 +389,3 @@ async def test_flex_width_after_items_change(widget, probe):
     # Allow any deferred native size adjustment to run.
     await probe.redraw("Items have been replaced", delay=0.1)
     assert probe.width > 350
-
-
-@pytest.mark.parametrize(
-    "method_name,args",
-    [
-        ("clear", {}),
-        ("change", {"item": "item"}),
-        ("insert", {"index": 0, "item": "item"}),
-        ("remove", {"index": 0, "item": "item"}),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**args)

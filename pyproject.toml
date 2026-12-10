@@ -169,7 +169,7 @@ template = "changes/template.md"
 type = [
     { directory = "feature", name = "Features", showcontent = true },
     { directory = "bugfix", name = "Bugfixes", showcontent = true },
-    { directory = "removal", name = "Backward Incompatible Changes", showcontent = true },
+    { directory = "removal", name = "Backward incompatible changes", showcontent = true },
     { directory = "doc", name = "Documentation", showcontent = true },
     { directory = "misc", name = "Misc", showcontent = false },
 ]
@@ -195,7 +195,7 @@ towncrier = [
 ]
 
 tox-uv = [
-    "tox-uv == 1.37.7",
+    "tox-uv == 1.37.10",
 ]
 
 dev = [

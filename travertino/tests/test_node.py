@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from unittest.mock import Mock, call
-from warnings import catch_warnings, filterwarnings
 
 import pytest
 
@@ -31,18 +30,6 @@ class Style(BaseStyle):
         # A simple layout scheme that allocates twice the viewport size.
         self._applicator.node.layout.content_width = viewport.width * 2
         self._applicator.node.layout.content_height = viewport.height * 2
-
-
-@mock_apply
-@dataclass(kw_only=True, repr=False)
-class OldStyle(Style):
-    def _apply(self, names):
-        pass
-
-    # Uses two-argument layout(), as in Toga <= 0.4.8
-    def layout(self, node, viewport):
-        # A simple layout scheme that allocates twice the viewport size.
-        super().layout(viewport)
 
 
 @dataclass(kw_only=True, repr=False)
@@ -158,8 +145,7 @@ def test_create_node():
     assert child3.root == new_node
 
 
-@pytest.mark.parametrize("StyleClass", [Style, OldStyle])
-def test_refresh(StyleClass):
+def test_refresh():
     """The layout can be refreshed, and the applicator invoked"""
 
     # Define an applicator that tracks the node being rendered and its size
@@ -184,7 +170,7 @@ def test_refresh(StyleClass):
             )
 
     # Define a simple 2 level tree of nodes.
-    style = StyleClass()
+    style = Style()
     child1 = TestNode(style=style)
     child2 = TestNode(style=style)
     child3 = TestNode(style=style)
@@ -469,7 +455,7 @@ def test_assign_style_with_no_applicator():
 
 
 def test_apply_before_node_is_ready():
-    """The < 0.5 shim doesn't swallow the error when applying an unready style."""
+    """Applying an unready style raises a RuntimeError."""
     style = BrokenStyle()
     applicator = Mock()
     node = Node(style=style)
@@ -498,6 +484,4 @@ def test_applicator_has_node_reference():
     # that asserts the reference trail of style -> applicator -> node -> style is
     # already intact at the point that apply is called.
 
-    with catch_warnings():
-        filterwarnings("error", category=RuntimeWarning)
-        Node(style=AttributeTestStyle(), applicator=Mock())
+    Node(style=AttributeTestStyle(), applicator=Mock())

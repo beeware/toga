@@ -11,8 +11,9 @@ license = "BSD-3-Clause"
 license-files = [
     "LICENSE",
 ]
-author = "Tiberius Yak"
-author_email = "tiberius@beeware.org"
+authors = [
+    { name="Tiberius Yak", email="tiberius@beeware.org" }
+]
 
 [tool.briefcase.app.tutorial]
 formal_name = "Tutorial 4"
@@ -149,7 +150,7 @@ requires = [
     "../../android",
 ]
 
-base_theme = "Theme.MaterialComponents.Light.DarkActionBar"
+base_theme = "Theme.Material3.DayNight"
 
 build_gradle_dependencies = [
     "com.google.android.material:material:1.13.0",
