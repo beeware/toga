@@ -1,3 +1,4 @@
+import pytest
 from PySide6.QtGui import QFont, QFontDatabase
 
 from toga.fonts import (
@@ -20,6 +21,9 @@ class FontMixin:
     def preinstalled_font(self):
         # grab a known font family
         return QFontDatabase.families()[0]
+
+    def change_text_size(self, scale):
+        pytest.xfail("Text size changes aren't handled on Qt")
 
     def assert_font_family(self, expected):
         assert self.font.family() == {

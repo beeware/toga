@@ -262,3 +262,23 @@ async def test_font_scale_change(app, widget: toga.Label, font_probe):
     await font_probe.redraw("Font scale is back to the original")
     font_probe.assert_font_size(SYSTEM_DEFAULT_FONT_SIZE)
     assert font_probe.height == height
+
+
+async def test_text_size_change(widget: toga.Label, font_probe):
+    """Fonts and layout follow a change to the system text size."""
+    widget.style.font_size = 20
+    await font_probe.redraw("Font size is 20")
+    height = font_probe.height
+
+    # Simulate the user doubling their text size.
+    font_probe.change_text_size(2)
+    try:
+        await font_probe.redraw("Text size has doubled")
+        font_probe.assert_font_size(40)
+        assert font_probe.height > height
+    finally:
+        font_probe.change_text_size(1)
+
+    await font_probe.redraw("Text size is back to the default")
+    font_probe.assert_font_size(20)
+    assert font_probe.height == height
