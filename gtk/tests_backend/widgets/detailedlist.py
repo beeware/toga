@@ -23,6 +23,10 @@ class DetailedListProbe(SimpleProbe):
             pytest.skip("GTK4 doesn't support a detailed list yet")
 
     @property
+    def alt_label(self):
+        return self._alt_label(self.native_detailedlist)
+
+    @property
     def row_count(self):
         return len(self.impl.store)
 

@@ -55,6 +55,7 @@ def test_create_with_values(pins):
         zoom=4,
         pins=pins,
         on_select=on_select,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -68,6 +69,7 @@ def test_create_with_values(pins):
     assert set(widget.pins) == set(pins)
     assert repr(widget.pins) == "<MapPinSet (2 pins)>"
     assert widget._on_select._raw == on_select
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
 

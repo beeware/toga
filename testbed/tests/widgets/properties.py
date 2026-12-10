@@ -3,6 +3,7 @@ from unittest.mock import Mock
 from pytest import skip
 
 from toga.colors import CORNFLOWERBLUE, RED, TRANSPARENT, Color
+from toga.constants import DECORATIVE
 from toga.fonts import (
     BOLD,
     FANTASY,
@@ -53,6 +54,29 @@ async def test_enable_noop(widget, probe):
 
     # Widget still reports as enabled
     assert widget.enabled
+
+
+async def test_alt_label(widget, probe):
+    "The widget's alt label can be set, cleared, and marked decorative"
+    # Widget has no alt label, so the platform uses its own description.
+    assert widget.alt_label is None
+    default = probe.alt_label
+
+    for value, message in [
+        ("A custom description", "custom alt label"),
+        (None, "its default description"),
+        (DECORATIVE, "been hidden from assistive technology"),
+        (None, "its default description"),
+    ]:
+        widget.alt_label = value
+        await probe.redraw(f"Widget should have {message}")
+        assert widget.alt_label == value
+        if value is None:
+            # Once a custom label has been cleared, some platforms report no label
+            # at all, rather than the default they derived their label from.
+            assert probe.alt_label in {default, None}
+        else:
+            assert probe.alt_label == value
 
 
 async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):

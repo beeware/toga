@@ -8,6 +8,7 @@ from toga.style.pack import Pack
 
 from .conftest import build_cleanup_test, skip_on_backends
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color as check_background_color,
     test_background_color_reset as check_background_color_reset,
     test_color as check_color,

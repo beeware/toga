@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from toga.constants import DECORATIVE
+
 from .base import StyleT, Widget
 
 
@@ -11,6 +13,7 @@ class Label(Widget):
         text: str,
         id: str | None = None,
         style: StyleT | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new text label.
@@ -19,10 +22,12 @@ class Label(Widget):
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style
             will be applied to the widget.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.text = text
 

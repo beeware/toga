@@ -95,6 +95,20 @@ class ScrollContainer(Widget):
         """No-op; ScrollContainer cannot accept input focus."""
 
     @property
+    def alt_label(self) -> None:
+        """The text that screen readers and other assistive technology use to describe
+        the widget.
+
+        ScrollContainer widgets don't support alt labels; this property will always
+        return None; any attempt to modify it will be ignored.
+        """
+        return None
+
+    @alt_label.setter
+    def alt_label(self, value: object) -> None:
+        pass
+
+    @property
     def content(self) -> Widget | None:
         """The root content widget displayed inside the scroll container."""
         return self._content

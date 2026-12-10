@@ -62,6 +62,7 @@ def test_create_with_value():
         value="second",
         on_change=on_change,
         enabled=False,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -74,6 +75,7 @@ def test_create_with_value():
     assert widget.value == "second"
     assert widget.on_change._raw == on_change
     assert not widget.enabled
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
 

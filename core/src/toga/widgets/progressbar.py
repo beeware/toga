@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Literal, SupportsFloat
 
+from toga.constants import DECORATIVE
+
 from .base import StyleT, Widget
 
 
@@ -15,6 +17,7 @@ class ProgressBar(Widget):
         max: str | SupportsFloat = 1.0,
         value: str | SupportsFloat = 0.0,
         running: bool = False,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new Progress Bar widget.
@@ -30,10 +33,12 @@ class ProgressBar(Widget):
             clipped. Defaults to 0.0.
         :param running: Describes whether the indicator is running at the time
             it is created. Default is False.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.max = max
         self.value = value

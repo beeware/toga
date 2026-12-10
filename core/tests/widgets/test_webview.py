@@ -43,6 +43,7 @@ def test_create_with_values():
         user_agent="Custom agent",
         on_webview_load=on_webview_load,
         on_navigation_starting=on_navigation_starting,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -54,6 +55,7 @@ def test_create_with_values():
     assert widget.user_agent == "Custom agent"
     assert widget.on_webview_load._raw == on_webview_load
     assert widget.on_navigation_starting._raw == on_navigation_starting
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
 

@@ -52,6 +52,7 @@ def test_widget_create_initial_values(on_change):
         on_press=on_press,
         on_release=on_release,
         enabled=False,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -68,6 +69,7 @@ def test_widget_create_initial_values(on_change):
     assert slider.on_press._raw == on_press
     assert slider.on_release._raw == on_release
     assert not slider.enabled
+    assert slider.alt_label == "A description"
     assert slider.style.width == 256
 
 

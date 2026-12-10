@@ -160,6 +160,9 @@ class Tree(Widget):
     def remove_column(self, index):
         self.change_source(self.interface.data)
 
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_tree, value)
+
     def rehint(self):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
             self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
