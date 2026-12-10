@@ -1,9 +1,35 @@
+import weakref
 from decimal import ROUND_UP
 
-from android.view import ViewGroup
+from android.view import View, ViewGroup
+from android.widget import FrameLayout, LinearLayout
+from androidx.activity import OnBackPressedDispatcherKt
+from androidx.appcompat import R as appcompat_R
+from java import dynamic_proxy
+from kotlin import Unit
+from kotlin.jvm.functions import Function1
 from org.beeware.android import MainActivity
 
 from ..container import Container
+from ..widgets.base import suppress_reference_error
+
+
+class UpClickListener(dynamic_proxy(View.OnClickListener)):
+    def onClick(self, view):
+        # The Up arrow does the same thing as Back: return to the previous page.
+        MainActivity.singletonThis.getOnBackPressedDispatcher().onBackPressed()
+
+
+class BackHandler(dynamic_proxy(Function1)):
+    # See BackPressedHandler in app.py for why this is a Function1.
+    def __init__(self, scaffold):
+        super().__init__()
+        self.scaffold = weakref.proxy(scaffold)
+
+    def invoke(self, callback):
+        with suppress_reference_error():
+            self.scaffold.pop()
+        return Unit.INSTANCE
 
 
 class Scaffold:
@@ -29,10 +55,16 @@ class Scaffold:
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
         )
+        # The view that displays each page; the root page is just the container.
+        self.container.native_page = self.container.native_content
+
+        # Containers for the pages that have been pushed on top of the root content,
+        # in the order they were pushed.
+        self.pushed_containers = []
 
     @property
     def current_container(self):
-        return self.container
+        return self.pushed_containers[-1] if self.pushed_containers else self.container
 
     def set_content(self, widget):
         self.container.set_content(widget)
@@ -40,6 +72,78 @@ class Scaffold:
     def refresh(self):
         if self.container.content:
             self.container.content.interface.refresh()
+
+    ######################################################################
+    # Navigation stack
+    ######################################################################
+
+    def push(self, widget, title, on_pop):
+        """Show a new page containing `widget`, on top of the current page.
+
+        :param widget: The widget impl to show on the new page.
+        :param title: The title to show in the toolbar of the new page.
+        :param on_pop: A callable to invoke once the page has been popped.
+        :returns: The container that holds the widget on the new page.
+        """
+        # Only apps that push pages need the Material library.
+        from com.google.android.material.appbar import AppBarLayout, MaterialToolbar
+
+        # Each page has its own toolbar, with an Up arrow to return to the
+        # previous page.
+        toolbar = MaterialToolbar(self._activity)
+        toolbar.setTitle(title)
+        attrs = self._activity.getTheme().obtainStyledAttributes(
+            [appcompat_R.attr.homeAsUpIndicator]
+        )
+        toolbar.setNavigationIcon(attrs.getDrawable(0))
+        attrs.recycle()
+        toolbar.setNavigationContentDescription(
+            appcompat_R.string.abc_action_bar_up_description
+        )
+        toolbar.setNavigationOnClickListener(UpClickListener())
+        app_bar = AppBarLayout(self._activity)
+        app_bar.addView(toolbar)
+
+        # The page's content fills the space below the toolbar.
+        content_frame = FrameLayout(self._activity)
+        container = Container()
+        container.init_container(content_frame)
+
+        page = LinearLayout(self._activity)
+        page.setOrientation(LinearLayout.VERTICAL)
+        page.addView(app_bar)
+        page.addView(
+            content_frame,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1),
+        )
+
+        container.native_page = page
+        container.toolbar = toolbar
+        container.on_pop = on_pop
+        container.set_content(widget)
+
+        # Hide the current page, so it can't be seen or touched under the new one.
+        self.current_container.native_page.setVisibility(View.INVISIBLE)
+        self.pushed_containers.append(container)
+        self.container.native_parent.addView(page)
+        self.update_navigation()
+        return container
+
+    def pop(self):
+        """Return to the previous page."""
+        container = self.pushed_containers.pop()
+        self.container.native_parent.removeView(container.native_page)
+        self.current_container.native_page.setVisibility(View.VISIBLE)
+        self.update_navigation()
+
+        container.set_content(None)
+        container.on_pop()
+
+    def update_navigation(self):
+        self.apply_navigation_bar()
+        # Android needs to know whether the app will handle Back before it's pressed,
+        # so the Back callback is only enabled while there's a page to return to.
+        self.back_callback.setEnabled(bool(self.pushed_containers))
 
     ######################################################################
     # Title and navigation bar
@@ -67,9 +171,10 @@ class Scaffold:
 
     def apply_navigation_bar(self, force_hidden=False):
         # Android has a single, Activity-level ActionBar; the scaffold that is
-        # currently displayed controls whether it is visible.
+        # currently displayed controls whether it is visible. A pushed page shows its
+        # own toolbar, so the ActionBar is hidden while there is one.
         actionbar = self._activity.getSupportActionBar()
-        if force_hidden or self._navigation_bar_hidden:
+        if force_hidden or self._navigation_bar_hidden or self.pushed_containers:
             actionbar.hide()
         else:
             actionbar.show()
@@ -83,14 +188,28 @@ class Scaffold:
         self.container.attach_container(native_parent)
         activity.setTitle(self._title)
         self.apply_navigation_bar()
+        self.back_callback = OnBackPressedDispatcherKt.addCallback(
+            activity.getOnBackPressedDispatcher(),
+            activity,
+            False,
+            BackHandler(self),
+        )
 
     def detach(self):
+        self.back_callback.remove()
         self.container.detach_container()
         self._activity = None
 
     ######################################################################
     # Layout
     ######################################################################
+
+    def resize_content(self, width, height):
+        self.container.resize_content(width, height)
+        # The content of a pushed page fills the space below its toolbar.
+        for container in self.pushed_containers:
+            frame = container.native_parent
+            container.resize_content(frame.getWidth(), frame.getHeight())
 
     def container_pre_refresh(self, container):
         if container.native_width and container.native_height:

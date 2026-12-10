@@ -5,9 +5,10 @@ import pytest
 import toga
 from toga.style.pack import Pack
 
+from ..conftest import skip_on_platforms
 from .probe import get_probe
 
-if toga.platform.current_platform != "iOS":
+if toga.platform.current_platform not in {"iOS", "android"}:
     pytest.skip(
         "DetailContainer is not yet implemented on this platform",
         allow_module_level=True,
@@ -80,6 +81,7 @@ async def test_show_and_hide_detail(widget, probe, context):
 
 async def test_detail_indicator(widget, probe, context):
     """The context shows a disclosure arrow only while it's the context."""
+    skip_on_platforms("android", reason="Android lists don't show disclosure arrows")
     assert probe.has_detail_indicator(context)
 
     widget.context = None

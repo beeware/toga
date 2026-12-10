@@ -28,7 +28,7 @@ class LayoutListener(dynamic_proxy(ViewTreeObserver.OnGlobalLayoutListener)):
         # correct when the on_resize handler is invoked (e.g., immediately after a
         # new scaffold has been attached).
         native_parent = self.window.native_parent
-        self.window.scaffold.container.resize_content(
+        self.window.scaffold.resize_content(
             native_parent.getWidth(), native_parent.getHeight()
         )
         self.window.interface.on_resize()

@@ -30,6 +30,8 @@ The `on_hide_detail` handler is invoked when the user leaves the detail view. Yo
 
 * On iOS, the DetailContainer displays the context widget. Selecting an item shows the detail widget on a new screen, with the `detail_title` in its navigation bar. The user returns to the context with the back button, or by swiping back. Returning clears the selection in the context, but keeps the context's scroll position. The navigation bar is shown while the detail is visible, even in a window that doesn't otherwise have one.
 * On iOS, the context must be a [`DetailedList`][toga.DetailedList]. Each row of the list shows an arrow, indicating that selecting it shows more detail.
+* On Android, the DetailContainer displays the context widget. Selecting an item shows the detail widget on a new page, with the `detail_title` in its toolbar. The user returns to the context with the Up arrow in the toolbar, or with the Back button or gesture. Returning clears the selection in the context, but keeps the context's scroll position.
+* On Android, the context must be a [`DetailedList`][toga.DetailedList]. Using DetailContainer requires the Material package in your project's Gradle dependencies. Ensure your app declares a dependency on `com.google.android.material:material:1.12.0` or later.
 
 ## Reference
 

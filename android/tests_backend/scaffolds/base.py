@@ -1,5 +1,3 @@
-import asyncio
-
 from android.content import Context
 
 from ..probe import BaseProbe
@@ -11,23 +9,6 @@ class ScaffoldProbe(BaseProbe):
         self.scaffold = scaffold
         self.impl = scaffold._impl
         self.container = self.impl.container
-
-    async def _wait_for_assertion(self, assertion):
-        # Loop for up to 2 seconds, polling every 0.1s, until assertion() passes
-        # without raising an AssertionError.
-        timeout = 2
-        polling_interval = 0.1
-        loop = asyncio.get_running_loop()
-        start_time = loop.time()
-        while (loop.time() - start_time) < timeout:
-            try:
-                assertion()
-                return
-            except AssertionError as e:
-                exception = e
-                await asyncio.sleep(polling_interval)
-
-        raise exception
 
     def assert_container_layout(self):
         # The scaffold's container is displayed as the root content view.
