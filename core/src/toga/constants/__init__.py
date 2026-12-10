@@ -1,7 +1,7 @@
 from enum import Enum, auto
-from typing import Final
 
 from travertino.constants import *  # noqa: F403  pragma: no cover
+from typing_extensions import sentinel
 
 
 class Direction(Enum):
@@ -115,13 +115,6 @@ class WindowState(Enum):
 ##########################################################################
 
 
-class _Decorative:
-    """The type of [`DECORATIVE`][toga.constants.DECORATIVE]."""
-
-    def __repr__(self) -> str:
-        return "<toga.constants.DECORATIVE>"
-
-
-DECORATIVE: Final = _Decorative()
+DECORATIVE = sentinel("DECORATIVE", repr="<toga.constants.DECORATIVE>")
 """A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
 decorative, hiding it from screen readers and other assistive technology."""

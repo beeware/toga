@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from toga.constants import Direction
+from toga.constants import DECORATIVE, Direction
 
 from .base import StyleT, Widget
 
@@ -16,6 +16,7 @@ class Divider(Widget):
         id: str | None = None,
         style: StyleT | None = None,
         direction: Direction = HORIZONTAL,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new divider line.
@@ -27,10 +28,12 @@ class Divider(Widget):
             [`Direction.HORIZONTAL`][toga.constants.Direction.HORIZONTAL] or
             [`Direction.VERTICAL`][toga.constants.Direction.VERTICAL]; defaults to
             [`Direction.HORIZONTAL`][toga.constants.Direction.HORIZONTAL]
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.direction = direction
 

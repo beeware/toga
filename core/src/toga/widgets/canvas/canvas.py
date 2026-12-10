@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import toga
 from toga.colors import BLACK, Color
+from toga.constants import DECORATIVE
 from toga.fonts import (
     SYSTEM,
     SYSTEM_DEFAULT_FONT_SIZE,
@@ -130,6 +131,7 @@ class Canvas(Widget, DrawingActionDispatch):
         on_alt_press: OnTouchHandler | None = None,
         on_alt_release: OnTouchHandler | None = None,
         on_alt_drag: OnTouchHandler | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new Canvas widget.
@@ -148,6 +150,8 @@ class Canvas(Widget, DrawingActionDispatch):
         :param on_alt_release: Initial [`on_alt_release`][toga.Canvas.on_alt_release]
             handler.
         :param on_alt_drag: Initial [`on_alt_drag`][toga.Canvas.on_alt_drag] handler.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
@@ -155,7 +159,7 @@ class Canvas(Widget, DrawingActionDispatch):
         # The most recent size reported to the on_resize handler.
         self._last_size = None
 
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         # Set all the properties
         self.on_resize = on_resize

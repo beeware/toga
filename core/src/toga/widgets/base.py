@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from travertino.node import Node
 from travertino.style import BaseStyle
 
-from toga.constants import DECORATIVE, _Decorative
+from toga.constants import DECORATIVE
 from toga.platform import get_factory
 from toga.style import Pack, TogaApplicator
 from toga.style.mixin import style_mixin
@@ -63,7 +63,7 @@ class Widget(Node, PackMixin, ABC):
         self,
         id: str | None = None,
         style: StyleT | None = None,
-        alt_label: str | _Decorative | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a base Toga widget.
@@ -350,7 +350,7 @@ class Widget(Node, PackMixin, ABC):
         self._impl.set_enabled(bool(value))
 
     @property
-    def alt_label(self) -> str | _Decorative | None:
+    def alt_label(self) -> str | DECORATIVE | None:
         """The text that screen readers and other assistive technology use to describe
         the widget.
 
@@ -363,7 +363,7 @@ class Widget(Node, PackMixin, ABC):
         return self._alt_label
 
     @alt_label.setter
-    def alt_label(self, value: str | _Decorative | None) -> None:
+    def alt_label(self, value: str | DECORATIVE | None) -> None:
         if value is not None and value is not DECORATIVE:
             value = str(value) or None
         self._alt_label = value
