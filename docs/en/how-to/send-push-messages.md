@@ -21,7 +21,7 @@ Anyone who has these files can send messages to your users. Keep them on your se
 
 ## Keep a list of devices
 
-When the app registers, it sends its token to your server, along with its platform and anything the server needs to choose who gets each message. For example, an app that sends updates about a conference schedule might send the topics the user follows:
+When the app registers, it sends its token to your server, along with the service the token is for, and anything the server needs to choose who gets each message. For example, an app that sends updates about a conference schedule might send the topics the user follows:
 
 ```python
 import httpx
@@ -38,14 +38,14 @@ class MyApp(toga.App):
             await client.post(
                 "https://example.com/devices",
                 json={
-                    "platform": current_platform,
+                    "service": "APNs" if current_platform == "iOS" else "FCM",
                     "token": token,
                     "topics": ["keynotes", "schedule-changes"],
                 },
             )
 ```
 
-This registers the app, then posts the token to the server. `current_platform` is `"iOS"` or `"android"`. The URL and the shape of the data are up to you; this example uses [httpx](https://www.python-httpx.org), which needs to be in your app's `requires`. Send the details again whenever they change, such as when the user follows another topic.
+This registers the app, then posts the token to the server. On iOS, Toga registers with APNs, and on Android, with FCM. Sending the service tells the server which one to send the device's messages through. The URL and the shape of the data are up to you; this example uses [httpx](https://www.python-httpx.org), which needs to be in your app's `requires`. Send the details again whenever they change, such as when the user follows another topic.
 
 The server stores one record per token, in whatever database it uses. The app registers every time it starts, so the server sees the same token often. When it does, it updates the existing record rather than adding another one.
 
@@ -53,7 +53,7 @@ The server stores one record per token, in whatever database it uses. The app re
 
 APNs sends a message to one device at a time, so the server chooses the devices from its own list. The examples in this guide do the same on Android, so both platforms work the same way.
 
-To send a message to everyone, use every device. To send it to a subset, use only the devices that match. For example, with each device stored as an object with `platform`, `token` and `topics` attributes:
+To send a message to everyone, use every device. To send it to a subset, use only the devices that match. For example, with each device stored as an object with `service`, `token` and `topics` attributes:
 
 ```python
 everyone = devices
@@ -104,8 +104,8 @@ def apns_authorization():
     return f"bearer {apns_jwt}"
 
 
-def send_ios(token, title, body, data):
-    """Send a message to an iOS device. Returns False if the token no longer
+def send_apns(token, title, body, data):
+    """Send a message through APNs. Returns False if the token no longer
     works."""
     response = apns.post(
         f"{APNS_HOST}/3/device/{token}",
@@ -119,7 +119,7 @@ def send_ios(token, title, body, data):
     return response.status_code != 410
 ```
 
-`apns_authorization()` signs a new JWT every 40 minutes. APNs rejects a JWT that's more than an hour old, and also rejects new ones made more often than every 20 minutes, so the server can't sign a new one for every message. `send_ios()` posts the message to the device's token. The `aps` entry holds the notification, and the message's data goes beside it. A `410` status means the token no longer works, usually because the user deleted the app.
+`apns_authorization()` signs a new JWT every 40 minutes. APNs rejects a JWT that's more than an hour old, and also rejects new ones made more often than every 20 minutes, so the server can't sign a new one for every message. `send_apns()` posts the message to the device's token. The `aps` entry holds the notification, and the message's data goes beside it. A `410` status means the token no longer works, usually because the user deleted the app.
 
 `APNS_HOST` depends on how the app was built. Use `https://api.sandbox.push.apple.com` for apps with the `development` entitlement, and `https://api.push.apple.com` for apps distributed through TestFlight or the App Store. A token from one doesn't work with the other; APNs answers with a `400` status and `BadDeviceToken`.
 
@@ -138,8 +138,8 @@ from firebase_admin import credentials, messaging
 firebase_admin.initialize_app(credentials.Certificate("service-account.json"))
 
 
-def send_android(fid, title, body, data):
-    """Send a message to an Android device. Returns False if the installation ID
+def send_fcm(fid, title, body, data):
+    """Send a message through FCM. Returns False if the installation ID
     no longer works."""
     try:
         messaging.send(
@@ -161,10 +161,10 @@ The installation ID goes in the message's `fid` field. `UnregisteredError` means
 ```python
 def send(devices, title, body, data):
     for device in devices:
-        if device.platform == "iOS":
-            works = send_ios(device.token, title, body, data)
+        if device.service == "APNs":
+            works = send_apns(device.token, title, body, data)
         else:
-            works = send_android(device.token, title, body, data)
+            works = send_fcm(device.token, title, body, data)
         if not works:
             delete_device(device)
 
@@ -177,7 +177,7 @@ send(
 )
 ```
 
-This sends the message to each device in turn, using the function for its platform. `delete_device()` stands for removing the device from your server's list, so it isn't sent any more messages. When the message reaches the app, [`App.on_push()`][toga.App.on_push] receives it with `message.data` set to `{"talk_id": "42"}`.
+This sends the message to each device in turn, using the function for its service. `delete_device()` stands for removing the device from your server's list, so it isn't sent any more messages. When the message reaches the app, [`App.on_push()`][toga.App.on_push] receives it with `message.data` set to `{"talk_id": "42"}`.
 
 ## Notes
 
