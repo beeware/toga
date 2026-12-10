@@ -227,6 +227,7 @@ def test_create_with_values(source, on_select_handler, on_activate_handler):
         on_select=on_select_handler,
         on_activate=on_activate_handler,
         missing_value="Boo!",
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -242,6 +243,7 @@ def test_create_with_values(source, on_select_handler, on_activate_handler):
     assert tree.missing_value == "Boo!"
     assert tree.on_select._raw == on_select_handler
     assert tree.on_activate._raw == on_activate_handler
+    assert tree.alt_label == "A description"
     assert tree.style.width == 256
 
 

@@ -26,6 +26,7 @@ def test_label_create_with_values():
     label = toga.Label(
         "Test Label",
         id="foobar",
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -35,6 +36,7 @@ def test_label_create_with_values():
 
     assert label.id == "foobar"
     assert label.text == "Test Label"
+    assert label.alt_label == "A description"
     assert label.style.width == 256
 
 

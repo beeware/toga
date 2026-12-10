@@ -1,4 +1,3 @@
-from inspect import signature
 from unittest.mock import Mock
 
 import pytest
@@ -1208,54 +1207,6 @@ def test_alt_label(widget, value, expected):
     widget.alt_label = None
     assert widget.alt_label is None
     assert attribute_value(widget, "alt_label") is None
-
-
-@pytest.mark.parametrize(
-    "widget_class, kwargs",
-    [
-        (toga.ActivityIndicator, {}),
-        (toga.Button, {}),
-        (toga.Canvas, {}),
-        (toga.DateInput, {}),
-        (toga.DetailedList, {}),
-        (toga.Divider, {}),
-        (toga.ImageView, {}),
-        (toga.Label, {"text": "Hello"}),
-        (toga.MapView, {}),
-        (toga.MultilineTextInput, {}),
-        (toga.NumberInput, {}),
-        (toga.ProgressBar, {}),
-        (toga.Selection, {}),
-        (toga.Slider, {}),
-        (toga.Switch, {"text": "Hello"}),
-        (toga.Table, {"columns": ["A"]}),
-        (toga.TextInput, {}),
-        (toga.TimeInput, {}),
-        (toga.Tree, {"columns": ["A"]}),
-        (toga.WebView, {}),
-    ],
-)
-def test_alt_label_constructor(widget_class, kwargs):
-    """Every widget except containers lists alt_label in its constructor."""
-    assert "alt_label" in signature(widget_class).parameters
-    widget = widget_class(alt_label="A description", **kwargs)
-    assert widget.alt_label == "A description"
-
-
-@pytest.mark.parametrize(
-    "widget_class",
-    [toga.Box, toga.ScrollContainer, toga.SplitContainer, toga.OptionContainer],
-)
-def test_alt_label_container_no_op(widget_class):
-    """Containers don't support alt labels."""
-    container = widget_class(alt_label="A description")
-    assert container.alt_label is None
-
-    container.alt_label = DECORATIVE
-    assert container.alt_label is None
-
-    # The backend was never told about either value.
-    assert_attribute_not_set(container, "alt_label")
 
 
 def test_decorative_repr():

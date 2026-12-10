@@ -180,6 +180,7 @@ def test_create_with_values(source, on_select_handler, on_activate_handler):
         on_select=on_select_handler,
         on_activate=on_activate_handler,
         missing_value="Boo!",
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -199,6 +200,7 @@ def test_create_with_values(source, on_select_handler, on_activate_handler):
     assert table.missing_value == "Boo!"
     assert table.on_select._raw == on_select_handler
     assert table.on_activate._raw == on_activate_handler
+    assert table.alt_label == "A description"
     assert table.style.width == 256
 
 
