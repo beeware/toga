@@ -2,22 +2,43 @@ import pathlib
 import warnings
 import weakref
 
-from android.graphics import Color, Paint, Path
+from android.graphics import Bitmap, Color, Matrix, Paint, Path
 from android.graphics.drawable import LayerDrawable, ShapeDrawable
 from android.graphics.drawable.shapes import PathShape
 from android.view import View
-from androidx.camera.core import CameraSelector, ImageCapture
+from androidx.camera.core import CameraSelector, ImageAnalysis, ImageCapture
 from androidx.camera.view import LifecycleCameraController, PreviewView
 from androidx.core.content import ContextCompat
-from java import dynamic_proxy, jint
+from com.google.zxing import (
+    BarcodeFormat as ZXingBarcodeFormat,
+    BinaryBitmap,
+    DecodeHintType,
+    MultiFormatReader,
+    ReaderException,
+    RGBLuminanceSource,
+)
+from com.google.zxing.common import HybridBinarizer
+from java import dynamic_proxy, jarray, jint
 from java.io import File
+from java.util import Arrays, HashMap
+from java.util.concurrent import Executors
 
 import toga
-from toga.constants import FlashMode
+from toga.constants import BarcodeFormat, FlashMode
 from toga.widgets.camerapreview import target_frame
 
 from ..libs.events import PythonRunnable
 from .base import Widget
+
+ZXING_FORMATS = {
+    BarcodeFormat.QR: ZXingBarcodeFormat.QR_CODE,
+    BarcodeFormat.CODE128: ZXingBarcodeFormat.CODE_128,
+    BarcodeFormat.EAN13: ZXingBarcodeFormat.EAN_13,
+    BarcodeFormat.EAN8: ZXingBarcodeFormat.EAN_8,
+    BarcodeFormat.PDF417: ZXingBarcodeFormat.PDF_417,
+    BarcodeFormat.AZTEC: ZXingBarcodeFormat.AZTEC,
+    BarcodeFormat.DATA_MATRIX: ZXingBarcodeFormat.DATA_MATRIX,
+}
 
 
 def native_flash_mode(flash):
@@ -41,6 +62,75 @@ class TogaImageSavedCallback(dynamic_proxy(ImageCapture.OnImageSavedCallback)):
     def onError(self, exception):
         self.photo_file.delete()
         self.result.set_result(None)
+
+
+class TogaBarcodeAnalyzer(dynamic_proxy(ImageAnalysis.Analyzer)):
+    def __init__(self, impl, on_detection, code_types):
+        super().__init__()
+        self.impl = weakref.proxy(impl)
+        self.on_detection = on_detection
+        self.main_executor = ContextCompat.getMainExecutor(impl._native_activity)
+
+        hints = HashMap()
+        hints.put(
+            DecodeHintType.POSSIBLE_FORMATS,
+            Arrays.asList(*[ZXING_FORMATS[code_type] for code_type in code_types]),
+        )
+        self.reader = MultiFormatReader()
+        self.reader.setHints(hints)
+
+    def analyze(self, image):
+        # Images are analyzed in the background; detections are handled on the main
+        # thread.
+        try:
+            content = self.decode(image)
+        finally:
+            image.close()
+        if content:
+            self.main_executor.execute(
+                PythonRunnable(lambda: self.on_detection(content))
+            )
+
+    def decode(self, image):
+        """Return the content of the barcode in the image, or None if there isn't
+        one."""
+        # The image is in the camera's orientation. Scan it upright, so long barcodes
+        # are horizontal, and only scan inside the target, if there is one.
+        crop = image.getCropRect()
+        rotation = image.getImageInfo().getRotationDegrees()
+        turned = rotation % 180 != 0
+        width, height = (
+            (crop.height(), crop.width()) if turned else (crop.width(), crop.height())
+        )
+        target = self.impl.interface.target
+        x, y, width, height = (
+            target_frame(target, width, height) if target else (0, 0, width, height)
+        )
+        # The target is centered, so in the camera's orientation, its axes are swapped.
+        x, y, width, height = (y, x, height, width) if turned else (x, y, width, height)
+
+        upright = Matrix()
+        upright.postRotate(rotation)
+        bitmap = Bitmap.createBitmap(
+            image.toBitmap(),
+            crop.left + int(x),
+            crop.top + int(y),
+            int(width),
+            int(height),
+            upright,
+            False,
+        )
+
+        width, height = bitmap.getWidth(), bitmap.getHeight()
+        pixels = jarray(jint)(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        try:
+            result = self.reader.decodeWithState(
+                BinaryBitmap(HybridBinarizer(RGBLuminanceSource(width, height, pixels)))
+            )
+        except ReaderException:
+            return None
+        return result.getText()
 
 
 class TogaAttachStateListener(dynamic_proxy(View.OnAttachStateChangeListener)):
@@ -108,6 +198,17 @@ class CameraPreview(Widget):
 
     def stop(self):
         self.controller.unbind()
+
+    def start_scanning(self, on_detection, code_types):
+        """Start detecting barcodes. The camera must be running."""
+        self.scan_executor = Executors.newSingleThreadExecutor()
+        self.controller.setImageAnalysisAnalyzer(
+            self.scan_executor, TogaBarcodeAnalyzer(self, on_detection, code_types)
+        )
+
+    def stop_scanning(self):
+        self.controller.clearImageAnalysisAnalyzer()
+        self.scan_executor.shutdown()
 
     def take_photo(self, result, flash):
         if self.start(permission_requested=True):

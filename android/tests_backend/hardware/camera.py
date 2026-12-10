@@ -2,9 +2,13 @@ import shutil
 from unittest.mock import Mock
 
 import pytest
+from android.graphics import Bitmap, Color, Rect
 from android.hardware.camera2 import CameraCharacteristics, CameraMetadata
 from android.provider import MediaStore
 from androidx.camera.core import CameraSelector, ImageCapture
+from com.google.zxing import BarcodeFormat as ZXingBarcodeFormat
+from com.google.zxing.qrcode import QRCodeWriter
+from java import jarray, jint
 
 from toga.constants import FlashMode
 from toga_android.hardware.camera import Camera
@@ -51,6 +55,9 @@ class CameraProbe(HardwareProbe):
     def cleanup(self):
         # Ensure that after a test runs, there's no shared files.
         shutil.rmtree(self.app.paths.cache / "shared", ignore_errors=True)
+        # Clean up any active scan
+        if self.app.camera._impl.is_scanning():
+            self.app.camera._impl.stop_scanning()
 
     def known_cameras(self):
         return {
@@ -62,8 +69,8 @@ class CameraProbe(HardwareProbe):
         pytest.xfail("Android can't programmatically select other cameras")
 
     def disconnect_cameras(self):
-        # native=False
-        self.app.camera._impl.has_camera = False
+        # Use monkeypatch, so later tests have cameras again.
+        self.monkeypatch.setattr(self.app.camera._impl, "has_camera", False)
 
     def reset_permission(self):
         self._mock_permissions = {}
@@ -159,6 +166,43 @@ class CameraProbe(HardwareProbe):
                 ImageCapture.FLASH_MODE_OFF: FlashMode.OFF,
             }[controller.setImageCaptureFlashMode.call_args.args[0]],
         )
+
+    def camera_image(self, content):
+        """Make an image from the camera, showing a QR code with the given content, or
+        nothing if the content is None."""
+        size = 200
+        bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(jint(Color.WHITE))
+        if content is not None:
+            code = QRCodeWriter().encode(
+                content, ZXingBarcodeFormat.QR_CODE, size, size
+            )
+            pixels = [
+                Color.BLACK if code.get(x, y) else Color.WHITE
+                for y in range(size)
+                for x in range(size)
+            ]
+            bitmap.setPixels(jarray(jint)(pixels), 0, size, 0, 0, size, size)
+
+        # The camera is turned, as it is on a phone held upright.
+        image = Mock()
+        image.getCropRect.return_value = Rect(0, 0, size, size)
+        image.getImageInfo.return_value.getRotationDegrees.return_value = 90
+        image.toBitmap.return_value = bitmap
+        return image
+
+    async def wait_for_scan_start(self):
+        # Keep the scan's analyzer, so detections can be simulated after the scan has
+        # finished.
+        controller = self.app.camera._impl._scan_preview._impl.controller
+        self._scan_analyzer = controller.setImageAnalysisAnalyzer.call_args.args[1]
+        # The camera doesn't see a barcode at first.
+        self._scan_analyzer.analyze(self.camera_image(None))
+        await self.redraw("Scanner started")
+
+    async def simulate_scan_detection(self, content):
+        self._scan_analyzer.analyze(self.camera_image(content))
+        await self.redraw("Barcode detected")
 
     def same_device(self, device, native):
         # Android provides no real camera control; so return all devices as a match

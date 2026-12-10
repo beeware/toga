@@ -128,6 +128,7 @@ build_gradle_dependencies = [
     "androidx.webkit:webkit:1.15.0",
     "androidx.camera:camera-camera2:1.7.0",
     "androidx.camera:camera-view:1.7.0",
+    "com.google.zxing:core:3.5.4",
 ]
 
 build_gradle_extra_content = """\

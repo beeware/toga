@@ -51,6 +51,10 @@ class Camera:
         )
         self.manager = self.context.getSystemService(Context.CAMERA_SERVICE)
 
+        self._scan_preview = None
+        self._scan_future = None
+        self._scan_continuous = False
+
     def has_permission(self):
         result = self.interface.app._impl._native_checkSelfPermission(
             Camera.CAMERA_PERMISSION
@@ -126,10 +130,40 @@ class Camera:
             raise PermissionError("App does not have permission to take photos")
 
     def is_scanning(self):
-        raise NotImplementedError("Barcode scanning is not yet implemented on Android")
+        return self._scan_preview is not None
 
     def start_scanning(self, future, device, code_types, continuous, preview):
-        raise NotImplementedError("Barcode scanning is not yet implemented on Android")
+        if not self.has_permission():
+            raise PermissionError("App does not have permission to take photos")
+
+        if preview is None:
+            raise NotImplementedError(
+                "The full-screen barcode scanner is not yet implemented on Android"
+            )
+
+        if preview._impl.start(permission_requested=True):
+            self._scan_preview = preview
+            self._scan_future = future
+            self._scan_continuous = continuous
+            preview._impl.start_scanning(self._handle_detection, code_types)
+        else:
+            warnings.warn("No camera is available", stacklevel=2)
+            future.set_result(None)
 
     def stop_scanning(self):
-        raise NotImplementedError("Barcode scanning is not yet implemented on Android")
+        self._finish_scan(None)
+
+    def _finish_scan(self, result):
+        if self._scan_preview is not None:
+            self._scan_preview._impl.stop_scanning()
+            self._scan_future.set_result(result)
+
+            self._scan_preview = None
+            self._scan_future = None
+
+    def _handle_detection(self, content):
+        # A detection may already be queued when scanning stops.
+        if self.is_scanning():
+            self.interface.on_detection(content=content)
+            if not self._scan_continuous:
+                self._finish_scan(content)
