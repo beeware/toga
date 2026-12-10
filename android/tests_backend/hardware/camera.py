@@ -135,17 +135,27 @@ class CameraProbe(HardwareProbe):
 
         return await photo
 
+    def _preview_photo_callback(self, preview):
+        controller = preview._impl.controller
+        # The camera becomes ready, so the photo is taken.
+        controller.getInitializationFuture().addListener.call_args.args[0].run()
+        _, _, callback = controller.takePicture.call_args.args
+        return callback
+
+    async def fail_preview_photo(self, preview, photo):
+        """Simulate the camera failing to take a photo through a preview."""
+        self._preview_photo_callback(preview).onError(None)
+        await self.redraw("Photo failed")
+        return await photo
+
     async def take_preview_photo(self, preview, photo):
         """Simulate the camera delivering a photo taken through a preview.
 
         Returns the image, and the ID and flash mode of the camera that was used.
         """
         controller = preview._impl.controller
-        # The camera becomes ready, so the photo is taken.
-        controller.getInitializationFuture().addListener.call_args.args[0].run()
-
+        callback = self._preview_photo_callback(preview)
         # Save the reference photo where the camera would have saved it.
-        _, _, callback = controller.takePicture.call_args.args
         shutil.copy(
             self.app.paths.app / "resources/photo.png",
             callback.photo_file.getAbsolutePath(),

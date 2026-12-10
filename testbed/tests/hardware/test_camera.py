@@ -160,6 +160,10 @@ async def test_take_photo_with_preview(app, camera_probe):
     assert device_id == app.camera.devices[1].id
     assert flash_mode == FlashMode.AUTO
 
+    # If the camera fails to take the photo, there's no photo.
+    photo = app.camera.take_photo(preview=preview)
+    assert await camera_probe.fail_preview_photo(preview, photo) is None
+
 
 async def test_no_permission(app, camera_probe):
     """If the user doesn't have camera permission, an error is raised"""

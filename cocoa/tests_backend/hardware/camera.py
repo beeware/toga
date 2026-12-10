@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 
-from rubicon.objc import NSObject, objc_method, objc_property
+from rubicon.objc import NSObject, ObjCClass, objc_method, objc_property
 
 from toga.constants import FlashMode
 from toga_cocoa import libs as cocoa
@@ -14,6 +14,8 @@ from toga_cocoa.libs import (
 )
 
 from ..app import AppProbe
+
+NSError = ObjCClass("NSError")
 
 
 class MockBarcode(NSObject):
@@ -275,6 +277,14 @@ class CameraProbe(AppProbe):
                 AVCaptureFlashMode.Off: FlashMode.OFF,
             }[actual]
         )
+
+    async def fail_preview_photo(self, preview, photo):
+        """Simulate the camera failing to take a photo through a preview."""
+        preview._impl.photo_delegate.captureOutput_didFinishProcessingPhoto_error_(
+            None, None, NSError.errorWithDomain("Camera", code=42, userInfo=None)
+        )
+        await self.redraw("Photo failed")
+        return await photo
 
     async def take_preview_photo(self, preview, photo):
         """Simulate the camera delivering a photo taken through a preview.
