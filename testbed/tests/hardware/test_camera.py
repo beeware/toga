@@ -4,7 +4,7 @@ from unittest.mock import Mock, call
 import pytest
 
 import toga
-from toga.constants import BarcodeFormat, FlashMode, ScanTarget
+from toga.constants import BarcodeFormat, FlashMode
 
 from ..conftest import skip_on_backends
 from .probe import list_probes
@@ -265,7 +265,8 @@ async def test_scan(app, camera_probe):
 
 
 async def test_scan_continuous(app, camera_probe):
-    """A preview can scan continuously, reporting every detection until stopped"""
+    """A preview can scan continuously, reporting every detection until stopped. A
+    preview without a target scans the whole picture."""
     # Ensure the camera has permissions
     camera_probe.grant_permission()
 
@@ -274,7 +275,7 @@ async def test_scan_continuous(app, camera_probe):
         code_types=BarcodeFormat.QR,
         on_detection=on_detection,
         continuous=True,
-        preview=toga.CameraPreview(target=ScanTarget.SQUARE),
+        preview=toga.CameraPreview(),
     )
     await camera_probe.wait_for_scan_start()
 
