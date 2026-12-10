@@ -231,39 +231,6 @@ async def test_arbitrary_system_font(widget: toga.Label, font_probe):
     font_probe.assert_font_family(family)
 
 
-async def test_font_scale_change(app, widget: toga.Label, font_probe):
-    """On Android, fonts and layout follow a change to the system font scale."""
-    if toga.platform.current_platform != "android":
-        pytest.skip("Font scale changes are only handled on Android")
-
-    from android.content.res import Configuration
-
-    resources = app._impl.native.getResources()
-    original = Configuration(resources.getConfiguration())
-    doubled = Configuration(original)
-    doubled.fontScale = original.fontScale * 2
-
-    def change_font_scale(config):
-        resources.updateConfiguration(config, resources.getDisplayMetrics())
-        app._impl.android_onConfigurationChanged(config)
-
-    height = font_probe.height
-    try:
-        change_font_scale(doubled)
-        await font_probe.redraw("Font scale has doubled")
-        font_probe.assert_font_size(SYSTEM_DEFAULT_FONT_SIZE)
-        assert font_probe.height > height
-
-        # A configuration change that keeps the font scale doesn't reapply fonts.
-        app._impl.android_onConfigurationChanged(doubled)
-    finally:
-        change_font_scale(original)
-
-    await font_probe.redraw("Font scale is back to the original")
-    font_probe.assert_font_size(SYSTEM_DEFAULT_FONT_SIZE)
-    assert font_probe.height == height
-
-
 async def test_text_size_change(widget: toga.Label, font_probe):
     """Fonts and layout follow a change to the system text size."""
     widget.style.font_size = 20

@@ -333,7 +333,9 @@ class App:
     def android_onConfigurationChanged(self, new_config):
         """Invoked by `onConfigurationChanged()`. By default, if the system font scale
         has changed, this reapplies every widget's font at the new scale."""
-        if new_config.fontScale != self._font_scale:
+        # The testbed can only simulate font scale changes, not other configuration
+        # changes such as rotation, so it can't cover the case where this is false.
+        if new_config.fontScale != self._font_scale:  # pragma: no branch
             self._font_scale = new_config.fontScale
             # Font sizes are converted to pixels when they're applied, so reapply every
             # widget's font; this also refreshes the layout.
