@@ -2,9 +2,13 @@ import shutil
 from unittest.mock import Mock
 
 import pytest
+from android.hardware.camera2 import CameraCharacteristics, CameraMetadata
 from android.provider import MediaStore
+from androidx.camera.core import CameraSelector, ImageCapture
 
+from toga.constants import FlashMode
 from toga_android.hardware.camera import Camera
+from toga_android.widgets.camerapreview import CameraPreview
 
 from .hardware import HardwareProbe
 
@@ -13,15 +17,45 @@ class CameraProbe(HardwareProbe):
     allow_no_camera = False
     request_permission_on_first_use = False
 
+    def __init__(self, monkeypatch, app_probe):
+        super().__init__(monkeypatch, app_probe)
+
+        # Mock the camera manager, so there's a back camera with a flash, and a front
+        # camera without one.
+        def mock_characteristics(camera_id):
+            facing, flash = {
+                "0": (CameraMetadata.LENS_FACING_BACK, True),
+                "1": (CameraMetadata.LENS_FACING_FRONT, False),
+            }[camera_id]
+            return Mock(
+                get=lambda key: (
+                    facing if key == CameraCharacteristics.LENS_FACING else flash
+                )
+            )
+
+        mock_manager = Mock()
+        mock_manager.getCameraIdList.return_value = ["0", "1"]
+        mock_manager.getCameraCharacteristics = mock_characteristics
+        monkeypatch.setattr(self.app.camera._impl, "manager", mock_manager)
+
+        # Mock the controller used by camera previews, so they can run without camera
+        # hardware.
+        create = CameraPreview.create
+
+        def mock_create(impl):
+            create(impl)
+            impl.controller = Mock()
+
+        monkeypatch.setattr(CameraPreview, "create", mock_create)
+
     def cleanup(self):
         # Ensure that after a test runs, there's no shared files.
         shutil.rmtree(self.app.paths.cache / "shared", ignore_errors=True)
 
     def known_cameras(self):
-        # The Android emulator has a single camera. Physical devices will have other
-        # properties, this test result won't be accurate.
         return {
-            "1": ("Camera 1 (Back)", True),
+            "0": ("Camera 0 (Back)", True),
+            "1": ("Camera 1 (Front)", False),
         }
 
     def select_other_camera(self):
@@ -93,6 +127,38 @@ class CameraProbe(HardwareProbe):
         await self.redraw("Photo cancelled")
 
         return await photo
+
+    async def take_preview_photo(self, preview, photo):
+        """Simulate the camera delivering a photo taken through a preview.
+
+        Returns the image, and the ID and flash mode of the camera that was used.
+        """
+        controller = preview._impl.controller
+        # The camera becomes ready, so the photo is taken.
+        controller.getInitializationFuture().addListener.call_args.args[0].run()
+
+        # Save the reference photo where the camera would have saved it.
+        _, _, callback = controller.takePicture.call_args.args
+        shutil.copy(
+            self.app.paths.app / "resources/photo.png",
+            callback.photo_file.getAbsolutePath(),
+        )
+        callback.onImageSaved(None)
+        await self.redraw("Photo taken")
+
+        selector = controller.setCameraSelector.call_args.args[0]
+        return (
+            await photo,
+            {
+                CameraSelector.LENS_FACING_BACK: "0",
+                CameraSelector.LENS_FACING_FRONT: "1",
+            }[selector.getLensFacing()],
+            {
+                ImageCapture.FLASH_MODE_AUTO: FlashMode.AUTO,
+                ImageCapture.FLASH_MODE_ON: FlashMode.ON,
+                ImageCapture.FLASH_MODE_OFF: FlashMode.OFF,
+            }[controller.setImageCaptureFlashMode.call_args.args[0]],
+        )
 
     def same_device(self, device, native):
         # Android provides no real camera control; so return all devices as a match

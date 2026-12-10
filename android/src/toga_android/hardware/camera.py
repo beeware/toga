@@ -49,6 +49,7 @@ class Camera:
         self.has_camera = self.context.getPackageManager().hasSystemFeature(
             PackageManager.FEATURE_CAMERA
         )
+        self.manager = self.context.getSystemService(Context.CAMERA_SERVICE)
 
     def has_permission(self):
         result = self.interface.app._impl._native_checkSelfPermission(
@@ -77,17 +78,17 @@ class Camera:
         )
 
     def get_devices(self):
-        manager = self.interface.app._impl.native.getSystemService(
-            Context.CAMERA_SERVICE
-        )
-
         return [
-            CameraDevice(manager=manager, id=ident)
-            for ident in manager.getCameraIdList()
+            CameraDevice(manager=self.manager, id=ident)
+            for ident in self.manager.getCameraIdList()
         ]
 
     def take_photo(self, result, device, flash, preview):
-        if not self.has_camera:
+        if preview is not None:
+            if not self.has_permission():
+                raise PermissionError("App does not have permission to take photos")
+            preview._impl.take_photo(result, flash)
+        elif not self.has_camera:
             warnings.warn(
                 "No camera is available",
                 stacklevel=2,

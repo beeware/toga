@@ -1,17 +1,46 @@
+import pathlib
+import warnings
 import weakref
 
 from android.graphics import Color, Paint, Path
 from android.graphics.drawable import LayerDrawable, ShapeDrawable
 from android.graphics.drawable.shapes import PathShape
 from android.view import View
-from androidx.camera.core import CameraSelector
+from androidx.camera.core import CameraSelector, ImageCapture
 from androidx.camera.view import LifecycleCameraController, PreviewView
+from androidx.core.content import ContextCompat
 from java import dynamic_proxy, jint
+from java.io import File
 
 import toga
+from toga.constants import FlashMode
 from toga.widgets.camerapreview import target_frame
 
+from ..libs.events import PythonRunnable
 from .base import Widget
+
+
+def native_flash_mode(flash):
+    return {
+        FlashMode.ON: ImageCapture.FLASH_MODE_ON,
+        FlashMode.OFF: ImageCapture.FLASH_MODE_OFF,
+    }.get(flash, ImageCapture.FLASH_MODE_AUTO)
+
+
+class TogaImageSavedCallback(dynamic_proxy(ImageCapture.OnImageSavedCallback)):
+    def __init__(self, result, photo_file):
+        super().__init__()
+        self.result = result
+        self.photo_file = photo_file
+
+    def onImageSaved(self, output):
+        photo_path = pathlib.Path(self.photo_file.getAbsolutePath())
+        self.result.set_result(toga.Image(photo_path.read_bytes()))
+        photo_path.unlink()
+
+    def onError(self, exception):
+        self.photo_file.delete()
+        self.result.set_result(None)
 
 
 class TogaAttachStateListener(dynamic_proxy(View.OnAttachStateChangeListener)):
@@ -79,6 +108,28 @@ class CameraPreview(Widget):
 
     def stop(self):
         self.controller.unbind()
+
+    def take_photo(self, result, flash):
+        if self.start(permission_requested=True):
+            # The photo can only be taken once the camera is ready.
+            self.controller.getInitializationFuture().addListener(
+                PythonRunnable(lambda: self.capture_photo(result, flash)),
+                ContextCompat.getMainExecutor(self._native_activity),
+            )
+        else:
+            warnings.warn("No camera is available", stacklevel=3)
+            result.set_result(None)
+
+    def capture_photo(self, result, flash):
+        self.controller.setImageCaptureFlashMode(native_flash_mode(flash))
+        photo_file = File.createTempFile(
+            "camera", ".jpg", self._native_activity.getCacheDir()
+        )
+        self.controller.takePicture(
+            ImageCapture.OutputFileOptions.Builder(photo_file).build(),
+            ContextCompat.getMainExecutor(self._native_activity),
+            TogaImageSavedCallback(result, photo_file),
+        )
 
     def draw_target(self):
         target = self.interface.target
