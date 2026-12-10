@@ -19,14 +19,17 @@ class CameraDevice:
     def id(self):
         return self._id
 
-    def name(self):
+    def lens_facing(self):
         characteristics = self._manager.getCameraCharacteristics(self._id)
+        return characteristics.get(CameraCharacteristics.LENS_FACING)
+
+    def name(self):
         facing = {
             CameraMetadata.LENS_FACING_FRONT: "Front",
             CameraMetadata.LENS_FACING_BACK: "Back",
             CameraMetadata.LENS_FACING_EXTERNAL: "External",
             None: "Unknown",
-        }[characteristics.get(CameraCharacteristics.LENS_FACING)]
+        }[self.lens_facing()]
 
         return f"Camera {self._id} ({facing})"
 

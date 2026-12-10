@@ -35,6 +35,10 @@ The `device` property chooses the camera to show; by default, the preview shows 
 
 The `target` property draws a [`ScanTarget`][toga.constants.ScanTarget] over the camera picture, to show where to aim at a barcode. The rest of the picture is dimmed. The target shows whenever the widget shows the camera, so a user can line up a barcode before a scan starts. During a scan that uses the preview, only barcodes inside the target are detected.
 
+## System requirements
+
+- Using CameraPreview on Android requires the CameraX packages in your project's Gradle dependencies. Ensure your app declares dependencies on `androidx.camera:camera-camera2:1.7.0` and `androidx.camera:camera-view:1.7.0` or later.
+
 ## Notes
 
 - A CameraPreview uses the [Camera][toga.hardware.camera.Camera] API, so the same camera permissions apply.
