@@ -44,6 +44,7 @@ async def test_show_and_hide_detail(widget, probe, context):
     # Hide the navigation bar, as a plain Window does.
     probe.set_navigation_bar_hidden(True)
     try:
+        await probe.wait_for_navigation("Navigation bar has been hidden")
         # Scroll to near the end of the list, and select an item.
         context.scroll_to_bottom()
         await context_probe.wait_for_scroll_completion()

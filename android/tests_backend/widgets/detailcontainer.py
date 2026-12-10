@@ -1,4 +1,5 @@
 from android.widget import FrameLayout, ImageButton
+from androidx.appcompat import R as appcompat_R
 
 from .base import SimpleProbe, find_view_by_type
 
@@ -9,7 +10,9 @@ class DetailContainerProbe(SimpleProbe):
     def __init__(self, widget):
         super().__init__(widget)
         self.scaffold_impl = widget.scaffold._impl
-        self.actionbar = self.scaffold_impl._activity.getSupportActionBar()
+        activity = self.scaffold_impl._activity
+        self.actionbar = activity.getSupportActionBar()
+        self.actionbar_view = activity.findViewById(appcompat_R.id.action_bar)
 
     @property
     def navigation_bar_hidden(self):
@@ -53,6 +56,10 @@ class DetailContainerProbe(SimpleProbe):
             container = self.scaffold_impl.current_container
             assert container.native_page.isShown()
             assert container.native_height == container.native_parent.getHeight() > 0
+            # The ActionBar has finished any show or hide animation, and the layout
+            # passes that follow it are done.
+            assert self.actionbar_view.isShown() == self.actionbar.isShowing()
+            assert not self.root_view.getRootView().isLayoutRequested()
 
         await self._wait_for_assertion(navigation_complete)
         await self.redraw(message)
