@@ -844,3 +844,10 @@ class NSDatePickerStyle(IntEnum):
 # NSDatePicker.h
 
 NSDatePicker = ObjCClass("NSDatePicker")
+
+
+######################################################################
+# QuartzCore: CALayer.h
+load_library("QuartzCore")
+
+CALayer = ObjCClass("CALayer")

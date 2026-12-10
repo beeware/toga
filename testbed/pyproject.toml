@@ -126,6 +126,9 @@ build_gradle_dependencies = [
     "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0",
     "org.osmdroid:osmdroid-android:6.1.20",
     "androidx.webkit:webkit:1.15.0",
+    "androidx.camera:camera-camera2:1.7.0",
+    "androidx.camera:camera-view:1.7.0",
+    "com.google.zxing:core:3.5.4",
 ]
 
 build_gradle_extra_content = """\

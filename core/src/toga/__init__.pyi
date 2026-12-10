@@ -34,6 +34,7 @@ from toga.widgets.activityindicator import ActivityIndicator as ActivityIndicato
 from toga.widgets.base import Widget as Widget
 from toga.widgets.box import Box as Box
 from toga.widgets.button import Button as Button
+from toga.widgets.camerapreview import CameraPreview as CameraPreview
 from toga.widgets.canvas import Canvas as Canvas
 from toga.widgets.box import Column as Column
 from toga.widgets.dateinput import DateInput as DateInput

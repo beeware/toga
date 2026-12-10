@@ -1,18 +1,31 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from toga.constants import FlashMode
-from toga.handlers import AsyncResult, PermissionResult
+from toga.constants import BarcodeFormat, FlashMode
+from toga.handlers import AsyncResult, PermissionResult, wrapped_handler
 from toga.platform import get_factory
 
 if TYPE_CHECKING:
     from toga.app import App
     from toga.widgets.base import Widget
+    from toga.widgets.camerapreview import CameraPreview
+
+
+def _check_preview(device: CameraDevice | None, preview: CameraPreview | None) -> None:
+    if device is not None and preview is not None:
+        raise ValueError(
+            "A device can't be specified with a preview; the preview's device is used."
+        )
 
 
 class PhotoResult(AsyncResult):
     RESULT_TYPE = "photo"
+
+
+class ScanResult(AsyncResult):
+    RESULT_TYPE = "scan"
 
 
 class CameraDevice:
@@ -49,6 +62,7 @@ class Camera:
         self.factory = get_factory()
         self._app = app
         self._impl = self.factory.Camera(self)
+        self._on_detection = wrapped_handler(self, None)
 
     @property
     def app(self) -> App:
@@ -96,8 +110,14 @@ class Camera:
         self,
         device: CameraDevice | None = None,
         flash: FlashMode = FlashMode.AUTO,
+        *,
+        preview: CameraPreview | None = None,
     ) -> PhotoResult:
         """Capture a photo using one of the device's cameras.
+
+        By default, this displays the platform's camera UI, and the photo is captured
+        when the user presses its shutter button. If a `preview` is provided, the photo
+        is captured from the preview's camera immediately, with no other UI.
 
         If the platform requires permission to access the camera, and the user hasn't
         previously provided that permission, this will cause permission to be requested.
@@ -112,10 +132,108 @@ class Camera:
             may be able to change the camera used to capture the image at runtime.
         :param flash: The initial flash mode to use; defaults to "auto". Depending on
             the hardware available, this may be modified by the user at runtime.
+        :param preview: The [`CameraPreview`][toga.CameraPreview] to capture the photo
+            from. A device can't be specified as well, because the preview's device is
+            used.
         :returns: An asynchronous result; when awaited, returns the [`toga.Image`][]
             captured by the camera, or `None` if the photo was  cancelled.
         :raises PermissionError: if the app does not have permission to use the camera.
         """
+        _check_preview(device, preview)
         photo = PhotoResult()
-        self._impl.take_photo(photo, device=device, flash=flash)
+        self._impl.take_photo(photo, device=device, flash=flash, preview=preview)
         return photo
+
+    @property
+    def on_detection(self) -> Callable:
+        """A handler to invoke when a barcode is detected during scanning.
+
+        The handler receives the camera as the first argument, and the detected content
+        as a keyword argument: `on_detection(camera, content=content)`.
+
+        If scanning was started with `continuous=True`, the handler is invoked each
+        time a barcode is detected. Otherwise, it is invoked once, before scanning
+        stops.
+        """
+        return self._on_detection
+
+    @on_detection.setter
+    def on_detection(self, handler: Callable | None) -> None:
+        self._on_detection = wrapped_handler(self, handler)
+
+    @property
+    def is_scanning(self) -> bool:
+        """Is the camera currently scanning for barcodes?"""
+        return self._impl.is_scanning()
+
+    def start_scanning(
+        self,
+        code_types: BarcodeFormat | list[BarcodeFormat] | None = None,
+        device: CameraDevice | None = None,
+        *,
+        on_detection: Callable | None = None,
+        continuous: bool = False,
+        preview: CameraPreview | None = None,
+    ) -> ScanResult:
+        """Start scanning for barcodes (including QR codes) in real-time.
+
+        Scans for barcodes in the camera picture, and invokes the `on_detection`
+        handler each time a barcode is detected. By default, this displays a
+        full-screen scanner. If a `preview` is provided, the scan uses the preview's
+        camera, and no other UI is displayed.
+
+        If the platform requires permission to access the camera, and the user hasn't
+        previously provided that permission, this will cause permission to be requested.
+
+        **This is an asynchronous method**. If you invoke this method in synchronous
+        context, it will start the scanning process, but will return *immediately*.
+        The return value can be awaited in an asynchronous context, but cannot be used
+        directly.
+
+        :param code_types: The types of barcodes to scan for: a single
+            [`BarcodeFormat`][toga.constants.BarcodeFormat], or a list of them. If
+            `None`, all supported types are detected.
+        :param device: The camera device to use for scanning. If `None`, the default
+            camera will be used.
+        :param on_detection: A handler to invoke when a barcode is detected. This can
+            also be set via the
+            [`on_detection`][toga.hardware.camera.Camera.on_detection] property.
+        :param continuous: If `False` (the default), scanning stops after the first
+            detection. If `True`, scanning continues until
+            [`stop_scanning()`][toga.hardware.camera.Camera.stop_scanning] is called.
+        :param preview: The [`CameraPreview`][toga.CameraPreview] to scan. A device
+            can't be specified as well, because the preview's device is used.
+        :returns: An asynchronous result. When awaited, it returns the content of the
+            detected barcode if scanning stopped after the first detection, or `None`
+            if scanning was continuous or was stopped.
+        :raises PermissionError: if the app does not have permission to use the camera.
+        """
+        _check_preview(device, preview)
+
+        if on_detection is not None:
+            self.on_detection = on_detection
+
+        if code_types is None:
+            code_types = list(BarcodeFormat)
+        elif isinstance(code_types, BarcodeFormat):
+            code_types = [code_types]
+
+        result = ScanResult()
+        self._impl.start_scanning(
+            result,
+            device=device,
+            code_types=code_types,
+            continuous=continuous,
+            preview=preview,
+        )
+        return result
+
+    def stop_scanning(self) -> None:
+        """Stop scanning for barcodes.
+
+        If the camera is currently scanning, the full-screen scanner (if one is shown)
+        is dismissed, and the result returned by
+        [`start_scanning()`][toga.hardware.camera.Camera.start_scanning] resolves with
+        `None`.
+        """
+        self._impl.stop_scanning()

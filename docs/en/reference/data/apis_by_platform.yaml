@@ -70,6 +70,15 @@ Widgets:
       - web
       - textual
 
+  CameraPreview:
+    description: A live picture from one of the device's cameras.
+    unsupported:
+      - gtk
+      - winforms
+      - web
+      - textual
+      - qt
+
   Canvas:
     description: A drawing area for 2D vector graphics.
     unsupported:
