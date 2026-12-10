@@ -59,6 +59,8 @@ class Scaffold:
         self.nav_controller.setNavigationBarHidden(hidden, animated=True)
 
     def set_content(self, widget):
+        # Screens pushed on top of the old content go away with it.
+        self.pop_to_root()
         self.container.content = widget
 
     ######################################################################
@@ -92,6 +94,13 @@ class Scaffold:
     def pop(self):
         """Return to the previous screen."""
         self.nav_controller.popViewControllerAnimated(True)
+
+    def pop_to_root(self):
+        """Return to the root screen straight away."""
+        self.nav_controller.popToRootViewControllerAnimated(False)
+        # Without an animation, the stack has already changed; drop the popped
+        # containers now, rather than waiting for the delegate.
+        self.drop_popped_containers()
 
     def update_navigation_bar(self, controller):
         # A window that hides its navigation bar still needs one while there's a
