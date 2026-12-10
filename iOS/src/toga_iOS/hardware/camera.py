@@ -4,6 +4,7 @@ from rubicon.objc import SEL, Block, NSObject, objc_method
 
 import toga
 from toga.constants import BarcodeFormat, FlashMode
+from toga.widgets.camerapreview import scan_target
 
 # for classes that need to be monkeypatched for testing
 from toga_iOS import libs as iOS
@@ -236,6 +237,7 @@ class Camera:
                 self._scanner_preview = toga.CameraPreview()
             preview = self._scanner_preview
             preview.device = device
+            preview.target = scan_target(code_types)
             controller = self._build_scan_ui(preview, delegate)
         else:
             controller = None

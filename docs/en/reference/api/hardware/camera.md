@@ -63,6 +63,8 @@ content = await self.camera.start_scanning(BarcodeFormat.QR)
 content = await self.camera.start_scanning([BarcodeFormat.QR, BarcodeFormat.CODE128])
 ```
 
+The full-screen scanner shows a target for the user to aim at. The target is wide if every format being scanned for is a wide barcode (`CODE128`, `EAN13`, `EAN8` or `PDF417`), and square otherwise.
+
 ## Showing the camera in your app's layout
 
 By default, [`Camera.take_photo()`][toga.hardware.camera.Camera.take_photo] and [`Camera.start_scanning()`][toga.hardware.camera.Camera.start_scanning] display a full-screen camera UI. To show the camera inside your app's own layout instead, add a [`CameraPreview`][toga.CameraPreview] widget, and pass it to either method as `preview`. With a preview, `take_photo()` captures a photo immediately, and `start_scanning()` scans the preview's picture, with no other UI:

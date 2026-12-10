@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
-from toga.constants import ScanTarget
+from toga.constants import BarcodeFormat, ScanTarget
 
 from .base import StyleT, Widget
 
@@ -33,6 +33,29 @@ def target_frame(
         target_width,
         target_height,
     )
+
+
+# Barcodes that are much wider than they are tall.
+WIDE_FORMATS = {
+    BarcodeFormat.CODE128,
+    BarcodeFormat.EAN13,
+    BarcodeFormat.EAN8,
+    BarcodeFormat.PDF417,
+}
+
+
+def scan_target(code_types: list[BarcodeFormat]) -> ScanTarget:
+    """Choose the target a full-screen scanner shows for the given barcode types.
+
+    For use by backends, so that every platform chooses the same way.
+
+    :param code_types: The types of barcodes being scanned for.
+    :returns: `ScanTarget.WIDE` if every type is a wide barcode, otherwise
+        `ScanTarget.SQUARE`.
+    """
+    if set(code_types) <= WIDE_FORMATS:
+        return ScanTarget.WIDE
+    return ScanTarget.SQUARE
 
 
 class CameraPreview(Widget):

@@ -10,6 +10,7 @@ from toga.colors import BLACK, RED
 from toga.constants import BarcodeFormat, FlashMode
 from toga.style import Pack
 from toga.style.pack import COLUMN
+from toga.widgets.camerapreview import scan_target
 
 # for classes that need to be monkeypatched for testing
 from toga_cocoa import libs as cocoa
@@ -418,6 +419,7 @@ class Camera:
                 )
             preview = self._scanner_preview
             preview.device = device
+            preview.target = scan_target(code_types)
             window = TogaCameraScannerWindow(self, preview)
         else:
             window = None

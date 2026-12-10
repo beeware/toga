@@ -1,9 +1,9 @@
 import pytest
 
 import toga
-from toga.constants import ScanTarget
+from toga.constants import BarcodeFormat, ScanTarget
 from toga.hardware.camera import CameraDevice
-from toga.widgets.camerapreview import target_frame
+from toga.widgets.camerapreview import scan_target, target_frame
 from toga_dummy.hardware.camera import Camera as DummyCamera
 from toga_dummy.utils import (
     assert_action_not_performed,
@@ -74,3 +74,16 @@ def test_focus_noop(widget):
 def test_target_frame(target, width, height, frame):
     """A target is centered, and sized from the picture's shorter side."""
     assert target_frame(target, width, height) == pytest.approx(frame)
+
+
+@pytest.mark.parametrize(
+    "code_types, target",
+    [
+        ([BarcodeFormat.QR], ScanTarget.SQUARE),
+        ([BarcodeFormat.CODE128, BarcodeFormat.EAN13], ScanTarget.WIDE),
+        ([BarcodeFormat.QR, BarcodeFormat.CODE128], ScanTarget.SQUARE),
+    ],
+)
+def test_scan_target(code_types, target):
+    """A full-screen scanner's target is wide only if every barcode type is wide."""
+    assert scan_target(code_types) == target
