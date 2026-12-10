@@ -67,7 +67,11 @@ class TogaImageSavedCallback(dynamic_proxy(ImageCapture.OnImageSavedCallback)):
 class TogaBarcodeAnalyzer(dynamic_proxy(ImageAnalysis.Analyzer)):
     def __init__(self, impl, on_detection, code_types):
         super().__init__()
-        self.impl = weakref.proxy(impl)
+        # The analyzer keeps the preview alive while it's scanning, because a
+        # full-screen scanner's preview can be discarded while an image is being
+        # analyzed. Stopping the scan removes the analyzer, so this isn't a lasting
+        # reference cycle.
+        self.impl = impl
         self.on_detection = on_detection
         self.main_executor = ContextCompat.getMainExecutor(impl._native_activity)
 
@@ -133,7 +137,9 @@ class TogaBarcodeAnalyzer(dynamic_proxy(ImageAnalysis.Analyzer)):
         return result.getText()
 
 
-class TogaAttachStateListener(dynamic_proxy(View.OnAttachStateChangeListener)):
+class TogaPreviewListener(
+    dynamic_proxy(View.OnAttachStateChangeListener, View.OnLayoutChangeListener)
+):
     def __init__(self, impl):
         super().__init__()
         self.impl = weakref.proxy(impl)
@@ -146,6 +152,11 @@ class TogaAttachStateListener(dynamic_proxy(View.OnAttachStateChangeListener)):
     def onViewDetachedFromWindow(self, view):
         self.impl.stop()
 
+    def onLayoutChange(self, view, *bounds):
+        # The target is drawn to fit the preview, whether or not the preview is laid
+        # out by Toga.
+        self.impl.draw_target()
+
 
 class CameraPreview(Widget):
     def create(self):
@@ -156,10 +167,10 @@ class CameraPreview(Widget):
         self.controller = LifecycleCameraController(self._native_activity)
         self.native.setController(self.controller)
 
-        self.native.addOnAttachStateChangeListener(TogaAttachStateListener(self))
+        listener = TogaPreviewListener(self)
+        self.native.addOnAttachStateChangeListener(listener)
+        self.native.addOnLayoutChangeListener(listener)
 
-        # The size of the widget, in CSS pixels.
-        self.size = (0, 0)
         self.outline_path = Path()
 
     def set_device(self, device):
@@ -175,11 +186,6 @@ class CameraPreview(Widget):
         )
 
     def set_target(self, target):
-        self.draw_target()
-
-    def set_bounds(self, x, y, width, height):
-        super().set_bounds(x, y, width, height)
-        self.size = (width, height)
         self.draw_target()
 
     def start(self, permission_requested=False):
@@ -240,7 +246,8 @@ class CameraPreview(Widget):
             # The target is drawn in CSS pixels, as two shapes: the dimmed picture
             # around the target, and the target's outline. The shapes are scaled to
             # fit the widget.
-            width, height = self.size
+            width = self.scale_out(self.native.getWidth())
+            height = self.scale_out(self.native.getHeight())
             x, y, target_width, target_height = target_frame(target, width, height)
 
             self.outline_path = Path()

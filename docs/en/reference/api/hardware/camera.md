@@ -82,7 +82,7 @@ content = await self.camera.start_scanning(preview=self.preview)
     - Android: The `android.permission.CAMERA` permission must be declared.
 - On Android, barcode scanning, and taking photos through a preview, use a [`CameraPreview`][toga.CameraPreview], so your app needs the Gradle dependencies listed in the [CameraPreview system requirements][camerapreview-system-requires].
 - The iOS simulator implements the iOS Camera APIs, but is not able to take photographs or scan barcodes. To test your app's Camera usage, you must use a physical iOS device.
-- Availability of barcode scanning is currently limited to iOS and macOS.
+- Availability of barcode scanning is currently limited to iOS, macOS and Android.
 
 ## Reference
 

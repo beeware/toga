@@ -1,14 +1,21 @@
 import warnings
+import weakref
 from pathlib import Path
 
-from android.content import Context, Intent
+from android import R
+from android.app import Dialog
+from android.content import Context, DialogInterface, Intent
 from android.content.pm import PackageManager
 from android.hardware.camera2 import CameraCharacteristics, CameraMetadata
 from android.provider import MediaStore
+from android.view import Gravity, View, ViewGroup
+from android.widget import Button, FrameLayout
 from androidx.core.content import FileProvider
+from java import dynamic_proxy
 from java.io import File
 
 import toga
+from toga.widgets.camerapreview import scan_target
 
 
 class CameraDevice:
@@ -38,6 +45,21 @@ class CameraDevice:
         return characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE)
 
 
+class TogaScannerListener(
+    dynamic_proxy(View.OnClickListener, DialogInterface.OnCancelListener)
+):
+    def __init__(self, impl):
+        super().__init__()
+        self.impl = weakref.proxy(impl)
+
+    def onClick(self, view):
+        # The Cancel button cancels the scanner, as the Back button does.
+        self.impl._scan_dialog.cancel()
+
+    def onCancel(self, dialog):
+        self.impl.stop_scanning()
+
+
 class Camera:
     CAMERA_PERMISSION = "android.permission.CAMERA"
 
@@ -52,6 +74,7 @@ class Camera:
         self.manager = self.context.getSystemService(Context.CAMERA_SERVICE)
 
         self._scan_preview = None
+        self._scan_dialog = None
         self._scan_future = None
         self._scan_continuous = False
 
@@ -136,13 +159,14 @@ class Camera:
         if not self.has_permission():
             raise PermissionError("App does not have permission to take photos")
 
-        if preview is None:
-            raise NotImplementedError(
-                "The full-screen barcode scanner is not yet implemented on Android"
-            )
+        # Without a preview, scan in a full-screen scanner, with a preview of its own.
+        full_screen = preview is None
+        if full_screen:
+            preview = toga.CameraPreview(device=device, target=scan_target(code_types))
 
         if preview._impl.start(permission_requested=True):
             self._scan_preview = preview
+            self._scan_dialog = self._show_scanner(preview) if full_screen else None
             self._scan_future = future
             self._scan_continuous = continuous
             preview._impl.start_scanning(self._handle_detection, code_types)
@@ -150,15 +174,53 @@ class Camera:
             warnings.warn("No camera is available", stacklevel=2)
             future.set_result(None)
 
+    def _show_scanner(self, preview):
+        """Show a full-screen scanner, showing the preview, with a Cancel button."""
+        activity = self.interface.app._impl.native
+        listener = TogaScannerListener(self)
+
+        layout = FrameLayout(activity)
+        # Keep the preview and the Cancel button clear of the status bar, and of any
+        # camera cutout in the screen.
+        layout.setFitsSystemWindows(True)
+        layout.addView(
+            preview._impl.native,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+
+        cancel_button = Button(activity)
+        cancel_button.setText("Cancel")
+        cancel_button.setOnClickListener(listener)
+        button_params = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP | Gravity.START,
+        )
+        margin = preview._impl.scale_in(16)
+        button_params.setMargins(margin, margin, margin, margin)
+        layout.addView(cancel_button, button_params)
+
+        dialog = Dialog(activity, R.style.Theme_Black_NoTitleBar)
+        dialog.setContentView(layout)
+        dialog.setOnCancelListener(listener)
+        dialog.show()
+        return dialog
+
     def stop_scanning(self):
         self._finish_scan(None)
 
     def _finish_scan(self, result):
         if self._scan_preview is not None:
             self._scan_preview._impl.stop_scanning()
+            if self._scan_dialog is not None:
+                self._scan_dialog.dismiss()
             self._scan_future.set_result(result)
 
             self._scan_preview = None
+            self._scan_dialog = None
             self._scan_future = None
 
     def _handle_detection(self, content):

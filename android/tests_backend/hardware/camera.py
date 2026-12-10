@@ -180,19 +180,24 @@ class CameraProbe(HardwareProbe):
     def camera_image(self, content):
         """Make an image from the camera, showing a QR code with the given content, or
         nothing if the content is None."""
-        size = 200
+        size = 300
         bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(jint(Color.WHITE))
         if content is not None:
+            # The code is in the middle of the picture, inside any target.
+            code_size = size // 2
             code = QRCodeWriter().encode(
-                content, ZXingBarcodeFormat.QR_CODE, size, size
+                content, ZXingBarcodeFormat.QR_CODE, code_size, code_size
             )
             pixels = [
                 Color.BLACK if code.get(x, y) else Color.WHITE
-                for y in range(size)
-                for x in range(size)
+                for y in range(code_size)
+                for x in range(code_size)
             ]
-            bitmap.setPixels(jarray(jint)(pixels), 0, size, 0, 0, size, size)
+            offset = (size - code_size) // 2
+            bitmap.setPixels(
+                jarray(jint)(pixels), 0, code_size, offset, offset, code_size, code_size
+            )
 
         # The camera is turned, as it is on a phone held upright.
         image = Mock()
@@ -213,6 +218,12 @@ class CameraProbe(HardwareProbe):
     async def simulate_scan_detection(self, content):
         self._scan_analyzer.analyze(self.camera_image(content))
         await self.redraw("Barcode detected")
+
+    async def cancel_scan(self):
+        # Press the full-screen scanner's Cancel button, which is next to the preview.
+        preview = self.app.camera._impl._scan_preview._impl.native
+        preview.getParent().getChildAt(1).performClick()
+        await self.redraw("Scan cancelled")
 
     def same_device(self, device, native):
         # Android provides no real camera control; so return all devices as a match
