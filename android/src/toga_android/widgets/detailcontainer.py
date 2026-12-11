@@ -41,11 +41,9 @@ class DetailContainer(Widget):
         )
 
     def detail_hidden(self):
-        # The user has returned from the detail view. Clear the selection in the
-        # context, so the same item can be selected again.
+        # The user has returned from the detail view.
         self.detail_container = None
-        self.interface.context._impl.clear_selection()
-        self.interface.on_hide_detail()
+        self.interface._detail_hidden()
 
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
