@@ -56,6 +56,26 @@ Application components:
     description: Details about the platform on which the app is running.
     display: Table
 
+  Alarms:
+    description: Scheduled moments when the app shows a notification or runs code.
+    unsupported:
+      - cocoa
+      - gtk
+      - qt
+      - winforms
+      - web
+      - textual
+
+  Push:
+    description: Messages sent to the app by its server.
+    unsupported:
+      - cocoa
+      - gtk
+      - qt
+      - winforms
+      - web
+      - textual
+
 Widgets:
   ActivityIndicator:
     description: An activity indicator for a task of indeterminate length.

@@ -1,0 +1,66 @@
+{{ component_header("Alarms") }}
+
+## Usage
+
+An alarm is a moment in the future when your app wants to do something, such as remind the user that their tea is ready. Alarms are managed with the [`toga.App.alarms`][] attribute. An alarm can show a notification when it comes due, call a handler in your app, or both:
+
+```python
+from datetime import timedelta
+
+import toga
+
+
+class MyApp(toga.App):
+    ...
+
+    def start_tea_timer(self, widget, **kwargs):
+        self.alarms.schedule(
+            timedelta(minutes=4),
+            on_alarm=self.tea_ready,
+            notification=toga.Notification("Tea", "Your tea is ready."),
+        )
+
+    def tea_ready(self, alarm, *, delivery, **kwargs):
+        self.main_window.title = "Tea is ready"
+```
+
+The time of an alarm can be given as a `timedelta` from now, or as a `datetime`. A naive `datetime` is interpreted as local time.
+
+The notification is shown by the platform when the alarm comes due, whether or not the app is running. The handler can only be called while the app is running, so the `delivery` argument says how the alarm reached it:
+
+- [`AlarmDelivery.ON_TIME`][toga.constants.AlarmDelivery.ON_TIME]: the alarm came due while the app was running.
+- [`AlarmDelivery.ACTIVATED`][toga.constants.AlarmDelivery.ACTIVATED]: the alarm came due while the app wasn't running, and the user then tapped its notification.
+- [`AlarmDelivery.MISSED`][toga.constants.AlarmDelivery.MISSED]: the alarm came due while the app wasn't running, and the app has since started or returned to the foreground. Missed alarms are delivered one at a time, oldest first.
+
+Alarms are saved, so they survive the app being closed or the device restarting. For the same reason, a handler must be a method of the app, or a function defined at the top level of a module, so that Toga can find it again after the app restarts. If an alarm doesn't have a handler, it is delivered to [`App.on_alarm()`][toga.App.on_alarm]. Any data passed to [`Alarms.schedule()`][toga.alarms.Alarms.schedule] must be JSON-serializable, and is available to the handler as [`Alarm.data`][toga.Alarm.data].
+
+Every alarm has an ID. Scheduling an alarm with the ID of a pending alarm replaces that alarm. Pending alarms can be listed by iterating over `app.alarms`, retrieved by ID with `app.alarms[id]`, and cancelled with [`Alarms.cancel()`][toga.alarms.Alarms.cancel] or [`Alarms.clear()`][toga.alarms.Alarms.clear]. An alarm stops being pending once it's delivered to its handler.
+
+### Permissions
+
+Showing notifications requires permission from the user. The first time an alarm with a notification is scheduled, Toga asks for permission, unless it has asked before. If the user refuses, the alarm is still delivered to its handler, but no notification is shown. You can check for permission with [`Alarms.has_permission`][toga.alarms.Alarms.has_permission], and ask for it explicitly with [`Alarms.request_permission()`][toga.alarms.Alarms.request_permission]. Asking explicitly lets you explain why your app needs notifications before the platform's prompt appears.
+
+### Notification levels
+
+A notification has a [`NotificationLevel`][toga.constants.NotificationLevel] that controls how insistent it is: `PASSIVE`, `NORMAL`, `TIME_SENSITIVE`, or `ALARM`. `ALARM` notifications need an additional permission, which can be checked with [`Alarms.has_alarm_permission`][toga.alarms.Alarms.has_alarm_permission] and requested with [`Alarms.request_alarm_permission()`][toga.alarms.Alarms.request_alarm_permission]. If the platform can't show a notification at the requested level, or the app doesn't have permission to, the notification is shown at the highest level that is available.
+
+## Notes
+
+- Apps that use alarms must be configured with the permissions they need. The permissions required are platform specific:
+    - Android: `android.permission.POST_NOTIFICATIONS` must be declared. For alarms to come due exactly on time, `android.permission.SCHEDULE_EXACT_ALARM` must also be declared. `ALARM` notifications also require `android.permission.USE_FULL_SCREEN_INTENT`.
+- On iOS, the minimum supported version for alarms is iOS 15.
+- On iOS, `ALARM` notifications are shown at the `TIME_SENSITIVE` level, and notifications don't play a sound when the device is in Silent mode.
+- On iOS, an app can have at most 64 pending notifications. If more than 64 alarms have notifications, the soonest 64 are registered, and the rest are registered as earlier alarms come due and the app returns to the foreground.
+- On Android, alarms need receivers that Briefcase's default Android template doesn't include. Generate the app from the `alarms` branch of [`kattni/briefcase-android-gradle-template`](https://github.com/kattni/briefcase-android-gradle-template) instead, by adding `template = "https://github.com/kattni/briefcase-android-gradle-template"` and `template_branch = "alarms"` to the app's Android configuration.
+- On Android, if the app doesn't have permission to schedule exact alarms, the platform can deliver an alarm late, by several minutes while the device is idle.
+- On Android, the permissions for `ALARM` notifications are granted on system Settings screens, so [`Alarms.request_alarm_permission()`][toga.alarms.Alarms.request_alarm_permission] takes the user out of the app briefly.
+
+## Reference
+
+::: toga.alarms.Alarms
+
+::: toga.Alarm
+
+::: toga.Notification
+
+::: toga.alarms.OnAlarmHandler

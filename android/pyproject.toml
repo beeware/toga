@@ -58,12 +58,14 @@ Changelog = "https://toga.beeware.org/en/stable/background/project/releases"
 android = "toga_android"
 
 [project.entry-points."toga_core.backend.toga_android"]
+Alarms = "toga_android.alarms:Alarms"
 App = "toga_android.app:App"
 Command = "toga_android.command:Command"
 Font = "toga_android.fonts:Font"
 Icon = "toga_android.icons:Icon"
 Image = "toga_android.images:Image"
 Paths = "toga_android.paths:Paths"
+Push = "toga_android.push:Push"
 dialogs = "toga_android.dialogs"
 resources = "toga_android.resources"
 
