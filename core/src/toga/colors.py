@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 # Color, rgb, and hsl need to be explicitly imported in order for mkdocstrings to see
@@ -50,3 +53,45 @@ if TYPE_CHECKING:
     `hsl`, respectively. `rgb` and `hsl` are the preferred forms, but either will work
     identically.
     """
+
+
+@dataclass(frozen=True)
+class ColorSet:
+    """A color that follows the user's dark mode and high contrast settings.
+
+    A `ColorSet` can be used as the value of the [`color`][toga.style.pack.Pack.color]
+    and [`background_color`][toga.style.pack.Pack.background_color] style properties.
+    When the user turns dark mode or high contrast on or off, Toga applies the matching
+    variant to every widget that uses the set.
+
+    Only `default` is required. A variant that isn't provided falls back to the closest
+    one that is: `dark_high_contrast` falls back to `dark`, then to `default`; `dark`
+    and `high_contrast` fall back to `default`.
+
+    ```python
+    import toga
+    from toga.colors import ColorSet
+
+    brand = ColorSet("#663399", dark="#b19cd9", high_contrast="#330066")
+    toga.Label("Hello", color=brand)
+    ```
+
+    Each variant can be any [color][toga.colors.ColorT].
+    """
+
+    default: ColorT
+    """The color to use when neither dark mode nor high contrast is enabled."""
+
+    dark: ColorT | None = field(default=None, kw_only=True)
+    """The color to use in dark mode."""
+
+    high_contrast: ColorT | None = field(default=None, kw_only=True)
+    """The color to use when high contrast is enabled."""
+
+    dark_high_contrast: ColorT | None = field(default=None, kw_only=True)
+    """The color to use in dark mode when high contrast is enabled."""
+
+    def __post_init__(self):
+        for name in ["default", "dark", "high_contrast", "dark_high_contrast"]:
+            if (value := getattr(self, name)) is not None:
+                object.__setattr__(self, name, Color.parse(value))

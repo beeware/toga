@@ -813,6 +813,10 @@ NSCompositingOperationLuminosity = 28
 NSWorkspace = ObjCClass("NSWorkspace")
 NSWorkspace.declare_class_property("sharedWorkspace")
 
+NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification = objc_const(
+    appkit, "NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification"
+)
+
 ######################################################################
 # NSDatePickerCell.h
 

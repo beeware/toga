@@ -11,6 +11,7 @@ from collections.abc import Coroutine, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
+from toga.colors import ColorSet
 from toga.command import Command, CommandSet
 from toga.constants import WindowState
 from toga.documents import Document, DocumentSet
@@ -926,6 +927,14 @@ class App:
                     window._impl.set_window_state(WindowState.NORMAL)
         finally:
             self._impl._exiting_presentation = False
+
+    def _appearance_changed(self) -> None:
+        """Re-apply every color set after the user turns dark mode or high contrast on
+        or off. The backend calls this when it detects the change."""
+        for widget in self.widgets:
+            for name in ["color", "background_color"]:
+                if isinstance(getattr(widget.style, name), ColorSet):
+                    widget.style.apply(name)
 
     ######################################################################
     # App events

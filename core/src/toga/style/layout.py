@@ -33,6 +33,8 @@ from travertino.layout import BaseBox
 from travertino.size import BaseIntrinsicSize
 from travertino.style import BaseStyle
 
+import toga
+from toga.colors import ColorSet
 from toga.fonts import (
     SYSTEM_DEFAULT_FONT_SIZE,
     Font,
@@ -53,6 +55,25 @@ class PackLogic(BaseStyle):
     def _debug(cls, *args: str) -> None:  # pragma: no cover
         print("    " * cls._depth, *args)
 
+    @staticmethod
+    def _resolve_color(color):
+        """If the color is a color set, pick the variant that matches the app's
+        current dark mode and high contrast settings."""
+        if not isinstance(color, ColorSet):
+            return color
+
+        app = toga.App.app
+        dark = bool(app and app.dark_mode)
+        high_contrast = bool(app and app.high_contrast)
+        if dark:
+            if high_contrast and color.dark_high_contrast is not None:
+                return color.dark_high_contrast
+            if color.dark is not None:
+                return color.dark
+        elif high_contrast and color.high_contrast is not None:
+            return color.high_contrast
+        return color.default
+
     @property
     def _hidden(self) -> bool:
         """Does this style declaration define an object that should be hidden."""
@@ -72,9 +93,11 @@ class PackLogic(BaseStyle):
                     RIGHT if self.text_direction == RTL else LEFT
                 )
         if "color" in names:
-            self._applicator.set_color(self.color)
+            self._applicator.set_color(self._resolve_color(self.color))
         if "background_color" in names:
-            self._applicator.set_background_color(self.background_color)
+            self._applicator.set_background_color(
+                self._resolve_color(self.background_color)
+            )
         if names & {"visibility", "display"}:
             hidden = self._hidden
             if not hidden:
@@ -183,12 +206,12 @@ class PackLogic(BaseStyle):
             css.append(f"margin-right: {self.margin_right}px;")
 
         # color
-        if self.color:
-            css.append(f"color: {self.color};")
+        if color := self._resolve_color(self.color):
+            css.append(f"color: {color};")
 
         # background_color
-        if self.background_color:
-            css.append(f"background-color: {self.background_color};")
+        if background_color := self._resolve_color(self.background_color):
+            css.append(f"background-color: {background_color};")
 
         # text_align
         if self.text_align:
