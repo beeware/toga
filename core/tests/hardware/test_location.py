@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.handlers import NativeHandler
 from toga.platform import get_factory
 from toga_dummy.utils import (
     EventLog,
@@ -156,6 +157,10 @@ def test_current_location_prior_permission(app):
 
     # Location was returned
     assert result == toga.LatLng(13, 25)
+    assert isinstance(result, toga.GeoPosition)
+    assert result.altitude == 3
+    assert result.horizontal_accuracy == 10.0
+    assert result.vertical_accuracy == 5.0
 
     assert_action_performed(app.location, "has permission")
     assert_action_performed(app.location, "get next location")
@@ -218,9 +223,16 @@ def test_tracking(app):
     # on_change handler was triggered.
     change_handler.assert_called_once_with(
         app.location,
+        position=toga.LatLng(16, 30),
         location=toga.LatLng(16, 30),
         altitude=6,
     )
+    position = change_handler.call_args.kwargs["position"]
+    assert isinstance(position, toga.GeoPosition)
+    assert position.altitude == 6
+    assert position.horizontal_accuracy == 10.0
+    assert position.vertical_accuracy == 5.0
+    assert type(change_handler.call_args.kwargs["location"]) is toga.LatLng
 
     EventLog.reset()
 
@@ -256,3 +268,94 @@ def test_tracking_no_permission(app):
     assert_action_performed(app.location, "has permission")
     assert_action_not_performed(app.location, "stop location updates")
     assert_action_not_performed(app.location, "get next location")
+
+
+def test_on_change_position_handler(app):
+    """A handler that only uses the position argument doesn't raise a warning."""
+    app.location._impl._has_permission = 1
+
+    positions = []
+
+    def change_handler(service, position, **kwargs):
+        positions.append(position)
+
+    app.location.on_change = change_handler
+    app.location.start_tracking()
+    app.location._impl.simulate_update()
+
+    assert positions == [toga.LatLng(13, 25)]
+    assert positions[0].horizontal_accuracy == 10.0
+
+
+def test_on_change_native_handler(app):
+    """A native handler can be installed without inspecting it."""
+    native = NativeHandler(Mock())
+    app.location.on_change = native
+    assert app.location.on_change is native.native
+
+
+def test_on_change_no_kwargs(app):
+    """A handler that doesn't accept **kwargs is only passed what it declares."""
+    app.location._impl._has_permission = 1
+
+    calls = []
+
+    def position_handler(service, position):
+        calls.append(("position", position))
+
+    app.location.on_change = position_handler
+    app.location.start_tracking()
+    app.location._impl.simulate_update()
+    assert calls == [("position", toga.LatLng(13, 25))]
+
+    calls.clear()
+
+    def legacy_handler(service, location, altitude):
+        calls.append(("legacy", location, altitude))
+
+    with pytest.warns(DeprecationWarning):
+        app.location.on_change = legacy_handler
+    app.location._impl.simulate_update()
+    assert calls == [("legacy", toga.LatLng(16, 30), 6)]
+
+
+def test_on_change_uninspectable_handler(app, monkeypatch):
+    """A handler that can't be inspected is passed all the arguments."""
+    app.location._impl._has_permission = 1
+
+    def broken_signature(handler):
+        raise ValueError("no signature found")
+
+    monkeypatch.setattr("toga.hardware.location.inspect.signature", broken_signature)
+
+    handler = Mock()
+    app.location.on_change = handler
+    app.location.start_tracking()
+    app.location._impl.simulate_update()
+
+    handler.assert_called_once_with(
+        app.location,
+        position=toga.LatLng(13, 25),
+        location=toga.LatLng(13, 25),
+        altitude=3,
+    )
+
+
+@pytest.mark.parametrize("name", ["location", "altitude"])
+def test_on_change_deprecated_arguments(app, name):
+    """A handler that declares the deprecated arguments raises a warning."""
+    if name == "location":
+
+        def change_handler(service, location, **kwargs):
+            pass
+
+    else:
+
+        def change_handler(service, altitude, **kwargs):
+            pass
+
+    with pytest.warns(
+        DeprecationWarning,
+        match=r"The `location` and `altitude` arguments .* are deprecated",
+    ):
+        app.location.on_change = change_handler

@@ -9,13 +9,11 @@ from java import dynamic_proxy
 from java.util import List
 from java.util.function import Consumer
 
-from toga import LatLng
+from toga import GeoPosition
 
 
 def toga_location(location):
-    """Convert an Android location into a Toga LatLng and altitude."""
-    latlng = LatLng(location.getLatitude(), location.getLongitude())
-
+    """Convert an Android location into a Toga GeoPosition."""
     # MSL altitude was added in API 34. We can't test this at runtime
     if Build.VERSION.SDK_INT >= 34 and location.hasMslAltitude():  # pragma: no cover
         altitude = location.getMslAltitudeMeters()
@@ -24,10 +22,21 @@ def toga_location(location):
     else:
         altitude = None
 
-    return {
-        "location": latlng,
-        "altitude": altitude,
-    }
+    horizontal_accuracy = location.getAccuracy() if location.hasAccuracy() else None
+
+    # Vertical accuracy was added in API 26.
+    if Build.VERSION.SDK_INT >= 26 and location.hasVerticalAccuracy():
+        vertical_accuracy = location.getVerticalAccuracyMeters()
+    else:
+        vertical_accuracy = None
+
+    return GeoPosition(
+        location.getLatitude(),
+        location.getLongitude(),
+        altitude=altitude,
+        horizontal_accuracy=horizontal_accuracy,
+        vertical_accuracy=vertical_accuracy,
+    )
 
 
 class TogaLocationConsumer(dynamic_proxy(Consumer)):
@@ -38,8 +47,7 @@ class TogaLocationConsumer(dynamic_proxy(Consumer)):
         self.result = result
 
     def accept(self, location):
-        loc = toga_location(location)
-        self.result.set_result(loc["location"])
+        self.result.set_result(toga_location(location))
 
 
 class TogaLocationListener(dynamic_proxy(LocationListener)):
@@ -52,7 +60,7 @@ class TogaLocationListener(dynamic_proxy(LocationListener)):
         if isinstance(location, List):
             location = location.get(location.size() - 1)
 
-        self.interface.on_change(**toga_location(location))
+        self.interface.on_change(position=toga_location(location))
 
 
 class Location:

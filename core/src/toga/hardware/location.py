@@ -1,13 +1,21 @@
 from __future__ import annotations
 
+import inspect
+import warnings
 from typing import TYPE_CHECKING, Any, Protocol
 
 import toga
-from toga.handlers import AsyncResult, PermissionResult, wrapped_handler
+from toga.handlers import (
+    AsyncResult,
+    NativeHandler,
+    PermissionResult,
+    wrapped_handler,
+)
 from toga.platform import get_factory
 
 if TYPE_CHECKING:
     from toga.app import App
+    from toga.handlers import HandlerSyncT
 
 
 class LocationResult(AsyncResult):
@@ -19,6 +27,7 @@ class OnLocationChangeHandler(Protocol):
         self,
         *,
         service: Location,
+        position: toga.GeoPosition,
         location: toga.LatLng,
         altitude: float | None,
         **kwargs: Any,
@@ -26,11 +35,56 @@ class OnLocationChangeHandler(Protocol):
         """A handler that will be invoked when the user's location changes.
 
         :param service: the location service that generated the update.
-        :param location: The user's location as (latitude, longitude).
-        :param altitude: The user's altitude in meters above mean sea level. Returns
-            None if the altitude could not be determined.
+        :param position: The user's position, including the altitude and the accuracy
+            of the measurement.
+        :param location: **DEPRECATED** - use `position` instead. The user's location
+            as (latitude, longitude).
+        :param altitude: **DEPRECATED** - use `position.altitude` instead. The user's
+            altitude in meters above mean sea level. Returns None if the altitude
+            could not be determined.
         :param kwargs: Ensures compatibility with arguments added in future versions.
         """
+
+
+DEPRECATED_ARGUMENTS = {"location", "altitude"}
+
+
+def _handler_arguments(
+    handler: object,
+) -> tuple[set[str], bool]:
+    """Determine the `on_change` arguments that a handler can accept.
+
+    :returns: A tuple containing the names of the arguments that will be passed to the
+        handler, and whether the handler explicitly declares a deprecated argument.
+    """
+    names = {"position"} | DEPRECATED_ARGUMENTS
+    try:
+        parameters = inspect.signature(handler).parameters
+    except (ValueError, TypeError):
+        # The handler can't be inspected; provide everything.
+        return names, False
+
+    deprecated = bool(DEPRECATED_ARGUMENTS & parameters.keys())
+    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in parameters.values()):
+        return names, deprecated
+
+    return names & parameters.keys(), deprecated
+
+
+def _location_arguments(names: set[str]) -> HandlerSyncT:
+    """Generate a function that converts a `position` into the handler arguments."""
+
+    def process_args(
+        service: Location, *args: object, position: toga.GeoPosition, **kwargs: object
+    ) -> tuple[tuple[object, ...], dict[str, object]]:
+        available = {
+            "position": position,
+            "location": toga.LatLng(position.lat, position.lng),
+            "altitude": position.altitude,
+        }
+        return args, {**kwargs, **{n: v for n, v in available.items() if n in names}}
+
+    return process_args
 
 
 class Location:
@@ -139,7 +193,18 @@ class Location:
 
     @on_change.setter
     def on_change(self, handler: OnLocationChangeHandler) -> None:
-        self._on_change = wrapped_handler(self, handler)
+        process_args = None
+        if handler is not None and not isinstance(handler, NativeHandler):
+            names, deprecated = _handler_arguments(handler)
+            if deprecated:
+                warnings.warn(
+                    "The `location` and `altitude` arguments of a location on_change "
+                    "handler are deprecated. Use the `position` argument instead.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
+            process_args = _location_arguments(names)
+        self._on_change = wrapped_handler(self, handler, process_args=process_args)
 
     def start_tracking(self) -> None:
         """Start monitoring the user's location for changes.
@@ -186,7 +251,7 @@ class Location:
         requesting the current location may also cause that handler to be invoked.
 
         :returns: An asynchronous result; when awaited, returns the current
-            [`toga.LatLng`][] of the device.
+            [`toga.GeoPosition`][] of the device.
         :raises PermissionError: If the app has not requested and received permission to
             use location services.
         """

@@ -14,8 +14,13 @@ class MyApp(toga.App):
     ...
 
     async def determine_location(self, widget, **kwargs):
-        location = await self.location.current_location()
+        position = await self.location.current_location()
+        print(f"You are at {position}")
+        if position.horizontal_accuracy is not None:
+            print(f"Accurate to within {position.horizontal_accuracy} meters")
 ```
+
+The location is reported as a [`toga.GeoPosition`][]. As well as the latitude and longitude, a `GeoPosition` reports the altitude of the device, and the horizontal and vertical accuracy of the position. If the platform can't provide a value, the attribute will be `None`.
 
 All platforms require some form of permission to access the location service. To confirm if you have permission to use the location service while the app is running, you can call [`Location.has_permission`][toga.hardware.location.Location.has_permission]; you can request permission using [`Location.request_permission()`][toga.hardware.location.Location.request_permission].
 
@@ -23,14 +28,14 @@ If you wish to track the location of the user while the app is in the background
 
 Toga will confirm whether the app has been granted permission to use Location services before invoking any location API. If permission has not yet been granted, or if permission has been denied by the user, a [`PermissionError`][] will be raised.
 
-To continuously track location, add an `on_change` handler to the location service, then call [`Location.start_tracking()`][toga.hardware.location.Location.start_tracking]. The handler will be invoked whenever a new location is obtained:
+To continuously track location, add an `on_change` handler to the location service, then call [`Location.start_tracking()`][toga.hardware.location.Location.start_tracking]. The handler will be invoked whenever a new location is obtained, and will be passed the new [`GeoPosition`][toga.GeoPosition]. Handlers that accept the deprecated `location` and `altitude` arguments will continue to work, but will raise a `DeprecationWarning` when they are installed:
 
 ```python
 class MyApp(toga.App):
     ...
 
-    async def location_update(self, location, altitude, **kwargs):
-        print(f"You are now at {location}, with altitude {altitude} meters")
+    async def location_update(self, service, position, **kwargs):
+        print(f"You are now at {position}, with altitude {position.altitude} meters")
 
     def start_location(self):
         # Install a location handler
@@ -67,6 +72,7 @@ If you no longer wish to receive location updates, call [`Location.stop_tracking
 <!-- -->
 
 - On iOS, if the user has provided "allow once" permission for foreground location tracking, requests for background location permission will be rejected.
+- Vertical accuracy is not available on GTK, so `GeoPosition.vertical_accuracy` will always be `None`. On Android prior to API 26, vertical accuracy is also unavailable.
 - On Android prior to API 34, altitude is reported as the distance above the WGS84 ellipsoid datum, rather than Mean Sea Level altitude.
 
 ## Reference
