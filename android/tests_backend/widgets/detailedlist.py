@@ -2,14 +2,8 @@ import asyncio
 
 from android.os import SystemClock
 from android.view import KeyEvent
-from android.widget import (
-    ImageView,
-    LinearLayout,
-    ListView,
-    RelativeLayout,
-    ScrollView,
-    TextView,
-)
+from android.widget import ImageView, LinearLayout, ListView, RelativeLayout, TextView
+from androidx.recyclerview.widget import RecyclerView
 from androidx.swiperefreshlayout.widget import SwipeRefreshLayout
 
 from .base import SimpleProbe, find_view_by_type
@@ -26,16 +20,15 @@ class DetailedListProbe(SimpleProbe):
         assert self.refresh_layout.getChildCount() == 2
 
         # Child index 0 is the refresh icon.
-        self.scroll_view = self.native.getChildAt(1)
-        assert isinstance(self.scroll_view, ScrollView)
-        assert self.scroll_view.getChildCount() == 1
-
-        self.linear_layout = self.scroll_view.getChildAt(0)
-        assert isinstance(self.linear_layout, LinearLayout)
+        self.recycler_view = self.native.getChildAt(1)
+        assert isinstance(self.recycler_view, RecyclerView)
 
     @property
     def row_count(self):
-        return self.linear_layout.getChildCount()
+        # RecyclerView only has views for the rows on screen. The tests that read
+        # row_count use lists short enough to fit on screen, so this counts every
+        # row that has actually been laid out.
+        return self.recycler_view.getChildCount()
 
     def assert_cell_content(self, row, title, subtitle, icon):
         row_layout = self._row_layout(row)
@@ -62,19 +55,21 @@ class DetailedListProbe(SimpleProbe):
         assert str(subtitle_view.getText()) == subtitle
 
     def _row_layout(self, row):
-        return self.linear_layout.getChildAt(row)
+        row_layout = self.recycler_view.getLayoutManager().findViewByPosition(row)
+        assert row_layout is not None, f"Row {row} is not on screen"
+        return row_layout
 
     @property
     def max_scroll_position(self):
-        return self.scroll_limit - self.scroll_view.getHeight() / self.scale_factor
+        return self.scroll_limit - self.recycler_view.getHeight() / self.scale_factor
 
     @property
     def scroll_limit(self):
-        return self.linear_layout.getHeight() / self.scale_factor
+        return self.recycler_view.computeVerticalScrollRange() / self.scale_factor
 
     @property
     def scroll_position(self):
-        return self.scroll_view.getScrollY() / self.scale_factor
+        return self.recycler_view.computeVerticalScrollOffset() / self.scale_factor
 
     async def wait_for_scroll_completion(self):
         pass
@@ -89,12 +84,12 @@ class DetailedListProbe(SimpleProbe):
         return self.scroll_position <= 0
 
     async def non_refresh_action(self):
-        await self._swipe_down(80)
+        await self._swipe_down(40)
 
     async def refresh_action(self, active=True):
         await self._swipe_down(180)
 
-    # The minimum distance to trigger a refresh is 128 dp.
+    # The minimum distance to trigger a refresh is 64 dp.
     async def _swipe_down(self, distance):
         x = self.native.getWidth() * 0.5
         start_y = self.native.getHeight() * 0.1
