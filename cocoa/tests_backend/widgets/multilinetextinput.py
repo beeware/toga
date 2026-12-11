@@ -119,6 +119,13 @@ class MultilineTextInputProbe(SimpleProbe):
         # No animation associated with scroll, so this is a no-op
         pass
 
+    def assert_spell_checking(self, value):
+        assert bool(self.native_text.isContinuousSpellCheckingEnabled()) is value
+
+    def assert_smart_quotes(self, value):
+        assert bool(self.native_text.isAutomaticQuoteSubstitutionEnabled()) is value
+        assert bool(self.native_text.isAutomaticDashSubstitutionEnabled()) is value
+
     def set_cursor_at_end(self):
         self.native.selectedRange = NSRange(len(self.value), 0)
 

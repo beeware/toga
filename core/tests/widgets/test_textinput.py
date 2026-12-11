@@ -23,6 +23,50 @@ def widget(validator):
     return toga.TextInput(validators=[validator])
 
 
+def test_smart_quotes(widget):
+    """The smart quotes setting can be changed."""
+    assert widget.smart_quotes
+    assert attribute_value(widget, "smart_quotes") is True
+
+    widget.smart_quotes = True
+    assert widget.smart_quotes
+    assert attribute_value(widget, "smart_quotes") is True
+
+    widget.smart_quotes = False
+    assert not widget.smart_quotes
+    assert attribute_value(widget, "smart_quotes") is False
+
+
+def test_spell_checking(widget):
+    """The spell checking setting can be changed."""
+    assert widget.spell_checking
+    assert attribute_value(widget, "spell_checking") is True
+
+    widget.spell_checking = False
+    assert not widget.spell_checking
+    assert attribute_value(widget, "spell_checking") is False
+
+    widget.spell_checking = True
+    assert widget.spell_checking
+    assert attribute_value(widget, "spell_checking") is True
+
+
+def test_spell_checking_unsupported(widget, monkeypatch):
+    """The spell checking setting is ignored if the backend does not support it."""
+    monkeypatch.setattr(widget, "_impl", Mock(spec=[]))
+    widget.spell_checking = False
+    assert widget.spell_checking is False
+
+
+def test_smart_quotes_unsupported(widget, monkeypatch):
+    """The smart quotes setting is ignored if the backend does not support it."""
+    monkeypatch.setattr(widget, "_impl", Mock(spec=[]))
+
+    widget.smart_quotes = False
+
+    assert widget.smart_quotes is False
+
+
 def test_widget_created():
     """A text input can be created."""
     widget = toga.TextInput()

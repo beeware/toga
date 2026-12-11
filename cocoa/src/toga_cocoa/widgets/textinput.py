@@ -38,13 +38,20 @@ class TogaTextFieldProxy:
 
     @staticmethod
     def textDidChange_(klass, self, notification) -> None:
-        self.interface.on_change()
-        self.interface._validate()
+        if not self.impl._suppress_on_change:
+            self.interface.on_change()
+            self.interface._validate()
 
     @staticmethod
     def becomeFirstResponder(klass, self) -> bool:
         self.interface.on_gain_focus()
-        return send_super(klass, self, "becomeFirstResponder")
+        result = send_super(klass, self, "becomeFirstResponder")
+        # NSTextField uses a shared field editor which only exists after focus
+        # has been acquired. The requested setting is stored during construction;
+        # apply it to the editor when Cocoa creates it.
+        self.impl.set_smart_quotes(self.impl._smart_quotes)
+        self.impl.set_spell_checking(self.impl.interface.spell_checking)
+        return result
 
     @staticmethod
     def textDidEndEditing_(klass, self, textObject) -> None:
@@ -94,6 +101,7 @@ class TogaTextField(NSTextField):
 
 class TextInput(Widget):
     def create(self):
+        self._suppress_on_change = False
         self.native = self._make_instance()
         self.native.interface = self.interface
         self.native.impl = self
@@ -169,6 +177,27 @@ class TextInput(Widget):
             and isinstance(self.native.window.firstResponder, NSTextView)
             and self.native.window.firstResponder.delegate == self.native
         )
+
+    def set_smart_quotes(self, value):
+        self._smart_quotes = value
+        editor = self.native.currentEditor()
+        if editor is not None:
+            self._suppress_on_change = True
+            try:
+                editor.setAutomaticQuoteSubstitutionEnabled(value)
+                editor.setAutomaticDashSubstitutionEnabled(value)
+            finally:
+                self._suppress_on_change = False
+
+    def set_spell_checking(self, value):
+        # NSTextField uses a shared field editor; only update the active editor.
+        editor = self.native.currentEditor()
+        if editor is not None:
+            self._suppress_on_change = True
+            try:
+                editor.setContinuousSpellCheckingEnabled(value)
+            finally:
+                self._suppress_on_change = False
 
     def get_readonly(self):
         return not self.native.isEditable()

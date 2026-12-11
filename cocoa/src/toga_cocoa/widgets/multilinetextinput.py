@@ -22,7 +22,9 @@ class TogaTextView(NSTextView):
 
     @objc_method
     def textDidChange_(self, notification) -> None:
-        self.interface.on_change()
+        # The view is assigned its interface before it is installed as its delegate.
+        if not self.impl._suppress_on_change:
+            self.interface.on_change()
 
 
 class MultilineTextInput(Widget):
@@ -35,9 +37,12 @@ class MultilineTextInput(Widget):
         self.native.autohidesScrollers = False
         self.native.borderType = NSBezelBorder
 
-        # Create the actual text widget
+        # Create the actual text widget. Native configuration can generate
+        # delegate notifications, so suppress them until initialization is complete.
+        self._suppress_on_change = True
         self.native_text = TogaTextView.alloc().init()
         self.native_text.interface = self.interface
+        self.native_text.impl = self
         self.native_text.delegate = self.native_text
 
         self.native_text.editable = True
@@ -47,9 +52,6 @@ class MultilineTextInput(Widget):
         self.native_text.verticallyResizable = True
         self.native_text.horizontallyResizable = False
         self.native_text.usesAdaptiveColorMappingForDarkAppearance = True
-        self.native_text.setAutomaticQuoteSubstitutionEnabled(False)
-        self.native_text.setAutomaticDashSubstitutionEnabled(False)
-
         self.native_text.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable
 
         # Put the text view in the scroll window.
@@ -57,6 +59,23 @@ class MultilineTextInput(Widget):
 
         # Add the layout constraints
         self.add_constraints()
+        self._suppress_on_change = False
+
+    def set_spell_checking(self, value):
+        self._suppress_on_change = True
+        try:
+            self.native_text.setContinuousSpellCheckingEnabled(value)
+        finally:
+            self._suppress_on_change = False
+
+    def set_smart_quotes(self, value):
+        # Changing these native options can emit textDidChange notifications.
+        self._suppress_on_change = True
+        try:
+            self.native_text.setAutomaticQuoteSubstitutionEnabled(value)
+            self.native_text.setAutomaticDashSubstitutionEnabled(value)
+        finally:
+            self._suppress_on_change = False
 
     def get_placeholder(self):
         return str(self.native_text.placeholderString)

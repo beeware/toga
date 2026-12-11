@@ -38,6 +38,12 @@ class TextInput(Widget):
         )
         self.icon_action.setVisible(False)
 
+    def set_spell_checking(self, value):
+        pass  # Qt has no built-in spell checker.
+
+    def set_smart_quotes(self, value):
+        pass  # Qt does not expose smart quote substitution as a separate option.
+
     def get_readonly(self):
         return self.native.isReadOnly()
 
