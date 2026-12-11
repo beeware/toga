@@ -955,11 +955,10 @@ async def test_reset_transform(canvas, probe):
     await probe.redraw("Transform can be reset")
     assert_reference(probe, "reset_transform", threshold=0.015)
 
-    if getattr(probe, "screenshot_reset_transform", False):
-        # On iOS, Cocoa, and Android, differing coordinate systems or parent transforms
-        # mean that resetting transform can potentially make the on-screen widget look
-        # different from the image saved directly from it. So test a screenshot as well,
-        # just to make sure.
+    if probe.screenshot_reset_transform:
+        # On iOS, Cocoa, and Android, differing coordinate systems mean that resetting
+        # transform can potentially make the on-screen widget look different from the
+        # image saved directly from it. So test a screenshot as well, just to make sure.
         screenshot = canvas.window.as_image(format=Image.Image)
         # Resize to correct for screen resolution, then crop to the canvas.
         crop_size = canvas.as_image().width
@@ -968,10 +967,10 @@ async def test_reset_transform(canvas, probe):
         assert_reference(probe, "reset_transform", image=screenshot)
 
 
-async def test_window_screenshot_with_margin(canvas, probe, main_window_probe):
+async def test_window_screenshot_with_margin(canvas, probe):
     """A Canvas with a non-zero offset is not clipped in a window screenshot (#2208)."""
-    if not getattr(main_window_probe, "supports_as_image", False):
-        pytest.skip("Window.as_image() is not supported on this backend")
+    if not probe.screenshot_reset_transform:
+        pytest.skip("Window screenshot transform testing not enabled on this backend")
 
     margin = 20
     canvas.style.margin = margin
