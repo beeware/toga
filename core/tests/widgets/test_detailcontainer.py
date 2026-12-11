@@ -102,7 +102,8 @@ def test_replace_detail(detail):
 
 
 def test_show_detail(context):
-    """Selecting an item in the context runs on_show_detail, then shows the detail."""
+    """Selecting an item in the context, or calling show_detail(), runs on_show_detail,
+    then shows the detail. Leaving the detail runs on_hide_detail."""
 
     def show_detail(widget, selection, **kwargs):
         # The handler can set the title; the detail isn't shown until it completes.
@@ -110,8 +111,9 @@ def test_show_detail(context):
         assert_action_not_performed(widget, "show detail")
 
     on_show_detail = Mock(side_effect=show_detail)
+    on_hide_detail = Mock()
     detail_container = toga.DetailContainer(
-        context=context, on_show_detail=on_show_detail
+        context=context, on_show_detail=on_show_detail, on_hide_detail=on_hide_detail
     )
 
     # Select an item in the context
@@ -120,12 +122,36 @@ def test_show_detail(context):
     assert detail_container.detail_title == "second"
     assert_action_performed(detail_container, "show detail")
 
+    # Leaving the detail clears the selection, so the item can be selected again
+    detail_container._impl.simulate_hide_detail()
+    assert_action_performed(context, "clear selection")
+    on_hide_detail.assert_called_once_with(detail_container)
+
     # Clearing the selection doesn't show the detail
     on_show_detail.reset_mock()
     EventLog.reset()
     context._impl.simulate_selection(None)
     on_show_detail.assert_not_called()
     assert_action_not_performed(detail_container, "show detail")
+
+    # A context with no on_select handler isn't wired up; the detail is shown by
+    # calling show_detail().
+    box = toga.Box()
+    detail_container.context = box
+    assert not hasattr(box, "on_select")
+    speaker = Mock(title="Speaker")
+    detail_container.show_detail(speaker)
+    on_show_detail.assert_called_once_with(detail_container, selection=speaker)
+    assert detail_container.detail_title == "Speaker"
+    assert_action_performed(detail_container, "show detail")
+
+    # Leaving the detail doesn't try to clear a selection
+    on_hide_detail.reset_mock()
+    detail_container._impl.simulate_hide_detail()
+    on_hide_detail.assert_called_once_with(detail_container)
+
+    detail_container.context = None
+    assert not hasattr(box, "on_select")
 
 
 @pytest.mark.parametrize("include_context", [True, False])

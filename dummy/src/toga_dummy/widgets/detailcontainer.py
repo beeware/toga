@@ -19,3 +19,7 @@ class DetailContainer(Widget):
 
     def show_detail(self):
         self._action("show detail")
+
+    def simulate_hide_detail(self):
+        # The user has left the detail view.
+        self.interface._detail_hidden()
