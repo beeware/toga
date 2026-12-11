@@ -68,6 +68,12 @@ class Widget(ABC):
     def set_enabled(self, value):
         self.native.setEnabled(value)
 
+    def set_alt_label(self, value):
+        # Qt can't hide a widget from assistive technology, so DECORATIVE just clears
+        # any custom name. An empty name makes Qt fall back to the widget's own
+        # description.
+        self.native.setAccessibleName(value if isinstance(value, str) else "")
+
     @property
     def has_focus(self):
         return self.native.hasFocus()

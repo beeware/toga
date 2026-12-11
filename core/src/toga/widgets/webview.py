@@ -4,6 +4,7 @@ import asyncio
 import inspect
 from typing import Any, Protocol
 
+from toga.constants import DECORATIVE
 from toga.handlers import AsyncResult, wrapped_handler
 
 from .base import StyleT, Widget
@@ -48,6 +49,7 @@ class WebView(Widget):
         user_agent: str | None = None,
         on_navigation_starting: OnNavigationStartingHandler | None = None,
         on_webview_load: OnWebViewLoadHandler | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new WebView widget.
@@ -69,10 +71,12 @@ class WebView(Widget):
             to a different URI.
         :param on_webview_load: A handler that will be invoked when the web view
             finishes loading.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.user_agent = user_agent
 

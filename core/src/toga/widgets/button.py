@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Protocol
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 
 from .base import StyleT, Widget
@@ -29,6 +30,7 @@ class Button(Widget):
         style: StyleT | None = None,
         on_press: toga.widgets.button.OnPressHandler | None = None,
         enabled: bool = True,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new button widget.
@@ -42,10 +44,12 @@ class Button(Widget):
         :param on_press: A handler that will be invoked when the button is pressed.
         :param enabled: Is the button enabled (i.e., can it be pressed?). Optional; by
             default, buttons are created in an enabled state.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         # Set a dummy handler before installing the actual on_press, because we do not
         # want on_press triggered by the initial value being set

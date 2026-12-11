@@ -277,6 +277,9 @@ class Tree(Widget):
         self.columns.remove(column)
         self.native_tree.sizeToFit()
 
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_tree, value)
+
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
         self.interface.intrinsic.height = at_least(self.interface._MIN_HEIGHT)

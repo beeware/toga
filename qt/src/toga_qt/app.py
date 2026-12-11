@@ -177,6 +177,16 @@ class App:
     def get_dark_mode_state(self):
         return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
+    def get_high_contrast_state(self):
+        style_hints = QGuiApplication.styleHints()
+        # QStyleHints.accessibility() was added in Qt 6.10.
+        if not hasattr(style_hints, "accessibility"):  # pragma: no cover
+            return None
+        return (
+            style_hints.accessibility().contrastPreference()
+            == Qt.ContrastPreference.HighContrast
+        )
+
     ######################################################################
     # App capabilities
     ######################################################################

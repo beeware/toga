@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from typing import Any, Literal, Protocol, TypeVar
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 from toga.sources import AccessorColumn, ColumnT, Node, Source, TreeSource, TreeSourceT
 from toga.style import Pack
@@ -44,6 +45,7 @@ class Tree(Widget):
         missing_value: str = "",
         *,
         show_headings: bool = True,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new Tree widget.
@@ -67,6 +69,8 @@ class Tree(Widget):
         :param missing_value: The string that will be used to populate a cell when the
             value provided by its accessor is [`None`][], or the accessor isn't defined.
         :param show_headings: Whether or not to show headings at the top of the tree.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
@@ -89,7 +93,7 @@ class Tree(Widget):
         self.on_select = None
         self.on_activate = None
 
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.data = data
 

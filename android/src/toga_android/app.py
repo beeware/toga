@@ -272,6 +272,9 @@ class App:
         # the app's `.native` is the listener's native Java class.
         self._listener = TogaApp(self)
 
+        # Keep the system font scale, so that a change to it can be detected.
+        self._font_scale = self.native.getResources().getConfiguration().fontScale
+
         # Register a back callback, disabled by default, so the system's default
         # Back behavior is unchanged until the app enables it.
         self.back_callback = OnBackPressedDispatcherKt.addCallback(
@@ -378,7 +381,16 @@ class App:
             self.interface.current_window.on_lose_focus()
 
     def android_onConfigurationChanged(self, new_config):
-        """Invoked by `onConfigurationChanged()`. No-op by default."""
+        """Invoked by `onConfigurationChanged()`. By default, if the system font scale
+        has changed, this reapplies every widget's font at the new scale."""
+        # The testbed can only simulate font scale changes, not other configuration
+        # changes such as rotation, so it can't cover the case where this is false.
+        if new_config.fontScale != self._font_scale:  # pragma: no branch
+            self._font_scale = new_config.fontScale
+            # Font sizes are converted to pixels when they're applied, so reapply every
+            # widget's font; this also refreshes the layout.
+            for widget in self.interface.widgets:
+                widget.style.apply("font_size")
 
     def android_handleOnBackPressed(self):
         """Invoked by `handleOnBackPressed()` on `back_callback`, when the user
@@ -446,6 +458,16 @@ class App:
             config.uiMode & config.UI_MODE_NIGHT_MASK == config.UI_MODE_NIGHT_YES
         )
         return in_dark_mode
+
+    def get_high_contrast_state(self):
+        # UiModeManager.getContrast() was added in API level 34. It returns a value
+        # from -1 to 1, where 0 is the default; any increase (the Medium or High
+        # contrast setting) counts as high contrast.
+        # https://developer.android.com/reference/android/app/UiModeManager#getContrast()
+        if Build.VERSION.SDK_INT >= 34:  # pragma: no cover
+            ui_mode_manager = self.native.getSystemService(Context.UI_MODE_SERVICE)
+            return ui_mode_manager.getContrast() > 0
+        return None
 
     ######################################################################
     # App capabilities

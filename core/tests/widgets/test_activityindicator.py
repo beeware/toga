@@ -25,6 +25,7 @@ def test_widget_create_with_values():
     activity_indicator = toga.ActivityIndicator(
         id="foobar",
         running=True,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -35,6 +36,7 @@ def test_widget_create_with_values():
 
     assert activity_indicator.id == "foobar"
     assert activity_indicator.is_running
+    assert activity_indicator.alt_label == "A description"
     assert activity_indicator.style.width == 256
 
 
