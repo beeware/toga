@@ -27,6 +27,7 @@ from toga.platform import backend as backend
 from toga.platform import register_impl as register_impl
 from toga.statusicons import MenuStatusIcon as MenuStatusIcon
 from toga.statusicons import SimpleStatusIcon as SimpleStatusIcon
+from toga.types import GeoPosition as GeoPosition
 from toga.types import LatLng as LatLng
 from toga.types import Position as Position
 from toga.types import Size as Size

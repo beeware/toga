@@ -4,6 +4,11 @@
 
 <!-- REMOVE WHEN RESOLVED -->
 <!-- rumdl-disable MD013 -->
+::: toga.GeoPosition
+    options:
+        separate_signature: false
+        show_labels: false
+
 ::: toga.LatLng
     options:
         separate_signature: false

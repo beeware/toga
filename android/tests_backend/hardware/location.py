@@ -12,6 +12,7 @@ from .hardware import HardwareProbe
 
 class LocationProbe(HardwareProbe):
     supports_background_permission = True
+    supports_vertical_accuracy = True
 
     def __init__(self, monkeypatch, app_probe):
         super().__init__(monkeypatch, app_probe.app)
@@ -50,12 +51,23 @@ class LocationProbe(HardwareProbe):
         self._mock_permissions[Manifest.permission.ACCESS_COARSE_LOCATION] = 0
         self._mock_permissions[Manifest.permission.ACCESS_FINE_LOCATION] = 0
 
-    def add_location(self, location, altitude, cached=False):
+    def add_location(
+        self,
+        location,
+        altitude,
+        cached=False,
+        horizontal_accuracy=None,
+        vertical_accuracy=None,
+    ):
         native_location = Location(LocationManager.FUSED_PROVIDER)
         native_location.setLatitude(location.lat)
         native_location.setLongitude(location.lng)
         if altitude:
             native_location.setAltitude(altitude)
+        if horizontal_accuracy is not None:
+            native_location.setAccuracy(horizontal_accuracy)
+        if vertical_accuracy is not None:
+            native_location.setVerticalAccuracyMeters(vertical_accuracy)
 
         self._locations.append(native_location)
 

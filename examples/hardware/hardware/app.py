@@ -117,8 +117,8 @@ class HardwareApp(toga.App):
                 )
             )
 
-    def location_changed(self, geo, location, altitude, **kwargs):
-        self._set_location(location)
+    def location_changed(self, geo, position, **kwargs):
+        self._set_location(position)
 
     def _set_location(self, location):
         self.map_view.location = location

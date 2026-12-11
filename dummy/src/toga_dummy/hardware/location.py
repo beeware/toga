@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from toga import LatLng
+from toga import GeoPosition, LatLng
 
 from ..utils import LoggedObject
 
@@ -22,7 +22,13 @@ class Location(LoggedObject):
         self._location = LatLng(self._location.lat + 3, self._location.lng + 5)
         self._altitude = (self._altitude + 3) % 10
 
-        return self._location, self._altitude
+        return GeoPosition(
+            self._location.lat,
+            self._location.lng,
+            altitude=self._altitude,
+            horizontal_accuracy=10.0,
+            vertical_accuracy=5.0,
+        )
 
     def has_permission(self):
         self._action("has permission")
@@ -43,8 +49,7 @@ class Location(LoggedObject):
         future.set_result(self._has_background_permission > 0)
 
     def current_location(self, result):
-        location, _altitude = self._next_location()
-        result.set_result(location)
+        result.set_result(self._next_location())
 
     def start_tracking(self):
         self._action("start location updates")
@@ -53,5 +58,4 @@ class Location(LoggedObject):
         self._action("stop location updates")
 
     def simulate_update(self):
-        location, altitude = self._next_location()
-        self.interface.on_change(location=location, altitude=altitude)
+        self.interface.on_change(position=self._next_location())
