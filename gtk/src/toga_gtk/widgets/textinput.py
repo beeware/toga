@@ -62,6 +62,15 @@ class TextInput(Widget):
             if key_pressed and key_pressed["key"] in {Key.ENTER, Key.NUMPAD_ENTER}:
                 self.interface.on_confirm()
 
+    def set_spell_checking(self, value):
+        hints = self.native.get_input_hints()
+        hints &= ~(Gtk.InputHints.SPELLCHECK | Gtk.InputHints.NO_SPELLCHECK)
+        hints |= Gtk.InputHints.SPELLCHECK if value else Gtk.InputHints.NO_SPELLCHECK
+        self.native.set_input_hints(hints)
+
+    def set_smart_quotes(self, value):
+        pass  # GTK does not expose smart quote substitution as a separate option.
+
     def get_readonly(self):
         return not self.native.get_property("editable")
 

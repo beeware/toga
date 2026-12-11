@@ -31,6 +31,12 @@ class TextInput(Widget):
         self.error_provider.SetIconPadding(self.native, -20)
         self.error_provider.BlinkStyle = WinForms.ErrorBlinkStyle.NeverBlink
 
+    def set_spell_checking(self, value):
+        pass  # WinForms text boxes do not have a built-in spell checker.
+
+    def set_smart_quotes(self, value):
+        pass  # WinForms does not expose smart quote substitution as a separate option.
+
     def get_readonly(self):
         return self.native.ReadOnly
 

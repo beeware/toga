@@ -90,6 +90,7 @@ class TextInput(TextViewWidget):
         )
 
     def create(self, input_type=InputType.TYPE_CLASS_TEXT):
+        self._suppress_on_change = False
         self.require_material(TextInputLayout, "TextInputLayout")
 
         self.native_layout = TextInputLayout(self._native_activity)
@@ -128,19 +129,30 @@ class TextInput(TextViewWidget):
         if readonly:
             # Implicitly calls setFocusableInTouchMode(False)
             self.native.setFocusable(False)
-            # Add TYPE_TEXT_FLAG_NO_SUGGESTIONS to the input type to disable suggestions
-            input_type = (
-                self.native.getInputType() | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            )
-            self.native.setInputType(input_type)
         else:
             # Implicitly calls setFocusable(True)
             self.native.setFocusableInTouchMode(True)
-            # Remove TYPE_TEXT_FLAG_NO_SUGGESTIONS to enable suggestions
-            input_type = (
-                self.native.getInputType() & ~InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            )
-            self.native.setInputType(input_type)
+        # Read-only and spell-checking both control the suggestions input flag.
+        self.set_spell_checking(getattr(self.interface, "spell_checking", True))
+
+    def set_spell_checking(self, value):
+        input_type = self.native.getInputType()
+        if self.get_readonly() or not value:
+            input_type |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        else:
+            input_type &= ~InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        if input_type != self.native.getInputType():
+            # setInputType can reset the font, especially for password inputs.
+            typeface = self.native.getTypeface()
+            self._suppress_on_change = True
+            try:
+                self.native.setInputType(input_type)
+                self.native.setTypeface(typeface)
+            finally:
+                self._suppress_on_change = False
+
+    def set_smart_quotes(self, value):
+        pass  # Android does not expose smart quote substitution as a separate option.
 
     def get_placeholder(self):
         return str(self.native.getHint())
@@ -161,7 +173,8 @@ class TextInput(TextViewWidget):
         return self.native.getError() is None
 
     def _on_change(self):
-        self.interface._value_changed()
+        if not self._suppress_on_change:
+            self.interface._value_changed()
 
     def _on_confirm(self):
         self.interface.on_confirm()
