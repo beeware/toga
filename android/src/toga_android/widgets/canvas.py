@@ -183,7 +183,7 @@ class Context:
         self.native.rotate(degrees(radians))
 
         # Update state transform
-        self.state.transform.postRotate(degrees(radians))
+        self.state.transform.preRotate(degrees(radians))
 
         # Transform active path to current coordinates
         inverse = Matrix()
@@ -201,7 +201,7 @@ class Context:
         self.native.scale(sx, sy)
 
         # Update state transform
-        self.state.transform.postScale(sx, sy)
+        self.state.transform.preScale(sx, sy)
 
         # Transform active path to current coordinates
         inverse = Matrix()
@@ -212,7 +212,7 @@ class Context:
         self.native.translate(tx, ty)
 
         # Update state transform
-        self.state.transform.postTranslate(tx, ty)
+        self.state.transform.preTranslate(tx, ty)
 
         # Transform active path to current coordinates
         inverse = Matrix()
@@ -220,17 +220,17 @@ class Context:
         self.path.transform(inverse)
 
     def reset_transform(self):
-        self.native.setMatrix(None)
-
-        # current matrix needs to unwind all previous states can't just ask for current
-        # total transform as `getMatrix` is deprecated
+        # Unwind all previous state transforms via concat() instead of setMatrix(None),
+        # which would discard any initial canvas transform (such as a parent ViewGroup's
+        # offset when drawing into a software Bitmap for Window.as_image()).
         for state in reversed(self.states):
             self.path.transform(state.transform)
             inverse = Matrix()
             # if we can't invert, ignore for now
             if state.transform.invert(inverse):  # pragma: no branch
+                self.native.concat(inverse)
                 # Update current state transform
-                self.state.transform.postConcat(inverse)
+                self.state.transform.preConcat(inverse)
 
         # Rescale to standard units
         self.scale(self.impl.dpi_scale, self.impl.dpi_scale)
