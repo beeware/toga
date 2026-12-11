@@ -365,7 +365,8 @@ class App:
     def exit(self):
         pass  # pragma: no cover
 
-    def restart(self):
+    def restart(self):  # pragma: no cover
+        # The testbed can't cover this, because restarting would restart the testbed.
         # The new activity's onCreate() runs the main module again, which creates the
         # new app.
         self.native.recreate()

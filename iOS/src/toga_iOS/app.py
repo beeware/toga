@@ -210,11 +210,14 @@ class App:
         # Mobile apps can't be exited, but the entry point needs to exist
         pass
 
-    def restart(self):
+    def restart(self):  # pragma: no cover
+        # The testbed can't cover restart() or _restart(), because restarting would
+        # restart the testbed.
+        #
         # Let the handler that asked for the restart return first.
         self.loop.call_soon(self._restart)
 
-    def _restart(self):
+    def _restart(self):  # pragma: no cover
         scene = self.native.connectedScenes.anyObject()
         old_window = self.interface.current_window._impl.native
 
