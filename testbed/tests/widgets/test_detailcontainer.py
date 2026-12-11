@@ -78,6 +78,22 @@ async def test_show_and_hide_detail(widget, probe, context):
         probe.set_navigation_bar_hidden(False)
 
 
+async def test_show_detail_manually(widget, probe):
+    """The detail can be shown by calling show_detail(), with a context that has no
+    on_select handler."""
+    on_hide_detail = Mock()
+    widget.on_hide_detail = on_hide_detail
+    widget.context = toga.Box()
+
+    widget.show_detail("selection")
+    await probe.wait_for_navigation("Detail has been shown")
+    probe.assert_detail_shown(widget.detail)
+
+    probe.go_back()
+    await probe.wait_for_navigation("Returned from the detail")
+    on_hide_detail.assert_called_once_with(widget)
+
+
 @pytest.mark.parametrize("replace_scaffold", [False, True])
 async def test_replace_window_content(
     main_window, widget, probe, context, replace_scaffold

@@ -2,9 +2,11 @@
 
 ## Usage
 
-A DetailContainer has two parts: a *context* widget, which lists the items the user can select, and a *detail* widget, which shows more about the selected item. The context can be any widget with an `on_select` handler and a `selection`, such as a [`DetailedList`][toga.DetailedList]. Assigning a widget as the context makes the DetailContainer that widget's `on_select` handler. If you don't provide a detail widget, an empty [`Box`][toga.Box] is used.
+A DetailContainer has two parts: a *context* widget, which the user selects items from, and a *detail* widget, which shows more about the selected item. If you don't provide a detail widget, an empty [`Box`][toga.Box] is used.
 
-When the user selects an item in the context, the DetailContainer invokes its `on_show_detail` handler with the selected item. The handler is responsible for making the detail widget and the `detail_title` ready to display that item. It can update the existing detail widget, or assign a new one. The detail is shown once the handler completes.
+If the context has an `on_select` handler and a `selection`, such as a [`DetailedList`][toga.DetailedList], assigning it as the context makes the DetailContainer that widget's `on_select` handler, so selecting an item shows its detail. Any other widget, such as a [`Box`][toga.Box] of labels, can also be the context. Call [`show_detail()`][toga.DetailContainer.show_detail] with an item to show its detail, for example from a button's `on_press` handler.
+
+When an item is selected, or `show_detail()` is called, the DetailContainer invokes its `on_show_detail` handler with the item. The handler is responsible for making the detail widget and the `detail_title` ready to display that item. It can update the existing detail widget, or assign a new one. The detail is shown once the handler completes.
 
 ```python
 import toga
@@ -28,8 +30,8 @@ The `on_hide_detail` handler is invoked when the user leaves the detail view. Yo
 
 ## Notes
 
-* On iOS, the DetailContainer displays the context widget. Selecting an item shows the detail widget on a new screen, with the `detail_title` in its navigation bar. The user returns to the context with the back button, or by swiping back. Returning clears the selection in the context, but keeps the context's scroll position. The navigation bar is shown while the detail is visible, even in a window that doesn't otherwise have one.
-* On iOS, the context must be a [`DetailedList`][toga.DetailedList]. Each row of the list shows an arrow, indicating that selecting it shows more detail.
+* On iOS, the DetailContainer displays the context widget. Showing the detail displays the detail widget on a new screen, with the `detail_title` in its navigation bar. The user returns to the context with the back button, or by swiping back. Returning clears the selection in the context, but keeps the context's scroll position. The navigation bar is shown while the detail is visible, even in a window that doesn't otherwise have one.
+* On iOS, a context with an `on_select` handler must be a [`DetailedList`][toga.DetailedList]. Each row of the list shows an arrow, indicating that selecting it shows more detail.
 
 ## Reference
 

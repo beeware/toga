@@ -91,6 +91,10 @@ class DetailedList(Widget):
     def scroll_to_row(self, row):
         self._action("scroll to row", row=row)
 
+    def clear_selection(self):
+        self._action("clear selection")
+        self._set_value("selection", None)
+
     def simulate_selection(self, row):
         self._set_value("selection", row)
         self.interface.on_select()

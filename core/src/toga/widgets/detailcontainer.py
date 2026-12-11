@@ -21,7 +21,8 @@ class OnShowDetailHandler(Protocol):
         to display the selected item.
 
         :param widget: The DetailContainer that is about to show detail.
-        :param selection: The item that was selected in the context widget.
+        :param selection: The item that was selected in the context widget, or that
+            was passed to [`show_detail()`][toga.DetailContainer.show_detail].
         :param kwargs: Ensures compatibility with arguments added in future versions.
         """
 
@@ -52,8 +53,8 @@ class DetailContainer(Widget):
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style will be
             applied to the widget.
-        :param context: The widget that lists the items that can be selected. This
-            must be a widget with an `on_select` handler.
+        :param context: The widget that the user selects items from. See
+            [`context`][toga.DetailContainer.context].
         :param detail: The widget that displays the detail of the selected item. If
             not provided, an empty [`Box`][toga.Box] will be used.
         :param detail_title: The title to display for the detail view.
@@ -110,19 +111,26 @@ class DetailContainer(Widget):
 
     @property
     def context(self) -> Widget | None:
-        """The widget that lists the items that can be selected.
+        """The widget that the user selects items from.
 
-        The context widget must have an `on_select` handler. When a widget is assigned
-        as the context, the DetailContainer becomes the widget's `on_select` handler,
-        replacing any handler that was previously installed. When the widget stops
-        being the context, its `on_select` handler is cleared.
+        If the context widget has an `on_select` handler, such as a
+        [`DetailedList`][toga.DetailedList], selecting an item shows its detail. When
+        the widget is assigned as the context, the DetailContainer becomes the
+        widget's `on_select` handler, replacing any handler that was previously
+        installed. When the widget stops being the context, its `on_select` handler is
+        cleared.
+
+        Any other widget, such as a [`Box`][toga.Box] of other widgets, can also be the
+        context. Call [`show_detail()`][toga.DetailContainer.show_detail] to show the
+        detail, for example from a button's `on_press` handler.
         """
         return self._context
 
     @context.setter
     def context(self, widget: Widget | None) -> None:
         if self._context:
-            self._context.on_select = None
+            if hasattr(self._context, "on_select"):
+                self._context.on_select = None
             # Clear the window before the app so that registry entries can be cleared
             self._context.window = None
             self._context.app = None
@@ -132,7 +140,8 @@ class DetailContainer(Widget):
             widget.app = self.app
             widget.window = self.window
             widget.scaffold = self.scaffold
-            widget.on_select = self._context_selected
+            if hasattr(widget, "on_select"):
+                widget.on_select = self._context_selected
             self._impl.set_context(widget._impl)
         else:
             self._impl.set_context(None)
@@ -184,7 +193,8 @@ class DetailContainer(Widget):
 
     @property
     def on_show_detail(self) -> OnShowDetailHandler:
-        """The handler to invoke when the user selects an item in the context widget.
+        """The handler to invoke when the user selects an item in the context widget,
+        or when [`show_detail()`][toga.DetailContainer.show_detail] is called.
 
         The handler is responsible for ensuring the detail view and detail title are
         ready to display the selected item. It can update the content of the existing
@@ -195,7 +205,9 @@ class DetailContainer(Widget):
 
     @on_show_detail.setter
     def on_show_detail(self, handler: OnShowDetailHandler | None) -> None:
-        self._on_show_detail = wrapped_handler(self, handler, cleanup=self._show_detail)
+        self._on_show_detail = wrapped_handler(
+            self, handler, cleanup=self._detail_ready
+        )
 
     @property
     def on_hide_detail(self) -> OnHideDetailHandler:
@@ -206,13 +218,34 @@ class DetailContainer(Widget):
     def on_hide_detail(self, handler: OnHideDetailHandler | None) -> None:
         self._on_hide_detail = wrapped_handler(self, handler)
 
+    def show_detail(self, selection: Any) -> None:
+        """Show the detail of an item.
+
+        Invokes the [`on_show_detail`][toga.DetailContainer.on_show_detail] handler,
+        then shows the detail view. Selecting an item in a context widget that has an
+        `on_select` handler does this automatically; call this method to show the
+        detail in response to any other event, such as a button press.
+
+        :param selection: The item to show the detail of. It is passed to the
+            `on_show_detail` handler.
+        """
+        self.on_show_detail(selection=selection)
+
     def _context_selected(self, widget: Widget, **kwargs: Any) -> None:
         # The on_select handler of the context widget. A selection of None
         # means the selection has been cleared; there's no detail to show.
         selection = widget.selection
         if selection is not None:
-            self.on_show_detail(selection=selection)
+            self.show_detail(selection)
 
-    def _show_detail(self, widget: DetailContainer, result: object, **kwargs: Any):
+    def _detail_ready(self, widget: DetailContainer, result: object, **kwargs: Any):
         # Invoked when the on_show_detail handler has completed.
         self._impl.show_detail()
+
+    def _detail_hidden(self) -> None:
+        # Invoked by the backend when the user has left the detail view. If the
+        # context's on_select handler is the DetailContainer, clear the selection, so
+        # that the same item can be selected again.
+        if hasattr(self._context, "on_select"):
+            self._context._impl.clear_selection()
+        self.on_hide_detail()

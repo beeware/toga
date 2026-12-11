@@ -34,13 +34,15 @@ class DetailContainer(Widget):
             container.content.interface.refresh()
 
     def set_context(self, widget):
-        if self.context_container.content:
-            self.context_container.content.set_detail_indicator(False)
-
+        self._set_detail_indicator(self.context_container.content, False)
         self.context_container.content = widget
+        self._set_detail_indicator(widget, True)
 
-        if widget:
-            widget.set_detail_indicator(True)
+    def _set_detail_indicator(self, widget, enabled):
+        # A list context shows an arrow on each row, indicating that selecting it
+        # shows more detail. Other contexts have no rows to mark.
+        if hasattr(widget, "set_detail_indicator"):
+            widget.set_detail_indicator(enabled)
 
     def set_detail(self, widget):
         # If the detail is being shown, show the new detail widget instead.
@@ -59,11 +61,9 @@ class DetailContainer(Widget):
         )
 
     def detail_hidden(self):
-        # The user has returned from the detail view. Clear the selection in the
-        # context, so the same item can be selected again.
+        # The user has returned from the detail view.
         self.detail_container = None
-        self.interface.context._impl.clear_selection()
-        self.interface.on_hide_detail()
+        self.interface._detail_hidden()
 
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
