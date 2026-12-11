@@ -427,6 +427,9 @@ UITableViewCellStyleValue1 = 1
 UITableViewCellStyleValue2 = 2
 UITableViewCellStyleSubtitle = 3
 
+UITableViewCellAccessoryNone = 0
+UITableViewCellAccessoryDisclosureIndicator = 1
+
 UITableViewCellEditingStyleNone = 0
 UITableViewCellEditingStyleDelete = 1
 UITableViewCellEditingStyleInsert = 2

@@ -44,6 +44,7 @@ Ctrl
 dataclass
 DateInput
 deadsnakes
+DetailContainer
 DetailedList
 DetailedLists
 dev
