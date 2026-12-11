@@ -1,8 +1,11 @@
+import runpy
+
 from rubicon.objc import SEL, objc_method, objc_property
 from rubicon.objc.eventloop import RubiconEventLoop, iOSLifecycle
 
 import toga
 from toga_iOS.libs import (
+    NSBundle,
     NSNotificationCenter,
     UIContentSizeCategoryDidChangeNotification,
     UIResponder,
@@ -206,6 +209,38 @@ class App:
     def exit(self):  # pragma: no cover
         # Mobile apps can't be exited, but the entry point needs to exist
         pass
+
+    def restart(self):  # pragma: no cover
+        # The testbed can't cover restart() or _restart(), because restarting would
+        # restart the testbed.
+        #
+        # Let the handler that asked for the restart return first.
+        self.loop.call_soon(self._restart)
+
+    def _restart(self):  # pragma: no cover
+        scene = self.native.connectedScenes.anyObject()
+        old_window = self.interface.current_window._impl.native
+
+        # Run the module that started the app again, which creates the new app.
+        main_module = NSBundle.mainBundle.objectForInfoDictionaryKey("MainModule")
+        runpy.run_module(str(main_module), run_name="__main__", alter_sys=True)
+        new_app = App.app
+
+        # application:didFinishLaunchingWithOptions: only fires once per process,
+        # so start the new app the way that handler does.
+        new_app.native = self.native
+        new_app.create()
+
+        # Attach the new main window to the existing scene, the way
+        # PythonSceneDelegate does when the scene first connects.
+        window = new_app.interface.current_window._impl.native
+        window.windowScene = scene
+        scene.delegate.window = window
+        window.makeKeyAndVisible()
+        new_app.interface.current_window.on_show()
+
+        old_window.hidden = True
+        old_window.windowScene = None
 
     def main_loop(self):
         # Main loop is non-blocking on iOS. The app loop is integrated with the

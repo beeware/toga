@@ -900,6 +900,19 @@ def test_exit_direct(app):
     on_exit_handler.assert_not_called()
 
 
+async def test_restart(app):
+    """Restarting an app cancels its tasks, then restarts it in the backend."""
+    task = asyncio.create_task(asyncio.sleep(10))
+
+    app.restart()
+    assert_action_performed(app, "restart")
+
+    # The test runs on the app's event loop, so its own task is cancelled too.
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert task.cancelled()
+
+
 def test_exit_no_handler(app):
     """An app without an exit handler can be exited."""
     # Request an app exit
