@@ -65,6 +65,10 @@ class DetailedListProbe(SimpleProbe):
         assert str(data.attrs["title"]) == title
         assert str(data.attrs["subtitle"]) == subtitle
 
+        # VoiceOver reads the title, then the subtitle.
+        cell = self.native_detailedlist.preparedCellAtColumn(0, row=row)
+        assert str(cell.accessibilityValue) == f"{title}, {subtitle}"
+
         if icon:
             assert data.attrs["icon"] == icon._impl.native
         else:
