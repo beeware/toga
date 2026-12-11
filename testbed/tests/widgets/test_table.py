@@ -7,7 +7,7 @@ import toga
 from toga.sources import AccessorColumn, ListSource
 from toga.style.pack import Pack
 
-from ..conftest import skip_on_backends, skip_on_platforms
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .probe import get_probe
 from .properties import (  # noqa: F401
@@ -20,8 +20,8 @@ from .properties import (  # noqa: F401
 )
 
 skip_on_backends(
+    "toga_iOS",
     "toga_textual",
-    reason="Table is not implemented on Textual.",
     allow_module_level=True,
 )
 
@@ -61,7 +61,6 @@ def source():
 
 @pytest.fixture
 async def widget(source, on_select_handler, on_activate_handler):
-    skip_on_platforms("iOS")
     return toga.Table(
         ["A", "B", "C"],
         data=source,
@@ -74,7 +73,6 @@ async def widget(source, on_select_handler, on_activate_handler):
 
 @pytest.fixture
 async def headerless_widget(source, on_select_handler):
-    skip_on_platforms("iOS")
     return toga.Table(
         columns=[
             AccessorColumn(None, "a"),
@@ -105,7 +103,6 @@ async def headerless_probe(main_window, headerless_widget):
 
 @pytest.fixture
 async def multiselect_widget(source, on_select_handler):
-    skip_on_platforms("iOS")
     return toga.Table(
         ["A", "B", "C"],
         data=source,
@@ -132,7 +129,6 @@ async def multiselect_probe(main_window, multiselect_widget):
 test_cleanup = build_cleanup_test(
     toga.Table,
     kwargs={"columns": ["A", "B", "C"]},
-    skip_platforms=("iOS",),
 )
 
 
@@ -489,6 +485,26 @@ async def _row_change_test(widget, probe):
     widget.data.clear()
     await probe.redraw("Data has been cleared")
     assert probe.row_count == 0
+
+
+@pytest.mark.parametrize("columns", [["A", "B"], ["A"]])
+async def test_append_before_display(main_window, columns):
+    """Rows can be appended to a restyled table before it is displayed."""
+    table = toga.Table(columns=columns)
+    probe = get_probe(table)
+    probe.change_table_style()
+    for i in range(3):
+        table.data.append([f"{column}{i}" for column in columns])
+
+    assert probe.row_count == 3
+    old_content = main_window.content
+    try:
+        main_window.content = table
+        await probe.redraw("Table with appended rows is visible")
+        for index, column in enumerate(columns):
+            probe.assert_cell_content(2, index, f"{column}2")
+    finally:
+        main_window.content = old_content
 
 
 async def test_row_changes(widget, probe):

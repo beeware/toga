@@ -35,6 +35,9 @@ class TableProbe(SimpleProbe):
     def row_count(self):
         return len(self.native_table.get_model())
 
+    def change_table_style(self):
+        pytest.xfail("Table style can't be changed on GTK")
+
     @property
     def column_count(self):
         return self.native_table.get_n_columns()
