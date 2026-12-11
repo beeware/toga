@@ -486,6 +486,26 @@ async def _row_change_test(widget, probe):
     assert probe.row_count == 0
 
 
+@pytest.mark.parametrize("columns", [["A", "B"], ["A"]])
+async def test_append_before_display(main_window, columns):
+    """Rows can be appended to a restyled table before it is displayed."""
+    table = toga.Table(columns=columns)
+    probe = get_probe(table)
+    probe.change_table_style()
+    for i in range(3):
+        table.data.append([f"{column}{i}" for column in columns])
+
+    assert probe.row_count == 3
+    old_content = main_window.content
+    try:
+        main_window.content = table
+        await probe.redraw("Table with appended rows is visible")
+        for index, column in enumerate(columns):
+            probe.assert_cell_content(2, index, f"{column}2")
+    finally:
+        main_window.content = old_content
+
+
 async def test_row_changes(widget, probe):
     """Rows can be added and removed"""
     # Header is visible
