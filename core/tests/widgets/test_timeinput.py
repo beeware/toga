@@ -39,6 +39,7 @@ def test_widget_created_with_values(on_change_handler):
         min=time(6, 1, 2),
         max=time(18, 58, 59),
         on_change=on_change_handler,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -50,6 +51,7 @@ def test_widget_created_with_values(on_change_handler):
     assert widget.min == time(6, 1, 2)
     assert widget.max == time(18, 58, 59)
     assert widget.on_change._raw == on_change_handler
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
     # The change handler isn't invoked at construction.

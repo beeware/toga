@@ -4,6 +4,7 @@ import datetime
 from typing import Any, Protocol
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 
 from .base import StyleT, Widget
@@ -36,6 +37,7 @@ class DateInput(Widget):
         min: datetime.date | None = None,
         max: datetime.date | None = None,
         on_change: toga.widgets.dateinput.OnChangeHandler | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new DateInput widget.
@@ -48,10 +50,12 @@ class DateInput(Widget):
         :param min: The earliest date (inclusive) that can be selected.
         :param max: The latest date (inclusive) that can be selected.
         :param on_change: A handler that will be invoked when the value changes.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.on_change = None
         self.min = min

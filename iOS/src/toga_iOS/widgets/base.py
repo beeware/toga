@@ -2,6 +2,7 @@ from abc import abstractmethod
 
 from rubicon.objc import SEL, objc_method, objc_property
 
+from toga.constants import DECORATIVE
 from toga_iOS.colors import native_color
 from toga_iOS.constraints import Constraints
 from toga_iOS.libs import UITapGestureRecognizer
@@ -63,6 +64,10 @@ class Widget:
 
     def set_enabled(self, value):
         self.native.setEnabled(value)
+
+    def set_alt_label(self, value):
+        self.native.accessibilityElementsHidden = value is DECORATIVE
+        self.native.accessibilityLabel = None if value is DECORATIVE else value
 
     @property
     def has_focus(self):

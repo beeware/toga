@@ -39,6 +39,10 @@ class SimpleProbe(BaseProbe):
         return not self.native.disabled
 
     @property
+    def alt_label(self):
+        pytest.skip("Textual has no screen reader support.")
+
+    @property
     def width(self):
         return self.native.styles.width.value * self.HORIZONTAL_SCALE
 

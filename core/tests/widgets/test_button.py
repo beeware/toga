@@ -53,6 +53,7 @@ def test_button_created_with_values():
         text="Button text",
         on_press=on_press_handler,
         enabled=False,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -66,6 +67,7 @@ def test_button_created_with_values():
     assert button.icon is None
     assert button.on_press._raw == on_press_handler
     assert not button.enabled
+    assert button.alt_label == "A description"
     assert button.style.width == 256
 
 

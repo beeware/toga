@@ -106,6 +106,9 @@ class App(LoggedObject):
     def get_dark_mode_state(self):
         return True
 
+    def get_high_contrast_state(self):
+        return True
+
     ######################################################################
     # App capabilities
     ######################################################################

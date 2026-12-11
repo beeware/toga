@@ -103,6 +103,7 @@ def test_create_with_values(
         on_primary_action=on_primary_action_handler,
         secondary_action="Secondary",
         on_secondary_action=on_secondary_action_handler,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -119,6 +120,7 @@ def test_create_with_values(
     assert detailedlist.on_secondary_action._raw == on_secondary_action_handler
     assert detailedlist._primary_action == "Primary"
     assert detailedlist._secondary_action == "Secondary"
+    assert detailedlist.alt_label == "A description"
     assert detailedlist.style.width == 256
 
     assert_action_performed_with(detailedlist, "refresh enabled", enabled=True)

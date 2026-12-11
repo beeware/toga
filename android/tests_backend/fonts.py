@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from android.content.res import Configuration, Resources
 from android.graphics import Typeface
 from android.graphics.fonts import FontFamily
 from android.util import TypedValue
@@ -8,6 +9,7 @@ from fontTools.ttLib import TTFont
 from java import jint
 from java.lang import Integer, Long
 
+import toga
 from toga.fonts import (
     BOLD,
     ITALIC,
@@ -65,6 +67,19 @@ class FontMixin:
     def preinstalled_font(self):
         pytest.skip("Use of arbitrary system fonts is not yet supported on Android.")
 
+    # The factor by which change_text_size() has changed the system font scale.
+    text_scale = 1
+
+    def change_text_size(self, scale):
+        # Simulate the user changing their font scale by a factor of `scale`. A scale
+        # of 1 restores the system's own font scale.
+        resources = self.native.getResources()
+        config = Configuration(resources.getConfiguration())
+        config.fontScale = Resources.getSystem().getConfiguration().fontScale * scale
+        resources.updateConfiguration(config, resources.getDisplayMetrics())
+        toga.App.app._impl.android_onConfigurationChanged(config)
+        self.text_scale = scale
+
     def assert_font_options(self, weight=NORMAL, style=NORMAL, variant=NORMAL):
         assert (BOLD if self.typeface.isBold() else NORMAL) == weight
 
@@ -82,6 +97,10 @@ class FontMixin:
     def assert_font_size(self, expected):
         if expected == SYSTEM_DEFAULT_FONT_SIZE:
             expected = self.default_font_size * (72 / 96)
+        else:
+            # The display metrics below already include the font scale that
+            # change_text_size() set, so take that scale back out of the size.
+            expected /= self.text_scale
         assert round(self.text_size) == round(
             TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP,

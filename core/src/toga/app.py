@@ -394,6 +394,16 @@ class App:
         return self._impl.get_dark_mode_state()
 
     @property
+    def high_contrast(self) -> bool | None:
+        """Whether the user has high or increased contrast enabled in their environment
+        (read-only).
+
+        :returns: A Boolean describing if high contrast is enabled; `None` if Toga
+            cannot determine if high contrast is enabled.
+        """
+        return self._impl.get_high_contrast_state()
+
+    @property
     def icon(self) -> Icon:
         """The Icon for the app.
 

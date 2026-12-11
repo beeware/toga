@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.constants import DECORATIVE
 from toga.style import Pack
 from toga_dummy.utils import (
     EventLog,
@@ -1176,6 +1177,41 @@ def test_enabled(widget, value, expected):
     # Set the enabled status again
     widget.enabled = value
     assert widget.enabled == expected
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("A description", "A description"),
+        (42, "42"),
+        (DECORATIVE, DECORATIVE),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_alt_label(widget, value, expected):
+    """A widget's alt label can be set in the constructor or changed later."""
+    # Alt label can be set in the constructor.
+    assert ExampleLeafWidget(alt_label=value).alt_label == expected
+
+    # By default, there's no alt label, and the backend hasn't been told anything.
+    assert widget.alt_label is None
+    assert_attribute_not_set(widget, "alt_label")
+
+    # Set the alt label
+    widget.alt_label = value
+    assert widget.alt_label == expected
+    assert attribute_value(widget, "alt_label") == expected
+
+    # Clear the alt label
+    widget.alt_label = None
+    assert widget.alt_label is None
+    assert attribute_value(widget, "alt_label") is None
+
+
+def test_decorative_repr():
+    """The DECORATIVE marker has a readable repr."""
+    assert repr(DECORATIVE) == "<toga.constants.DECORATIVE>"
 
 
 def test_refresh_root(widget):

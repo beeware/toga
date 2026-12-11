@@ -1039,3 +1039,9 @@ def test_dark_mode_state(app):
     """Dark mode settings can be read through the dark_mode property."""
     # The dummy backend is currently set to always be True
     assert app.dark_mode
+
+
+def test_high_contrast_state(app):
+    """High contrast settings can be read through the high_contrast property."""
+    # The dummy backend is currently set to always be True
+    assert app.high_contrast

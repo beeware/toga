@@ -12,6 +12,7 @@ from android.view import MotionEvent, View, ViewGroup
 
 import toga
 from toga.colors import TRANSPARENT
+from toga.constants import DECORATIVE
 from toga.style.pack import JUSTIFY, LEFT
 
 from ..fonts import FontMixin
@@ -64,6 +65,16 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def enabled(self):
         return self.native.isEnabled()
+
+    @property
+    def alt_label(self):
+        if (
+            self.native_toplevel.getImportantForAccessibility()
+            == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        ):
+            return DECORATIVE
+        description = self.native.getContentDescription()
+        return None if description is None else str(description)
 
     @property
     def width(self):

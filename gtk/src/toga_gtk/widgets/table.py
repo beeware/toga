@@ -186,6 +186,9 @@ class Table(Widget):
     def remove_column(self, accessor):
         self.change_source(self.interface.data)
 
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_table, value)
+
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)
         self.interface.intrinsic.height = at_least(self.interface._MIN_HEIGHT)

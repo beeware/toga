@@ -1,6 +1,7 @@
 from enum import Enum, auto
 
 from travertino.constants import *  # noqa: F403  pragma: no cover
+from typing_extensions import sentinel
 
 
 class Direction(Enum):
@@ -107,6 +108,16 @@ class WindowState(Enum):
     A good example is a slideshow app in presentation mode - the only visible content
     is the slide.
     """
+
+
+##########################################################################
+# Accessibility
+##########################################################################
+
+
+DECORATIVE = sentinel("DECORATIVE", repr="<toga.constants.DECORATIVE>")
+"""A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
+decorative, hiding it from screen readers and other assistive technology."""
 
 
 ##########################################################################

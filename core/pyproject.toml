@@ -90,6 +90,7 @@ root = ".."
 [tool.setuptools_dynamic_dependencies]
 dependencies = [
     "travertino == {version}",
+    "typing_extensions >= 4.16.0",
 ]
 
 [tool.coverage.run]
