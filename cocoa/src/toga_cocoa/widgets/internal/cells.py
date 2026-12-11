@@ -153,6 +153,13 @@ class TogaIconView(NSTableCellView):
 # * a secondary "subtitle" label
 class TogaDetailedCell(NSTextFieldCell):
     @objc_method
+    def accessibilityValue(self):
+        # By default, VoiceOver reads the description of the cell's TogaData
+        # object. Read the title, then the subtitle, instead.
+        attrs = self.objectValue.attrs
+        return f"{attrs['title']}, {attrs['subtitle']}"
+
+    @objc_method
     def drawInteriorWithFrame_inView_(self, cellFrame: NSRect, view) -> None:
         # The data to display.
         icon = self.objectValue.attrs["icon"]
