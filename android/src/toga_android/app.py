@@ -365,6 +365,11 @@ class App:
     def exit(self):
         pass  # pragma: no cover
 
+    def restart(self):
+        # The new activity's onCreate() runs the main module again, which creates the
+        # new app.
+        self.native.recreate()
+
     def main_loop(self):
         # In order to support user asyncio code, start the Python/Android cooperative
         # event loop.
