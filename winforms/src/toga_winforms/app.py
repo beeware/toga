@@ -4,6 +4,7 @@ import sys
 import threading
 
 import System.Windows.Forms as WinForms
+from Microsoft.Win32 import SystemEvents
 from System import Threading
 from System.Media import SystemSounds
 from System.Net import SecurityProtocolType, ServicePointManager
@@ -98,8 +99,19 @@ class App:
                 "You may experience difficulties accessing some web server content."
             )
 
+        # Follow changes to dark mode and high contrast, so that color sets can be
+        # re-applied.
+        SystemEvents.UserPreferenceChanged += WeakrefCallable(
+            self.winforms_UserPreferenceChanged
+        )
+
         # Populate the main window as soon as the event loop is running.
         self.loop.call_soon_threadsafe(self.interface._startup)
+
+    def winforms_UserPreferenceChanged(self, sender, event):
+        # Raised for many kinds of preference change, including dark mode and high
+        # contrast, and possibly on another thread.
+        self.loop.call_soon_threadsafe(self.interface._appearance_changed)
 
     ######################################################################
     # Commands and menus

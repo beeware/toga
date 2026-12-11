@@ -84,6 +84,7 @@ clr.AddReference("System.Windows.Forms")
 # .NET Core requires some other explicit assemblies
 if _use_dotnet_core:  # pragma: no-cover-if-netfx
     clr.AddReference("System.Windows.Extensions")
+    clr.AddReference("Microsoft.Win32.SystemEvents")
 else:  # pragma: no-cover-if-netcore
     # We can't do conditional branch coverage, so we need a no-op else
     pass

@@ -1,6 +1,7 @@
 import asyncio
 import platform
 import sys
+from ctypes import c_void_p
 from pathlib import Path
 
 from packaging.version import Version
@@ -36,6 +37,7 @@ from .libs import (
     NSScreen,
     NSTerminateNow,
     NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 )
 from .screens import Screen as ScreenImpl
 
@@ -132,6 +134,22 @@ class AppDelegate(NSObject):
         cmd = CommandImpl.for_menu_item(sender)
         return cmd.enabled
 
+    ######################################################################
+    # Appearance changes
+    ######################################################################
+    @objc_method
+    def observeValueForKeyPath_ofObject_change_context_(
+        self, keyPath, obj, change, context: c_void_p
+    ) -> None:
+        # The only key path observed is the app's effectiveAppearance, which changes
+        # when the user turns dark mode on or off.
+        self.interface._appearance_changed()
+
+    @objc_method
+    def accessibilityDisplayOptionsDidChange_(self, notification) -> None:
+        # Sent when the user turns Increase Contrast on or off.
+        self.interface._appearance_changed()
+
 
 class App:
     # macOS apps persist when there are no windows open
@@ -164,6 +182,21 @@ class App:
         self.appDelegate.interface = self.interface
         self.appDelegate.native = self.native
         self.native.setDelegate(self.appDelegate)
+
+        # Follow changes to dark mode and Increase Contrast, so that color sets can be
+        # re-applied.
+        self.native.addObserver(
+            self.appDelegate,
+            forKeyPath="effectiveAppearance",
+            options=0,
+            context=None,
+        )
+        NSWorkspace.sharedWorkspace.notificationCenter.addObserver(
+            self.appDelegate,
+            selector=SEL("accessibilityDisplayOptionsDidChange:"),
+            name=NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+            object=None,
+        )
 
         # Create the lookup table for commands and menu items
         self._menu_items = {}
