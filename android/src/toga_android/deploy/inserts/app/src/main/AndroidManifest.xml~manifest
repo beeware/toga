@@ -1,0 +1,2 @@
+<!-- Lets BootReceiver restore scheduled alarms after a restart. -->
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

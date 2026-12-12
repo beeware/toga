@@ -2,6 +2,9 @@ from rubicon.objc import SEL, objc_method, objc_property
 from rubicon.objc.eventloop import RubiconEventLoop, iOSLifecycle
 
 import toga
+
+# for classes that need to be monkeypatched for testing
+from toga_iOS import libs as iOS
 from toga_iOS.libs import (
     NSNotificationCenter,
     UIContentSizeCategoryDidChangeNotification,
@@ -14,6 +17,7 @@ from toga_iOS.libs import (
     av_foundation,
 )
 
+from .alarms import TogaNotificationDelegate
 from .screens import Screen as ScreenImpl
 
 
@@ -37,6 +41,10 @@ class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
         print("Scene became active.")
         App.app.interface.current_window.on_gain_focus()
 
+        alarms = App.app.interface.alarms
+        alarms._became_active()
+        alarms._impl.top_up()
+
     @objc_method
     def sceneWillResignActive_(self, scene) -> None:
         print("Scene about to leave foreground.", flush=True)
@@ -46,6 +54,8 @@ class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
     def sceneDidEnterBackground_(self, scene) -> None:
         print("Scene entered background.")
         App.app.interface.current_window.on_hide()
+        # iOS suspends the app soon after it enters the background.
+        App.app.interface.alarms._entered_background()
 
     @objc_method
     def sceneWillEnterForeground_(self, scene) -> None:
@@ -136,6 +146,13 @@ class App:
 
     def create(self):
         """Calls the startup method on the interface."""
+        # The notification delegate must be installed before launch finishes, or iOS
+        # won't report a tap on a notification that launched the app.
+        self.notification_delegate = TogaNotificationDelegate.alloc().init()
+        iOS.UNUserNotificationCenter.currentNotificationCenter().delegate = (
+            self.notification_delegate
+        )
+
         self.interface._startup()
 
     ######################################################################

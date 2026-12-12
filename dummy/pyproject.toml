@@ -57,6 +57,7 @@ Changelog = "https://toga.beeware.org/en/stable/background/project/releases"
 dummy = "toga_dummy"
 
 [project.entry-points."toga_core.backend.toga_dummy"]
+Alarms = "toga_dummy.alarms:Alarms"
 App = "toga_dummy.app:App"
 Command = "toga_dummy.command:Command"
 Font = "toga_dummy.fonts:Font"

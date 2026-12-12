@@ -119,6 +119,10 @@ requires = [
     "../android",
 ]
 
+# Alarms need receivers that Briefcase's default Android template doesn't include.
+template = "https://github.com/kattni/briefcase-android-gradle-template"
+template_branch = "alarms"
+
 base_theme = "Theme.Material3.DayNight"
 
 build_gradle_dependencies = [
