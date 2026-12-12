@@ -191,6 +191,25 @@ class DetailedList(Widget):
         """
         return self._missing_value
 
+    def _text(self, row: Any, accessor: str) -> str:
+        # A missing or None value is shown as the missing value. Only the first line of
+        # the text is shown, so that the row looks the same on every platform.
+        value = getattr(row, accessor, None)
+        text = self.missing_value if value is None else str(value)
+        return text.splitlines()[0] if text else text
+
+    def _title(self, row: Any) -> str:
+        """The title text to display for a row."""
+        return self._text(row, self.accessors[0])
+
+    def _subtitle(self, row: Any) -> str:
+        """The subtitle text to display for a row."""
+        return self._text(row, self.accessors[1])
+
+    def _icon(self, row: Any) -> toga.Icon | None:
+        """The icon to display for a row, or None if the row doesn't provide one."""
+        return getattr(row, self.accessors[2], None)
+
     @property
     def selection(self) -> Row | None:
         """The current selection of the table.

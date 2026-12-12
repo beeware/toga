@@ -247,6 +247,63 @@ def test_set_data(
         assert detailedlist.data[2].extra == "extra3"
 
 
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        ("first", "first"),
+        (111, "111"),
+        # Only the first line is shown, whatever the line break
+        ("first\nsecond", "first"),
+        ("first\r\nsecond", "first"),
+        ("first\rsecond", "first"),
+        ("\nsecond", ""),
+        ("", ""),
+        # None is shown as the missing value
+        (None, "Boo!"),
+    ],
+)
+def test_row_text(value, text):
+    """The title and subtitle of a row are the first line of its values as text."""
+    detailedlist = toga.DetailedList(
+        accessors=("key", "value", "icon"),
+        missing_value="Boo!",
+        data=[{"key": value, "value": value}],
+    )
+    row = detailedlist.data[0]
+
+    assert detailedlist._title(row) == text
+    assert detailedlist._subtitle(row) == text
+
+
+def test_row_missing_attributes():
+    """A row without the accessor attributes shows the first line of the missing
+    value, and no icon."""
+    detailedlist = toga.DetailedList(
+        accessors=("key", "value", "icon"),
+        missing_value="Boo!\nBoo!",
+        data=[{"other": "aaa"}],
+    )
+    row = detailedlist.data[0]
+
+    assert detailedlist._title(row) == "Boo!"
+    assert detailedlist._subtitle(row) == "Boo!"
+    assert detailedlist._icon(row) is None
+
+
+def test_row_values(app):
+    """The title, subtitle and icon of a row come from their own accessors."""
+    icon = toga.Icon("path/to/icon")
+    detailedlist = toga.DetailedList(
+        accessors=("key", "value", "icon"),
+        data=[{"key": "first", "value": 111, "icon": icon}],
+    )
+    row = detailedlist.data[0]
+
+    assert detailedlist._title(row) == "first"
+    assert detailedlist._subtitle(row) == "111"
+    assert detailedlist._icon(row) is icon
+
+
 def test_selection(detailedlist, on_select_handler):
     """The current selection can be retrieved."""
     # Selection is initially empty

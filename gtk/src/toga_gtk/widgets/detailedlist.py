@@ -56,30 +56,12 @@ class DetailedListRow(Gtk.ListBoxRow):
         and accessors from the detailedList"""
 
         # Set the title and subtitle as a block of HTML text.
-        try:
-            title = getattr(self.row, dl.accessors[0])
-            if title is not None:
-                title = str(title)
-            else:
-                title = dl.missing_value
-        except AttributeError:
-            title = dl.missing_value
-
-        try:
-            subtitle = getattr(self.row, dl.accessors[1])
-            if subtitle is not None:
-                subtitle = str(subtitle)
-            else:
-                subtitle = dl.missing_value
-        except AttributeError:
-            subtitle = dl.missing_value
-
         markup = "".join(
             [
-                html.escape(title),
+                html.escape(dl._title(self.row)),
                 "\n",
                 "<small>",
-                html.escape(subtitle),
+                html.escape(dl._subtitle(self.row)),
                 "</small>",
             ]
         )
@@ -89,13 +71,9 @@ class DetailedListRow(Gtk.ListBoxRow):
         if self.icon:
             self.content.remove(self.icon)
 
-        try:
-            pixbuf = getattr(self.row, dl.accessors[2])._impl.native(32)
-        except AttributeError:
-            pixbuf = None
-
-        if pixbuf is not None:
-            self.icon = Gtk.Image.new_from_pixbuf(pixbuf)
+        icon = dl._icon(self.row)
+        if icon is not None:
+            self.icon = Gtk.Image.new_from_pixbuf(icon._impl.native(32))
             self.content.pack_start(self.icon, False, False, 6)
         else:
             self.icon = None

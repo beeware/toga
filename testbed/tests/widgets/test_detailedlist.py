@@ -291,6 +291,14 @@ async def test_row_changes(widget, probe):
     probe.assert_cell_content(5, "<data 4>", "4", icon=None)
     probe.assert_cell_content(6, "AX", "BX", icon=green)
 
+    # Only the first line of multi-line text is displayed
+    widget.data[2].a = "ANEW\nsecond line"
+    widget.data[2].b = "BNEW\r\nsecond line"
+    await probe.redraw("Partial row has multi-line text")
+
+    assert probe.row_count == 7
+    probe.assert_cell_content(2, "ANEW", "BNEW", icon=red)
+
     # Remove all text attributes from the new row
     del widget.data[2].a
     del widget.data[2].b
