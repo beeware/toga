@@ -37,31 +37,12 @@ MISSING = object()
 
 INVALID_INDEX = QModelIndex()
 
-# Utility functions
-
-
-def get_str(row, accessor):
-    value = getattr(row, accessor, None)
-    return None if value is None else str(value)
-
-
-def user_formatter(row, accessors):
-    title = get_str(row, accessors[0])
-    subtitle = get_str(row, accessors[1])
-    return (title, subtitle)
-
-
-def icon_formatter(row, accessors):
-    icon = getattr(row, accessors[2], None)
-    qt_icon = QIcon() if icon is None else icon._impl.native
-    return qt_icon
-
 
 class ListSourceModel(QAbstractListModel):
     """Qt list model that wraps a ListSource."""
 
     source: ListSource | None
-    formatters: dict[int, Callable[[object, list[str]], object]]
+    formatters: dict[int, Callable[[object], object]]
 
     def __init__(self, source, formatters, **kwargs):
         super().__init__(**kwargs)
@@ -121,7 +102,7 @@ class ListSourceModel(QAbstractListModel):
 
                 value = self.source[row]
                 if role in self.formatters:
-                    return self.formatters[role](value, self.source._accessors)
+                    return self.formatters[role](value)
             except Exception:  # pragma: no cover
                 logger.exception(f"Could not get data for row {row}")
         if role == Qt.ItemDataRole.UserRole:
@@ -462,8 +443,8 @@ class DetailedList(Widget):
         self.native_model = ListSourceModel(
             self.interface.data,
             {
-                Qt.ItemDataRole.UserRole: user_formatter,
-                Qt.ItemDataRole.DecorationRole: icon_formatter,
+                Qt.ItemDataRole.UserRole: self._user_data,
+                Qt.ItemDataRole.DecorationRole: self._icon_data,
             },
             parent=self.native,
         )
@@ -491,6 +472,13 @@ class DetailedList(Widget):
     def set_bounds(self, x, y, width, height):
         super().set_bounds(x, y, width, height)
         self.update_toolbar()
+
+    def _user_data(self, row):
+        return (self.interface._title(row), self.interface._subtitle(row))
+
+    def _icon_data(self, row):
+        icon = self.interface._icon(row)
+        return QIcon() if icon is None else icon._impl.native
 
     def _format_missing(self, user_data):
         return tuple(
