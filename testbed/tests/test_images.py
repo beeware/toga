@@ -6,7 +6,7 @@ from importlib import import_module
 from pathlib import Path
 
 import pytest
-from PIL import Image as PIL_Image, ImageDraw as PIL_ImageDraw
+from PIL import ExifTags, Image as PIL_Image, ImageDraw as PIL_ImageDraw, ImageOps
 
 import toga
 
@@ -104,6 +104,29 @@ async def test_buffer_image(app):
 
     assert image.width == 110
     assert image.height == 30
+
+
+@pytest.mark.parametrize("orientation", range(1, 9))
+async def test_jpeg_orientation(app, orientation):
+    """Android applies the EXIF orientation to the decoded bitmap."""
+    if toga.platform.current_platform != "android":
+        pytest.skip("This tests Android's bitmap decoding.")
+
+    # A single white corner distinguishes reflections as well as rotations.
+    source = PIL_Image.new("L", (200, 100))
+    source.paste(255, (0, 0, 48, 48))
+    exif = source.getexif()
+    exif[ExifTags.Base.Orientation] = orientation
+    buffer = io.BytesIO()
+    source.save(buffer, "JPEG", exif=exif.tobytes())
+
+    image = toga.Image(buffer.getvalue())
+    expected = ImageOps.exif_transpose(source)
+    assert image.size == expected.size
+    # Compare black and white pixels without JPEG compression noise.
+    actual = image.as_format(PIL_Image.Image)
+    mask = actual.convert("1", dither=PIL_Image.Dither.NONE)
+    assert mask.tobytes() == expected.convert("1").tobytes()
 
 
 async def test_pil_raw_and_data_image(app):
