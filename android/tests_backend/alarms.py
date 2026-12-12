@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 from android.app import Activity
 from android.content import Intent
+from org.beeware.android import AlarmReceiver
 
 import toga_android.alarms
 from toga_android.alarms import ALARM_ID_EXTRA, POST_NOTIFICATIONS
@@ -87,7 +88,11 @@ class AlarmsProbe(HardwareProbe):
         assert intent.getStringExtra(ALARM_ID_EXTRA) is None
 
     def fire(self, id):
-        self.app._impl._listener.onAlarm(id)
+        # Deliver the alarm the way AlarmManager does. An alarm without a title has
+        # no notification to post.
+        intent = Intent()
+        intent.putExtra("id", id)
+        AlarmReceiver().onReceive(self.app._impl.native, intent)
 
     def foreground_presentation(self):
         pytest.skip("Android shows notifications the same way in the foreground")

@@ -1,0 +1,13 @@
+<!-- Delivers scheduled alarms. -->
+<receiver
+    android:name="org.beeware.android.AlarmReceiver"
+    android:exported="false" />
+<!-- Restores scheduled alarms after a restart or an app update. -->
+<receiver
+    android:name="org.beeware.android.BootReceiver"
+    android:exported="false">
+    <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+    </intent-filter>
+</receiver>

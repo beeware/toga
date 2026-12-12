@@ -103,10 +103,6 @@ class TogaApp(dynamic_proxy(IPythonApp)):
     def onConfigurationChanged(self, new_config):  # pragma: no cover
         self._impl.android_onConfigurationChanged(new_config)
 
-    def onAlarm(self, id):
-        # AlarmReceiver calls this when an alarm comes due while the app is running.
-        self._impl.interface.alarms._fired(id)
-
     def onOptionsItemSelected(self, menuitem):
         itemid = menuitem.getItemId()
         if itemid == Menu.NONE:

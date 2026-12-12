@@ -1,0 +1,259 @@
+package org.beeware.android;
+
+import android.annotation.SuppressLint;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.util.Log;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+
+import com.chaquo.python.Python;
+
+/**
+ * Delivers alarms scheduled with Toga's alarms API.
+ *
+ * AlarmManager calls this receiver when an alarm comes due. It posts the alarm's
+ * notification without starting Python and, if the app is running, tells the app
+ * that the alarm has come due.
+ *
+ * Notification levels are the names of Toga's NotificationLevel values: PASSIVE,
+ * NORMAL, TIME_SENSITIVE and ALARM.
+ */
+public class AlarmReceiver extends BroadcastReceiver {
+    private static final String TAG = "AlarmReceiver";
+
+    // The intent extra that carries an alarm's ID to MainActivity when its
+    // notification is tapped. Toga's Android backend uses the same name.
+    public static final String ALARM_ID = "org.beeware.android.ALARM_ID";
+
+    private static final String EXTRA_ID = "id";
+    private static final String EXTRA_TITLE = "title";
+    private static final String EXTRA_BODY = "body";
+    private static final String EXTRA_LEVEL = "level";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        String id = intent.getStringExtra(EXTRA_ID);
+        String title = intent.getStringExtra(EXTRA_TITLE);
+        if (title != null) {
+            postNotification(
+                context,
+                id,
+                title,
+                intent.getStringExtra(EXTRA_BODY),
+                intent.getStringExtra(EXTRA_LEVEL)
+            );
+        }
+
+        // If the app is running, deliver the alarm now. Toga's own timer stops while
+        // the device is asleep, and only AlarmManager wakes it. MainActivity starts
+        // Python, so Python is running whenever MainActivity exists.
+        MainActivity activity = MainActivity.singletonThis;
+        if (activity != null && !activity.isDestroyed()) {
+            Python.getInstance()
+                .getModule("toga_android.alarms")
+                .callAttr("alarm_fired", id);
+        }
+    }
+
+    /**
+     * Register an alarm with AlarmManager, replacing any alarm with the same ID.
+     *
+     * @param time The time the alarm comes due, in milliseconds since the epoch.
+     * @param title The notification's title, or null for an alarm without one.
+     * @param body The notification's text, or null.
+     * @param level The notification's level, or null.
+     */
+    public static void schedule(
+        Context context, String id, long time, String title, String body, String level
+    ) {
+        Intent intent = alarmIntent(context, id);
+        intent.putExtra(EXTRA_ID, id);
+        if (title != null) {
+            intent.putExtra(EXTRA_TITLE, title);
+            intent.putExtra(EXTRA_BODY, body);
+            intent.putExtra(EXTRA_LEVEL, level);
+        }
+        PendingIntent pending = PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        AlarmManager manager = context.getSystemService(AlarmManager.class);
+        if (!canScheduleExactAlarms(context)) {
+            // Without exact-alarm access, Doze can delay the alarm by several minutes.
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pending);
+        } else if ("ALARM".equals(level)) {
+            PendingIntent show = PendingIntent.getActivity(
+                context,
+                0,
+                new Intent(context, MainActivity.class),
+                PendingIntent.FLAG_IMMUTABLE
+            );
+            manager.setAlarmClock(new AlarmManager.AlarmClockInfo(time, show), pending);
+        } else {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pending);
+        }
+    }
+
+    /** Remove an alarm from AlarmManager. An unknown ID does nothing. */
+    public static void cancel(Context context, String id) {
+        PendingIntent pending = PendingIntent.getBroadcast(
+            context,
+            0,
+            alarmIntent(context, id),
+            PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+        );
+        if (pending != null) {
+            context.getSystemService(AlarmManager.class).cancel(pending);
+            pending.cancel();
+        }
+    }
+
+    static boolean canScheduleExactAlarms(Context context) {
+        return Build.VERSION.SDK_INT < 31
+            || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
+    }
+
+    /** Whether the app has the permissions an ALARM notification needs. */
+    static boolean canShowAlarms(Context context) {
+        return canScheduleExactAlarms(context)
+            && (
+                Build.VERSION.SDK_INT < 34
+                || context.getSystemService(NotificationManager.class)
+                    .canUseFullScreenIntent()
+            );
+    }
+
+    /** Post an alarm's notification. */
+    // A missing notification permission is handled by catching SecurityException.
+    @SuppressLint("MissingPermission")
+    static void postNotification(
+        Context context, String id, String title, String body, String level
+    ) {
+        // A tap opens MainActivity with the alarm's ID. If the app is running, the
+        // existing activity receives the intent through onNewIntent.
+        Intent tap = new Intent(context, MainActivity.class);
+        tap.setData(alarmUri(id));
+        tap.putExtra(ALARM_ID, id);
+        tap.setFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK
+            | Intent.FLAG_ACTIVITY_SINGLE_TOP
+            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+        );
+        PendingIntent tapIntent = PendingIntent.getActivity(
+            context,
+            0,
+            tap,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        boolean alarm = "ALARM".equals(level);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(
+            context, channel(context, level)
+        )
+            // The status bar only uses an icon's alpha channel, so the full-color app
+            // icon would show as a blank square. Use the system's reminder bell.
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setContentIntent(tapIntent)
+            .setAutoCancel(true)
+            .setPriority(priority(level));
+        if (alarm) {
+            builder
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setFullScreenIntent(tapIntent, true);
+        }
+        Notification notification = builder.build();
+        if (alarm) {
+            // Repeat the sound until the user responds.
+            notification.flags |= Notification.FLAG_INSISTENT;
+        }
+
+        try {
+            NotificationManagerCompat.from(context).notify(id, 0, notification);
+        } catch (SecurityException e) {
+            // The app doesn't have permission to post notifications.
+            Log.w(TAG, "Can't post the notification for alarm " + id, e);
+        }
+    }
+
+    /** The data URI that makes an alarm's intents unique to it. */
+    private static Uri alarmUri(String id) {
+        return Uri.fromParts("toga-alarm", id, null);
+    }
+
+    private static Intent alarmIntent(Context context, String id) {
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.setData(alarmUri(id));
+        return intent;
+    }
+
+    /** Notification priority, for Android versions before notification channels. */
+    private static int priority(String level) {
+        if ("PASSIVE".equals(level)) {
+            return NotificationCompat.PRIORITY_LOW;
+        } else if ("TIME_SENSITIVE".equals(level)) {
+            return NotificationCompat.PRIORITY_HIGH;
+        } else if ("ALARM".equals(level)) {
+            return NotificationCompat.PRIORITY_MAX;
+        }
+        return NotificationCompat.PRIORITY_DEFAULT;
+    }
+
+    /** Return the ID of the notification channel for a level, creating it if needed. */
+    private static String channel(Context context, String level) {
+        if (level == null) {
+            level = "NORMAL";
+        }
+        String id = "toga_alarms_" + level;
+        if (Build.VERSION.SDK_INT < 26) {
+            return id;
+        }
+
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager.getNotificationChannel(id) == null) {
+            NotificationChannel channel;
+            if ("PASSIVE".equals(level)) {
+                channel = new NotificationChannel(
+                    id, "Silent notifications", NotificationManager.IMPORTANCE_LOW
+                );
+            } else if ("TIME_SENSITIVE".equals(level)) {
+                channel = new NotificationChannel(
+                    id, "Urgent notifications", NotificationManager.IMPORTANCE_HIGH
+                );
+            } else if ("ALARM".equals(level)) {
+                channel = new NotificationChannel(
+                    id, "Alarms", NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                    new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                );
+            } else {
+                channel = new NotificationChannel(
+                    id, "Notifications", NotificationManager.IMPORTANCE_DEFAULT
+                );
+            }
+            manager.createNotificationChannel(channel);
+        }
+        return id;
+    }
+}
