@@ -54,17 +54,31 @@ class App:
             )
         self.native_about_dialog = None
 
-        # Connect the GTK signal that will cause app startup to occur
+        # Connect the GTK app lifecycle signals to their handlers. The startup
+        # signal is what causes app startup to occur; activate is a no-op by
+        # default, but GTK complains if you don't implement it.
         self.native.connect("startup", self.gtk_startup)
-        # Activate is a no-op, but GTK complains if you don't implement it
         self.native.connect("activate", self.gtk_activate)
+        self.native.connect("shutdown", self.gtk_shutdown)
+        self.native.connect("window-added", self.gtk_window_added)
+        self.native.connect("window-removed", self.gtk_window_removed)
 
         self.actions = None
 
-    def gtk_activate(self, data=None):
-        pass
+    ######################################################################
+    # Platform-specific app lifecycle hooks
+    ######################################################################
 
     def gtk_startup(self, data=None):
+        """Invoked by the `startup` signal, when the application is first
+        registered.
+
+        By default, this starts the Toga app and installs Toga's default styles.
+        If you override this method, call the base implementation, or the app
+        won't start.
+
+        :param data: The native `Gtk.Application` emitting the signal.
+        """
         self.interface._startup()
 
         # Set any custom styles
@@ -83,6 +97,45 @@ class App:
         else:  # pragma: no-cover-if-gtk3
             # Earlier than GTK 4.8
             css_provider.load_from_data(TOGA_DEFAULT_STYLES.encode("utf-8"))
+
+    def gtk_activate(self, data=None):
+        """Invoked by the `activate` signal, when the application is activated
+        (for example, when it is launched from the desktop).
+
+        This is a no-op by default.
+
+        :param data: The native `Gtk.Application` emitting the signal.
+        """
+
+    def gtk_shutdown(self, data=None):
+        """Invoked by the `shutdown` signal, when the application's main loop
+        has finished, immediately before the app exits.
+
+        This is a no-op by default.
+
+        :param data: The native `Gtk.Application` emitting the signal.
+        """
+
+    def gtk_window_added(self, data, window):
+        """Invoked by the `window-added` signal, when a native window is
+        associated with the application.
+
+        This is a no-op by default.
+
+        :param data: The native `Gtk.Application` emitting the signal.
+        :param window: The native `Gtk.Window` that was added.
+        """
+
+    def gtk_window_removed(self, data, window):
+        """Invoked by the `window-removed` signal, when a native window is no
+        longer associated with the application (for example, because it was
+        closed).
+
+        This is a no-op by default.
+
+        :param data: The native `Gtk.Application` emitting the signal.
+        :param window: The native `Gtk.Window` that was removed.
+        """
 
     ######################################################################
     # Commands and menus
