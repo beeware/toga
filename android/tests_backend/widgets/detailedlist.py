@@ -46,13 +46,16 @@ class DetailedListProbe(SimpleProbe):
         assert isinstance(text_layout, LinearLayout)
         assert text_layout.getChildCount() == 2
 
+        # Text that's too long is cut short, rather than wrapping.
         title_view = text_layout.getChildAt(0)
         assert isinstance(title_view, TextView)
         assert str(title_view.getText()) == title
+        assert title_view.getLineCount() == 1
 
         subtitle_view = text_layout.getChildAt(1)
         assert isinstance(subtitle_view, TextView)
         assert str(subtitle_view.getText()) == subtitle
+        assert subtitle_view.getLineCount() == 1
 
     def _row_layout(self, row):
         row_layout = self.recycler_view.getLayoutManager().findViewByPosition(row)
