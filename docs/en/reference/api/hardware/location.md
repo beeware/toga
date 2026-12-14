@@ -28,7 +28,7 @@ If you wish to track the location of the user while the app is in the background
 
 Toga will confirm whether the app has been granted permission to use Location services before invoking any location API. If permission has not yet been granted, or if permission has been denied by the user, a [`PermissionError`][] will be raised.
 
-To continuously track location, add an `on_change` handler to the location service, then call [`Location.start_tracking()`][toga.hardware.location.Location.start_tracking]. The handler will be invoked whenever a new location is obtained, and will be passed the new [`GeoPosition`][toga.GeoPosition]. Handlers that accept the deprecated `location` and `altitude` arguments will continue to work, but will raise a `DeprecationWarning` when they are installed:
+To continuously track location, add an `on_change` handler to the location service, then call [`Location.start_tracking()`][toga.hardware.location.Location.start_tracking]. The handler will be invoked whenever a new location is obtained, and will be passed the new [`GeoPosition`][toga.GeoPosition]:
 
 ```python
 class MyApp(toga.App):
