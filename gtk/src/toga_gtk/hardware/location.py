@@ -26,21 +26,26 @@ process the same way a "real" location update would.
 
 from __future__ import annotations
 
+import sys
 from enum import IntEnum, auto
 
-from toga import LatLng
+from toga import GeoPosition
 from toga_gtk.libs import Flatpak, Geoclue, Gio, GLib, GObject
 
 
 def toga_location(location):
-    """Convert a ``Geoclue.Location`` into ``OnLocationChangeHandler`` kwargs."""
-    latlng = LatLng(location.props.latitude, location.props.longitude)
+    """Convert a ``Geoclue.Location`` into a Toga ``GeoPosition``."""
+    # GeoClue reports an unknown accuracy as a negative value, and an unknown altitude
+    # as -G_MAXDOUBLE. It doesn't report a vertical accuracy.
+    accuracy = location.props.accuracy
     altitude = location.get_property("altitude")
 
-    return {
-        "location": latlng,
-        "altitude": altitude,
-    }
+    return GeoPosition(
+        location.props.latitude,
+        location.props.longitude,
+        altitude=altitude if altitude > -sys.float_info.max else None,
+        horizontal_accuracy=accuracy if accuracy >= 0.0 else None,
+    )
 
 
 KNOWN_PERMISSION_ERRORS = [
@@ -243,7 +248,7 @@ class Location(GObject.Object):
         result.set_result(None)  # pragma: no cover
 
     def location_listener(self, *args):
-        self.interface.on_change(**toga_location(self.native.get_location()))
+        self.interface.on_change(position=toga_location(self.native.get_location()))
 
     def start_tracking(self):
         """Start tracking GeoClue location updates."""
@@ -284,7 +289,7 @@ class Location(GObject.Object):
     def current_location(self, location):
         """Asynchronously retrieve the current location."""
         if State.is_available(self.props.state):
-            location.set_result(toga_location(self.native.get_location())["location"])
+            location.set_result(toga_location(self.native.get_location()))
         else:
             location.set_exception(
                 RuntimeError(
