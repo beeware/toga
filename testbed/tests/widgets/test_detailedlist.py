@@ -407,8 +407,8 @@ async def test_actions(
     on_primary_action_handler.assert_called_once_with(widget, row=widget.data[6])
     on_primary_action_handler.reset_mock()
 
-    # On mobile, showing a row's actions doesn't select the row. On desktop, a
-    # right-click selects the row before showing its context menu.
-    if toga.platform.current_platform in {"android", "iOS"}:
+    # Showing a row's actions doesn't select it, unless the backend selects the
+    # row as part of showing its actions.
+    if not probe.row_selected_on_action:
         assert widget.selection is None
         on_select_handler.assert_not_called()
