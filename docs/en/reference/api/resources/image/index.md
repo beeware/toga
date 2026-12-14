@@ -47,7 +47,7 @@ You can also tell Toga how to convert from (and to) other classes that represent
     - macOS: GIF, BMP, TIFF
     - Windows: GIF, BMP, TIFF
 
-- On Android, loading a JPEG applies its EXIF orientation. The image's width and height reflect the displayed orientation.
+- On Android, images are displayed according to their EXIF orientation when the system can read it. The image's width and height reflect the displayed orientation.
 
 [](){ #native-image-rep }
 

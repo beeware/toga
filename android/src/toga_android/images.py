@@ -1,8 +1,14 @@
+import logging
 from pathlib import Path
 
 from android.graphics import Bitmap, BitmapFactory, Matrix
 from android.media import ExifInterface
-from java.io import ByteArrayInputStream, ByteArrayOutputStream, FileOutputStream
+from java.io import (
+    ByteArrayInputStream,
+    ByteArrayOutputStream,
+    FileOutputStream,
+    IOException,
+)
 
 from toga.images import ImageLoadError
 
@@ -19,14 +25,15 @@ _EXIF_TRANSFORMS = {
 
 
 def _orient_bitmap(bitmap, data):
-    # Only pass JPEG data to ExifInterface.
-    if data[:2] != b"\xff\xd8":
+    try:
+        exif = ExifInterface(ByteArrayInputStream(data))
+        orientation = exif.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
+        )
+    except IOException as exc:
+        logging.getLogger(__name__).warning("Unable to read EXIF orientation: %s", exc)
         return bitmap
 
-    exif = ExifInterface(ByteArrayInputStream(data))
-    orientation = exif.getAttributeInt(
-        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
-    )
     if orientation not in _EXIF_TRANSFORMS:
         return bitmap
 
