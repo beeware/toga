@@ -255,7 +255,18 @@ class Context:
             # draw nothing
             return
         for path in self.paths:
-            self.native.DrawPath(self.state.pen, path)
+            if (
+                self.state.pen.Width < 1.5
+                and self.state.pen.DashStyle == DashStyle.Solid
+            ):
+                # GDI+ treats solid pens with width < 1.5 as non-scaling cosmetic pens
+                # when the minor-axis scale is <= 1.0. Widening the path and filling it
+                # ensures transforms scale the stroke width properly.
+                widened = path.Clone()
+                widened.Widen(self.state.pen)
+                self.native.FillPath(self.state.pen.Brush, widened)
+            else:
+                self.native.DrawPath(self.state.pen, path)
 
     # Transformations
 
