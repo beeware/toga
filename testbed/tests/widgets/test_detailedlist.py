@@ -361,6 +361,7 @@ async def test_refresh(widget, probe):
 async def test_actions(
     widget,
     probe,
+    on_select_handler,
     on_primary_action_handler,
     on_secondary_action_handler,
 ):
@@ -405,3 +406,9 @@ async def test_actions(
     await probe.redraw("A primary action was performed on row 6")
     on_primary_action_handler.assert_called_once_with(widget, row=widget.data[6])
     on_primary_action_handler.reset_mock()
+
+    # Showing a row's actions doesn't select it, unless the backend selects the
+    # row as part of showing its actions.
+    if not probe.row_selected_on_action:
+        assert widget.selection is None
+        on_select_handler.assert_not_called()

@@ -53,9 +53,6 @@ class DetailedListOnLongClickListener(dynamic_proxy(View.OnLongClickListener)):
 
     def onLongClick(self, _view):
         with suppress_reference_error():
-            self.impl._set_selection(self.row_number)
-            self.impl.interface.on_select()
-
             actions = [
                 action
                 for action in [
