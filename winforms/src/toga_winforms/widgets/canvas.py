@@ -258,6 +258,7 @@ class Context:
             if (
                 self.state.pen.Width < 1.5
                 and self.state.pen.DashStyle == DashStyle.Solid
+                and not self.state.transform.IsIdentity
             ):
                 # GDI+ treats solid pens with width < 1.5 as non-scaling cosmetic pens
                 # when the minor-axis scale is <= 1.0. Widening the path and filling it
