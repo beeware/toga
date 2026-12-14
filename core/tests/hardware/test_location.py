@@ -270,6 +270,11 @@ def test_tracking_no_permission(app):
     assert_action_not_performed(app.location, "get next location")
 
 
+######################################################################
+# 2026-12: Backwards compatibility for < 0.6.0
+######################################################################
+
+
 def test_on_change_position_handler(app):
     """A handler that only uses the position argument doesn't raise a warning."""
     app.location._impl._has_permission = 1
@@ -359,3 +364,8 @@ def test_on_change_deprecated_arguments(app, name):
         match=r"The `location` and `altitude` arguments .* are deprecated",
     ):
         app.location.on_change = change_handler
+
+
+######################################################################
+# End backwards compatibility
+######################################################################

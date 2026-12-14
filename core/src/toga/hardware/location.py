@@ -46,6 +46,10 @@ class OnLocationChangeHandler(Protocol):
         """
 
 
+######################################################################
+# 2026-12: Backwards compatibility for < 0.6.0
+######################################################################
+
 DEPRECATED_ARGUMENTS = {"location", "altitude"}
 
 
@@ -85,6 +89,11 @@ def _location_arguments(names: set[str]) -> HandlerSyncT:
         return args, {**kwargs, **{n: v for n, v in available.items() if n in names}}
 
     return process_args
+
+
+######################################################################
+# End backwards compatibility
+######################################################################
 
 
 class Location:
@@ -193,6 +202,9 @@ class Location:
 
     @on_change.setter
     def on_change(self, handler: OnLocationChangeHandler) -> None:
+        ######################################################################
+        # 2026-12: Backwards compatibility for < 0.6.0
+        ######################################################################
         process_args = None
         if handler is not None and not isinstance(handler, NativeHandler):
             names, deprecated = _handler_arguments(handler)
@@ -204,6 +216,10 @@ class Location:
                     stacklevel=2,
                 )
             process_args = _location_arguments(names)
+        ######################################################################
+        # End backwards compatibility
+        ######################################################################
+
         self._on_change = wrapped_handler(self, handler, process_args=process_args)
 
     def start_tracking(self) -> None:
