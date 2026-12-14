@@ -861,10 +861,10 @@ async def test_scaled_unit_line_width(canvas, probe):
 
     await probe.redraw("Unit line width should scale horizontally")
     image = probe.get_image().resize((200, 200)).convert("RGB")
-    vert_pixels = [x for x in range(200) if image.getpixel((x, 50))[0] < 200]
-    horiz_pixels = [y for y in range(200) if image.getpixel((50, y))[0] < 200]
-    assert len(horiz_pixels) >= 1
-    assert len(vert_pixels) >= len(horiz_pixels) * 5
+    vert_ink = sum(255 - image.getpixel((x, 50))[0] for x in range(200))
+    horiz_ink = sum(255 - image.getpixel((50, y))[0] for y in range(200))
+    assert horiz_ink > 0
+    assert vert_ink >= horiz_ink * 5
 
 
 async def test_singular_transforms(canvas, probe):
