@@ -2,6 +2,7 @@ import io
 import os
 import re
 import shutil
+from contextlib import nullcontext
 from importlib import import_module
 from pathlib import Path
 
@@ -126,6 +127,21 @@ async def test_exif_orientation(app, orientation):
     # Compare black and white pixels without JPEG compression noise.
     mask = actual.convert("1", dither=PIL_Image.Dither.NONE)
     assert mask.tobytes() == expected.convert("1").tobytes()
+
+
+async def test_unreadable_exif(app):
+    """Unreadable metadata doesn't prevent a valid image from loading."""
+    source = PIL_Image.new("RGB", (200, 100), "white")
+    buffer = io.BytesIO()
+    source.save(buffer, "JPEG", exif=b"Exif\x00\x00broken")
+
+    # Some backends read the metadata separately from the image.
+    probe = import_module("tests_backend.images").ImageProbe
+    with getattr(probe, "simulate_exif_error", nullcontext)():
+        image = toga.Image(buffer.getvalue())
+
+    assert image.size == source.size
+    assert image.as_format(PIL_Image.Image).convert("RGB").tobytes() == source.tobytes()
 
 
 async def test_pil_raw_and_data_image(app):
