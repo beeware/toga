@@ -65,6 +65,9 @@ class App:
         self._is_exiting = False
         self._exiting_presentation = False
 
+        # Any exception that stopped the app thread, to be re-raised by main_loop().
+        self._exception = None
+
         # Winforms cursor visibility is a stack; If you call hide N times, you
         # need to call Show N times to make the cursor re-appear. Store a local
         # boolean to allow us to avoid building a deep stack.
@@ -99,7 +102,19 @@ class App:
             )
 
         # Populate the main window as soon as the event loop is running.
-        self.loop.call_soon_threadsafe(self.interface._startup)
+        self.loop.call_soon_threadsafe(self._startup)
+
+    def _startup(self):
+        # Startup runs as a callback on the event loop. If it raised an exception,
+        # the event loop would only log it, and the app would keep running with no
+        # window. Instead, preserve the exception so that main_loop() can re-raise
+        # it, and exit the app. BaseException is caught (not just Exception) so
+        # that a sys.exit() during startup also exits, with the requested code.
+        try:
+            self.interface._startup()
+        except BaseException as e:
+            self._exception = e
+            self.exit()
 
     ######################################################################
     # Commands and menus
@@ -147,7 +162,6 @@ class App:
         else:
             # Ensure the event loop is fully closed.
             self.loop.close()
-            self._exception = None
 
     def main_loop(self):
         thread = Threading.Thread(Threading.ThreadStart(self._run_app))
@@ -155,9 +169,9 @@ class App:
         thread.Start()
         thread.Join()
 
-        # If the thread has exited, the _exception attribute will exist.
-        # If it's non-None, raise it, as it indicates the underlying
-        # app thread had a problem; this is effectibely a re-raise over
+        # If the app thread stored an exception (an unhandled error at the level
+        # of the app, or an error during startup), raise it, as it indicates the
+        # underlying app thread had a problem; this is effectively a re-raise over
         # a thread boundary.
         if self._exception:  # pragma: no cover
             raise self._exception
