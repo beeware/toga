@@ -56,6 +56,10 @@ Any PR failing one of these is rejected, not waived.
 
 Do not replace or bypass these tools. Add new dependencies only with a clear need and a compatible license (BSD-3-Clause friendly).
 
+### Development installation
+
+Before installing Toga for development, read the full [development environment guide](https://toga.beeware.org/en/latest/how-to/contribute/how/dev-environment/), including the prerequisites and installation instructions for your platform. Follow its editable install command from the repository root: install the local packages together in one command so pip can resolve their interdependencies. Do not install them one at a time or use `--no-deps` to work around dependency resolution; the packages also have external dependencies.
+
 ## Canonical commands
 
 Run from the repository root unless noted.
