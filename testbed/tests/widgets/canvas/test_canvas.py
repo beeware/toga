@@ -28,6 +28,7 @@ from toga.style.pack import COLUMN, SYSTEM
 from ...conftest import skip_on_backends
 from ..conftest import build_cleanup_test
 from ..properties import (  # noqa: F401
+    test_alt_label,
     test_background_color,
     test_background_color_reset,
     test_background_color_transparent,
@@ -240,17 +241,25 @@ def assert_reference(probe, reference, threshold=0.01, *, image=None):
         scaled_image.save(save_dir / f"{reference_variant}.png")
         image.save(save_dir / f"{reference_variant}-full.png")
 
-    # If a reference image exists, scale the image to the same size as the reference,
-    # and do an MSE comparison on every pixel in 0-1 RGBa (premultiplied) colorspace.
+    # If a reference image exists, scale the image to the same size as the
+    # reference, and do an MSE comparison on every pixel in 0-1 RGBa
+    # (premultiplied) colorspace.
     if path.exists():
         reference_image = Image.open(path)
 
         difference = ImageChops.difference(
             scaled_image.convert("RGBa"),
             reference_image.convert("RGBa"),
-        ).getdata()
+        )
+        # We're using Python 3.12 for testbed, which means we're using
+        # unofficial Pillow 11.0 binaries that don't have the non-deprecated
+        # API.
+        if toga.platform.current_platform in {"android", "iOS"}:
+            diff_data = difference.getdata()
+        else:
+            diff_data = difference.get_flattened_data()
 
-        total_error = sum((diff / 255) ** 2 for diff in chain.from_iterable(difference))
+        total_error = sum((diff / 255) ** 2 for diff in chain.from_iterable(diff_data))
         rmse = math.sqrt(total_error / 160_000)  # 200w * 200h * 4 bands
         # If the delta exceeds threshold, save the test image and fail the test.
         if rmse > threshold:
@@ -302,6 +311,10 @@ async def test_paths(canvas, probe):
     canvas.begin_path()
     canvas.close_path()
     canvas.stroke(stroke_style=RED)
+
+    # An empty path should not appear when filled, either.
+    canvas.begin_path()
+    canvas.fill(fill_style=RED)
 
     # A path containing only move_to commands should not appear.
     canvas.begin_path()

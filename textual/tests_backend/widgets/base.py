@@ -7,6 +7,7 @@ from ..probe import BaseProbe
 class SimpleProbe(BaseProbe):
     invalid_size_while_hidden = False
     supports_tab_index = False
+    allows_readonly_focus = False
     supports_text_width_change = True
 
     def __init__(self, widget):
@@ -36,6 +37,10 @@ class SimpleProbe(BaseProbe):
     @property
     def enabled(self):
         return not self.native.disabled
+
+    @property
+    def alt_label(self):
+        pytest.skip("Textual has no screen reader support.")
 
     @property
     def width(self):

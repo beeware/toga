@@ -100,9 +100,9 @@ class WebView(Widget):
 
         return result
 
-    def evaluate_javascript(self, javascript, on_result=None):
+    def evaluate_javascript(self, javascript):
         # Construct a future on the event loop
-        result = JavaScriptResult(on_result)
+        result = JavaScriptResult()
 
         # Define a callback that will update the future when
         # the Javascript is complete.

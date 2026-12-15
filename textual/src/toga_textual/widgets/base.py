@@ -86,6 +86,10 @@ class Widget(Scalable, ABC):
     def set_enabled(self, value):
         self.native.disabled = not value
 
+    def set_alt_label(self, value):
+        # Textual has no screen reader support, so alt label has no effect.
+        pass
+
     def focus(self):
         self.native.app.set_focus(self.native)
 

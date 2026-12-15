@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Protocol
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 
 from .base import StyleT, Widget
@@ -26,6 +27,7 @@ class MultilineTextInput(Widget):
         readonly: bool = False,
         placeholder: str | None = None,
         on_change: toga.widgets.multilinetextinput.OnChangeHandler | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new multi-line text input widget.
@@ -39,10 +41,12 @@ class MultilineTextInput(Widget):
             there is no user content to display.
         :param on_change: A handler that will be invoked when the value of
             the widget changes.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         # Set a dummy handler before installing the actual on_change, because we do not
         # want on_change triggered by the initial value being set

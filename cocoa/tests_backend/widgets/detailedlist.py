@@ -39,12 +39,17 @@ core_graphics.CGEventSetIntegerValueField.restype = None
 class DetailedListProbe(SimpleProbe):
     native_class = NSScrollView
     supports_actions = True
+    row_selected_on_action = True
     supports_refresh = True
 
     def __init__(self, widget):
         super().__init__(widget)
         self.native_detailedlist = widget._impl.native_detailedlist
         assert isinstance(self.native_detailedlist, NSTableView)
+
+    @property
+    def alt_label(self):
+        return self._alt_label(self.native_detailedlist)
 
     @property
     def row_count(self):

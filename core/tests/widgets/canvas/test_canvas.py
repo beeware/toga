@@ -58,6 +58,7 @@ def test_create_with_value(
     assert widget.on_alt_press._raw == on_alt_press_handler
     assert widget.on_alt_release._raw == on_alt_release_handler
     assert widget.on_alt_drag._raw == on_alt_drag_handler
+    assert widget.alt_label == "A description"
 
     # Canvas has a root state
     assert isinstance(widget.root_state, State)

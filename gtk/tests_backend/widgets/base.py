@@ -3,6 +3,7 @@ from threading import Event
 
 import pytest
 
+from toga.constants import DECORATIVE
 from toga_gtk.libs import GTK_VERSION, Gdk, Gtk
 
 from ..fonts import FontMixin
@@ -13,6 +14,7 @@ from .properties import toga_color, toga_font
 class SimpleProbe(BaseProbe, FontMixin):
     invalid_size_while_hidden = GTK_VERSION >= (4, 0, 0)
     supports_tab_index = False
+    allows_readonly_focus = False
 
     def __init__(self, widget):
         super().__init__()
@@ -59,6 +61,17 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def enabled(self):
         return self.native.get_sensitive()
+
+    @property
+    def alt_label(self):
+        return self._alt_label(self.native)
+
+    def _alt_label(self, native):
+        if self.widget.alt_label is DECORATIVE:
+            pytest.xfail("GTK can't hide a widget from assistive technology")
+        if GTK_VERSION >= (4, 0, 0):
+            pytest.skip("GTK4 can't read accessible properties back")
+        return native.get_accessible().get_name() or None
 
     @property
     def width(self):

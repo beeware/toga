@@ -5,6 +5,7 @@ from toga_dummy.utils import (
     assert_action_not_performed,
     assert_action_performed,
     assert_action_performed_with,
+    assert_attribute_not_set,
 )
 
 
@@ -256,6 +257,19 @@ def test_focus_noop(splitcontainer):
 
     splitcontainer.focus()
     assert_action_not_performed(splitcontainer, "focus")
+
+
+def test_alt_label_no_op(splitcontainer):
+    """SplitContainer doesn't support alt labels."""
+    # No alt label by default
+    assert splitcontainer.alt_label is None
+
+    # Try to set an alt label
+    splitcontainer.alt_label = "A description"
+
+    # Still no alt label, and the backend was never told.
+    assert splitcontainer.alt_label is None
+    assert_attribute_not_set(splitcontainer, "alt_label")
 
 
 @pytest.mark.parametrize(

@@ -15,7 +15,6 @@ class CanvasProbe(SimpleProbe):
             "multiline_text",
             "write_text",
             "write_text_and_path",
-            "deprecated_tutorial",
             "miter_join",
             "attributes",
             "reset_transform",

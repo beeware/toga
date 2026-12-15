@@ -23,6 +23,8 @@ from toga_iOS.libs import (
     UIFont,
     UIFontDescriptorTraitBold,
     UIFontDescriptorTraitItalic,
+    UIFontMetrics,
+    UIFontTextStyleBody,
 )
 from toga_iOS.libs.core_text import core_text, kCTFontManagerScopeProcess
 
@@ -113,13 +115,18 @@ class Font:
             raise UnknownFontError(f"Unknown system font: {self.interface.family}")
 
     def _assign_native(self, font_name):
+        # Sizes follow the user's preferred text size (Dynamic Type). At the default
+        # ("Large") text size, they aren't changed.
         if self.interface.size == SYSTEM_DEFAULT_FONT_SIZE:
-            size = UIFont.labelFontSize
+            # Use the size of the system's body text.
+            size = UIFont.preferredFontForTextStyle(UIFontTextStyleBody).pointSize
         else:
             # A "point" in Apple APIs is equivalent to a CSS pixel, but the Toga
             # public API works in CSS points, which are slightly larger
             # (https://developer.apple.com/library/archive/documentation/GraphicsAnimation/Conceptual/HighResolutionOSX/Explained/Explained.html).
-            size = self.interface.size * 96 / 72
+            size = UIFontMetrics.defaultMetrics.scaledValueForValue(
+                self.interface.size * 96 / 72
+            )
 
         # Construct the UIFont
         if font_name == SYSTEM:

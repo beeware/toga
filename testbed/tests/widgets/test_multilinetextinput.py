@@ -8,6 +8,7 @@ from toga.style import Pack
 from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color,
     test_background_color_reset,
     test_background_color_transparent,
@@ -122,7 +123,7 @@ async def test_scroll_after_text_change(widget, probe):
     assert probe.vertical_scroll_position == pytest.approx(0, abs=1)
 
     # Run a lot of text modifications followed by a scroll
-    for i in range(50):
+    for i in range(100):
         widget.value += f"Line {i}\n"
         widget.scroll_to_bottom()
 

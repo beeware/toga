@@ -61,7 +61,6 @@ web = "toga_web"
 
 [project.entry-points."toga_core.backend.toga_web"]
 App = "toga_web.app:App"
-# DocumentApp = "toga_web.app:DocumentApp"
 Command = "toga_web.command:Command"
 Font = "toga_web.fonts:Font"
 Icon = "toga_web.icons:Icon"

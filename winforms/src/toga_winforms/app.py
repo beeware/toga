@@ -214,6 +214,9 @@ class App:
             finally:
                 key.Close()
 
+    def get_high_contrast_state(self):
+        return WinForms.SystemInformation.HighContrast
+
     ######################################################################
     # App capabilities
     ######################################################################

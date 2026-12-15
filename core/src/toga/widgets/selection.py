@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from typing import Any, Protocol
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 from toga.sources import ListSource, ListSourceT, Source
 
@@ -29,6 +30,7 @@ class Selection(Widget):
         value: object | None = None,
         on_change: toga.widgets.selection.OnChangeHandler | None = None,
         enabled: bool = True,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new Selection widget.
@@ -45,6 +47,8 @@ class Selection(Widget):
             `items` will be selected.
         :param on_change: Initial [`on_change`][toga.Selection.on_change] handler.
         :param enabled: Whether the user can interact with the widget.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
@@ -54,7 +58,7 @@ class Selection(Widget):
         self.on_change = None  # needed for _impl initialization
 
         self._accessor = accessor
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.items = items
         if value:

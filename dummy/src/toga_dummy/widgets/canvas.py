@@ -9,8 +9,6 @@ from .base import Widget
 class Context:
     def __init__(self, impl):
         self.impl = impl
-        self.in_fill = False
-        self.in_stroke = False
 
     # Context management
     def save(self):

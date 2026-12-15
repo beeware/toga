@@ -2,12 +2,11 @@ from unittest.mock import call
 
 import pytest
 
-from .style_classes import DeprecatedStyle, Style
+from .style_classes import Style
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_directional_property(StyleClass):
-    style = StyleClass()
+def test_directional_property():
+    style = Style()
 
     # Default value is 0
     assert style.thing == (0, 0, 0, 0)

@@ -142,6 +142,10 @@ class UIAlertActionStyle(Enum):
 # UIApplication.h
 UIApplication = ObjCClass("UIApplication")
 
+UIContentSizeCategoryDidChangeNotification = objc_const(
+    uikit, "UIContentSizeCategoryDidChangeNotification"
+)
+
 
 class UIInterfaceOrientation(Enum):
     Unknown = 0
@@ -277,6 +281,15 @@ UIFont = ObjCClass("UIFont")
 UIFont.declare_class_property("labelFontSize")
 UIFontDescriptorTraitItalic = 1 << 0
 UIFontDescriptorTraitBold = 1 << 1
+
+######################################################################
+# UIFontDescriptor.h
+UIFontTextStyleBody = objc_const(uikit, "UIFontTextStyleBody")
+
+######################################################################
+# UIFontMetrics.h
+UIFontMetrics = ObjCClass("UIFontMetrics")
+UIFontMetrics.declare_class_property("defaultMetrics")
 
 ######################################################################
 # UIGraphics.h

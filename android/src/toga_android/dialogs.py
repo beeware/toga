@@ -1,9 +1,15 @@
 from android import R
-from android.app import AlertDialog
 from android.content import DialogInterface
 from java import dynamic_proxy
 
 import toga
+
+try:
+    from com.google.android.material.dialog import MaterialAlertDialogBuilder
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialAlertDialogBuilder = None
 
 
 class OnClickListener(dynamic_proxy(DialogInterface.OnClickListener)):
@@ -40,14 +46,21 @@ class TextDialog(BaseDialog):
     ):
         super().__init__()
 
-        self.native_builder = AlertDialog.Builder(
+        if MaterialAlertDialogBuilder is None:  # pragma: no cover
+            raise RuntimeError(
+                "Unable to import MaterialAlertDialogBuilder. Ensure that the Material "
+                "system package (com.google.android.material:material:1.12.0) "
+                "is listed in your app's dependencies."
+            )
+
+        self.native_builder = MaterialAlertDialogBuilder(
             toga.App.app.current_window._impl.app.native
         )
         self.native_builder.setCancelable(False)
         self.native_builder.setTitle(title)
         self.native_builder.setMessage(message)
         if icon is not None:
-            self.native_builder.setIcon(icon)
+            self.native_builder.setIconAttribute(icon)
 
         self.native_builder.setPositiveButton(
             positive_text,
@@ -101,7 +114,7 @@ class ErrorDialog(TextDialog):
             title=title,
             message=message,
             positive_text="OK",
-            icon=R.drawable.ic_dialog_alert,
+            icon=R.attr.alertDialogIcon,
         )
 
 

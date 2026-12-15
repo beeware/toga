@@ -13,6 +13,7 @@ class DetailedListProbe(SimpleProbe):
     native: QListView
     native_class = QListView
     supports_actions = True
+    row_selected_on_action = True
     supports_refresh = True
 
     def _row_to_index(self, row):

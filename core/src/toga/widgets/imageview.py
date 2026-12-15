@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from travertino.size import at_least
 
 import toga
+from toga.constants import DECORATIVE
 from toga.style.pack import NONE
 from toga.widgets.base import StyleT, Widget
 
@@ -73,6 +74,7 @@ class ImageView(Widget):
         image: ImageContentT | None = None,
         id: str | None = None,
         style: StyleT | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new image view.
@@ -83,13 +85,15 @@ class ImageView(Widget):
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style will be
             applied to the widget.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
         # Prime the image attribute
         self._image = None
 
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.image = image
 

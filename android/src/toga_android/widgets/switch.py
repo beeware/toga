@@ -2,12 +2,19 @@ import weakref
 from decimal import ROUND_UP
 
 from android.view import View
-from android.widget import CompoundButton, Switch as A_Switch
+from android.widget import CompoundButton
 from java import dynamic_proxy
 from travertino.size import at_least
 
 from .base import ContainedWidget, suppress_reference_error
 from .label import TextViewWidget
+
+try:
+    from com.google.android.material.materialswitch import MaterialSwitch
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    MaterialSwitch = None
 
 
 class OnCheckedChangeListener(dynamic_proxy(CompoundButton.OnCheckedChangeListener)):
@@ -24,7 +31,9 @@ class Switch(TextViewWidget, ContainedWidget):
     focusable = False
 
     def create(self):
-        self.native = A_Switch(self._native_activity)
+        self.require_material(MaterialSwitch, "MaterialSwitch")
+
+        self.native = MaterialSwitch(self._native_activity)
         self.native.setOnCheckedChangeListener(OnCheckedChangeListener(self))
         self.cache_textview_defaults()
 

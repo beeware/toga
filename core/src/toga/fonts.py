@@ -97,6 +97,12 @@ class Font(BaseFont):
         return string.replace(" normal", "")
 
     @staticmethod
+    def _clear_cache() -> None:
+        """Discard every cached font implementation, so that each font is loaded again
+        the next time it's used."""
+        _IMPL_CACHE.clear()
+
+    @staticmethod
     def register(
         family: str,
         path: str | Path,

@@ -8,6 +8,7 @@ from toga.style.pack import Pack
 
 from .conftest import build_cleanup_test, skip_on_backends
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color as check_background_color,
     test_background_color_reset as check_background_color_reset,
     test_color as check_color,
@@ -90,7 +91,6 @@ async def test_background_color(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -103,7 +103,6 @@ async def test_background_color_reset(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -116,7 +115,6 @@ async def test_color(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -129,7 +127,6 @@ async def test_color_reset(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -373,6 +370,7 @@ async def test_refresh(widget, probe):
 async def test_actions(
     widget,
     probe,
+    on_select_handler,
     on_primary_action_handler,
     on_secondary_action_handler,
 ):
@@ -418,28 +416,8 @@ async def test_actions(
     on_primary_action_handler.assert_called_once_with(widget, row=widget.data[6])
     on_primary_action_handler.reset_mock()
 
-
-@pytest.mark.parametrize(
-    "method_name,args",
-    [
-        ("clear", {}),
-        ("change", {"item": "item"}),
-        ("insert", {"index": 0, "item": "item"}),
-        ("remove", {"index": 0, "item": "item"}),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**args)
+    # Showing a row's actions doesn't select it, unless the backend selects the
+    # row as part of showing its actions.
+    if not probe.row_selected_on_action:
+        assert widget.selection is None
+        on_select_handler.assert_not_called()

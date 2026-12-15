@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import pytest
 
 import toga
-from toga import LatLng
+from toga import GeoPosition, LatLng
 
 from ..conftest import skip_on_backends
 from .probe import list_probes
@@ -164,13 +164,25 @@ async def test_current_location(app, location_probe):
     expected_loc = LatLng(37, 42)
     expected_alt = 5
 
-    location_probe.add_location(expected_loc, expected_alt)
+    location_probe.add_location(
+        expected_loc,
+        expected_alt,
+        horizontal_accuracy=10.0,
+        vertical_accuracy=2.0,
+    )
 
     # Request the current location
     location = app.location.current_location()
 
     # Simulate a location update
-    assert await location_probe.simulate_current_location(location) == expected_loc
+    position = await location_probe.simulate_current_location(location)
+    assert isinstance(position, GeoPosition)
+    assert position == expected_loc
+    assert position.horizontal_accuracy == pytest.approx(10.0)
+    if location_probe.supports_vertical_accuracy:
+        assert position.vertical_accuracy == pytest.approx(2.0)
+    else:
+        assert position.vertical_accuracy is None
 
     # The on_change handler has not been invoked
     handler.assert_not_called()
@@ -179,7 +191,7 @@ async def test_current_location(app, location_probe):
 
     # Set the location as a cached value for the location service.
     # Some implementations may use this to optimize the returned value.
-    # Make the altitude value indicating it is unreliable
+    # Make the altitude and accuracy values indicating they are unreliable
     expected_loc = LatLng(42, 37)
     expected_alt = None
 
@@ -189,7 +201,11 @@ async def test_current_location(app, location_probe):
     location = app.location.current_location()
 
     # Simulate another location update
-    assert await location_probe.simulate_current_location(location) == expected_loc
+    position = await location_probe.simulate_current_location(location)
+    assert position == expected_loc
+    assert position.altitude is None
+    assert position.horizontal_accuracy is None
+    assert position.vertical_accuracy is None
 
     # The on_change handler has not been invoked
     handler.assert_not_called()
@@ -211,7 +227,12 @@ async def test_track_location(app, location_probe):
     expected_loc = LatLng(37, 42)
     expected_alt = 5
 
-    location_probe.add_location(expected_loc, expected_alt)
+    location_probe.add_location(
+        expected_loc,
+        expected_alt,
+        horizontal_accuracy=10.0,
+        vertical_accuracy=2.0,
+    )
 
     # Simulate a background location update
     await location_probe.simulate_location_update()
@@ -219,9 +240,18 @@ async def test_track_location(app, location_probe):
     # The on_change handler has been invoked
     handler.assert_called_once_with(
         app.location,
+        position=expected_loc,
         location=expected_loc,
         altitude=expected_alt,
     )
+    position = handler.call_args.kwargs["position"]
+    assert isinstance(position, GeoPosition)
+    assert position.altitude == expected_alt
+    assert position.horizontal_accuracy == pytest.approx(10.0)
+    if location_probe.supports_vertical_accuracy:
+        assert position.vertical_accuracy == pytest.approx(2.0)
+    else:
+        assert position.vertical_accuracy is None
 
     # Reset the mock
     handler.reset_mock()
@@ -239,6 +269,7 @@ async def test_track_location(app, location_probe):
     # The on_change handler has been invoked once, with the most recent location
     handler.assert_called_once_with(
         app.location,
+        position=expected_loc,
         location=expected_loc,
         altitude=expected_alt,
     )

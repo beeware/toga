@@ -55,10 +55,6 @@ class Context:
         self.native = native
         self.states = [State()]
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
     @property
     def state(self):
         return self.states[-1]

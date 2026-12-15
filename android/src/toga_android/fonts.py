@@ -2,6 +2,7 @@ from pathlib import Path
 
 from android import R
 from android.graphics import Typeface
+from android.os import Build
 from android.util import TypedValue
 from org.beeware.android import MainActivity
 
@@ -21,6 +22,16 @@ from toga.fonts import (
     SYSTEM_DEFAULT_FONT_SIZE,
     UnknownFontError,
 )
+
+
+def px_to_sp(px):
+    """Convert a size in physical pixels to SP, at the current system font scale."""
+    metrics = MainActivity.singletonThis.getResources().getDisplayMetrics()
+    # Android 14 (API level 34) scales large text non-linearly, so dividing by the
+    # scaled density doesn't undo it.
+    if Build.VERSION.SDK_INT >= 34:  # pragma: no cover
+        return TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_SP, px, metrics)
+    return px / metrics.scaledDensity
 
 
 class Font:

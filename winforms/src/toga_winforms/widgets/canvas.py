@@ -78,10 +78,6 @@ class Context:
         self.impl = impl
         self.states = [State.for_impl(self.impl)]
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
     # Windows path management
     @property
     def current_path(self):

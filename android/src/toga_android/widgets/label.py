@@ -9,6 +9,7 @@ from travertino.size import at_least
 
 from toga.constants import JUSTIFY
 from toga_android.colors import native_color
+from toga_android.fonts import px_to_sp
 
 from .base import Widget, android_text_align
 
@@ -20,14 +21,20 @@ def set_textview_font(textview, font, default_typeface, default_size):
 
 class TextViewWidget(Widget):
     def cache_textview_defaults(self):
-        self._default_text_color = self.native.getCurrentTextColor()
-        self._default_text_size = self.native.getTextSize()
+        # Keep the colors for every state, so that disabled text looks disabled.
+        self._default_text_color = self.native.getTextColors()
+        # Keep the default text size in SP, so that it follows a change to the system
+        # font scale while the app is running.
+        self._default_text_size = px_to_sp(self.native.getTextSize())
         self._default_typeface = self.native.getTypeface()
 
     def set_font(self, font):
-        set_textview_font(
-            self.native, font._impl, self._default_typeface, self._default_text_size
+        default_size = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            self._default_text_size,
+            self.native.getResources().getDisplayMetrics(),
         )
+        set_textview_font(self.native, font._impl, self._default_typeface, default_size)
 
     def set_color(self, value):
         if value is None:

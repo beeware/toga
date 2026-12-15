@@ -1,0 +1,29 @@
+name: Brutus comments
+
+# Starts the Brutus comments workflow in beeware/.github when there's new
+# activity here. It never checks out or runs code from a pull request, so
+# workflow_run is safe to use.
+on:  # zizmor: ignore[dangerous-triggers]
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  # Covers new and updated pull requests, and failed checks.
+  workflow_run:
+    workflows: [CI, PR Checklist]
+    types: [completed]
+
+jobs:
+  start:
+    name: Start Brutus comments
+    # Forks have a copy of this workflow, but not the token it needs.
+    if: github.repository_owner == 'beeware'
+    runs-on: ubuntu-slim
+    # The workflow is started with BRUTUS_PAT_TOKEN, so the job's own
+    # GITHUB_TOKEN needs no permissions.
+    permissions: {}
+    steps:
+    - name: Start the workflow in beeware/.github
+      env:
+        GH_TOKEN: ${{ secrets.BRUTUS_PAT_TOKEN }}
+      run: gh workflow run brutus-comments.yml --repo beeware/.github -f dry-run=false

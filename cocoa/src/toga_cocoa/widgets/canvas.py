@@ -56,10 +56,6 @@ class Context:
         self.states = [State()]
         self.set_line_width(1.0)
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
         # Store the original matrix so we can restore to it if needed.
         self.original_matrix = core_graphics.CGContextGetCTM(self.native)
 

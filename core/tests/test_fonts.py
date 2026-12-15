@@ -4,6 +4,7 @@ import pytest
 
 import toga
 from toga.fonts import (
+    _IMPL_CACHE,
     _REGISTERED_FONT_CACHE,
     BOLD,
     CURSIVE,
@@ -118,6 +119,16 @@ def test_builtin_font(family, size, weight, style, variant, as_str):
     assert font.weight == weight
     assert font.variant == variant
     assert str(font) == as_str
+
+
+def test_clear_cache():
+    """The cache of font implementations can be cleared."""
+    font = toga.Font(SYSTEM, 12)
+    _IMPL_CACHE[font] = font._impl
+
+    toga.Font._clear_cache()
+
+    assert _IMPL_CACHE == {}
 
 
 @pytest.mark.parametrize(

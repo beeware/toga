@@ -90,15 +90,19 @@ class TogaDemo(toga.App):
             await asyncio.sleep(1)
             print(f"still running... (iteration {i})")
 
-    def action1(self, widget):
-        self.main_window.info_dialog("Toga", "THIS! IS! TOGA!!")
+    async def action1(self, widget):
+        await self.main_window.dialog(toga.InfoDialog("Toga", "THIS! IS! TOGA!!"))
 
     async def action2(self, widget):
-        if await self.main_window.question_dialog("Toga", "Is this cool or what?"):
-            self.main_window.info_dialog("Happiness", "I know, right! :-)")
+        if await self.main_window.dialog(
+            toga.QuestionDialog("Toga", "Is this cool or what?")
+        ):
+            await self.main_window.dialog(
+                toga.InfoDialog("Happiness", "I know, right! :-)")
+            )
         else:
-            self.main_window.info_dialog(
-                "Shucks...", "Well aren't you a spoilsport... :-("
+            await self.main_window.dialog(
+                toga.InfoDialog("Shucks...", "Well aren't you a spoilsport... :-(")
             )
 
 

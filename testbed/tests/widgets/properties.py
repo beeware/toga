@@ -3,6 +3,7 @@ from unittest.mock import Mock
 from pytest import skip
 
 from toga.colors import CORNFLOWERBLUE, RED, TRANSPARENT, Color
+from toga.constants import DECORATIVE
 from toga.fonts import (
     BOLD,
     FANTASY,
@@ -53,6 +54,29 @@ async def test_enable_noop(widget, probe):
 
     # Widget still reports as enabled
     assert widget.enabled
+
+
+async def test_alt_label(widget, probe):
+    "The widget's alt label can be set, cleared, and marked decorative"
+    # Widget has no alt label, so the platform uses its own description.
+    assert widget.alt_label is None
+    default = probe.alt_label
+
+    for value, message in [
+        ("A custom description", "custom alt label"),
+        (None, "its default description"),
+        (DECORATIVE, "been hidden from assistive technology"),
+        (None, "its default description"),
+    ]:
+        widget.alt_label = value
+        await probe.redraw(f"Widget should have {message}")
+        assert widget.alt_label == value
+        if value is None:
+            # Once a custom label has been cleared, some platforms report no label
+            # at all, rather than the default they derived their label from.
+            assert probe.alt_label in {default, None}
+        else:
+            assert probe.alt_label == value
 
 
 async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):
@@ -478,6 +502,36 @@ async def test_readonly(widget, probe):
 
     assert not widget.readonly
     assert not probe.readonly
+
+
+async def test_readonly_focus(widget, probe, other, other_probe):
+    "A readonly widget handles focus appropriately"
+    other.focus()
+    await probe.redraw("A separate widget should be given focus")
+    assert not probe.has_focus
+    assert other_probe.has_focus
+
+    widget.readonly = True
+    await probe.redraw("Widget is readonly")
+
+    widget.focus()
+    await probe.redraw("Focus requested on readonly widget")
+
+    if probe.allows_readonly_focus:
+        assert probe.has_focus
+        assert not other_probe.has_focus
+    else:
+        assert not probe.has_focus
+
+    # Make the widget writable again
+    widget.readonly = False
+    await probe.redraw("Widget is writable")
+
+    # Widget can now be given focus
+    widget.focus()
+    await probe.redraw("Widget has been given focus")
+    assert probe.has_focus
+    assert not other_probe.has_focus
 
 
 async def test_flex_widget_size(widget, probe):

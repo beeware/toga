@@ -20,6 +20,10 @@ class TableProbe(SimpleProbe):
         assert isinstance(self.native_table, Gtk.TreeView)
 
     @property
+    def alt_label(self):
+        return self._alt_label(self.native_table)
+
+    @property
     def background_color(self):
         pytest.skip("Can't set background color on GTK Tables")
 
@@ -30,6 +34,9 @@ class TableProbe(SimpleProbe):
     @property
     def row_count(self):
         return len(self.native_table.get_model())
+
+    def change_table_style(self):
+        pytest.xfail("Table style can't be changed on GTK")
 
     @property
     def column_count(self):

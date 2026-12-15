@@ -39,6 +39,7 @@ def test_widget_created_explicit(switch):
         value=True,
         enabled=False,
         on_change=change_handler,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -47,6 +48,7 @@ def test_widget_created_explicit(switch):
     assert switch.text == "Explicit Switch"
     assert switch.on_change._raw == change_handler
     assert not switch.enabled
+    assert switch.alt_label == "A description"
     assert switch.style.width == 256
 
 

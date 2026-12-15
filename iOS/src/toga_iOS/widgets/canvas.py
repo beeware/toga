@@ -62,10 +62,6 @@ class Context:
         self.states = [State()]
         self.set_line_width(1.0)
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
         # Store the original matrix so we can restore to it if needed.
         self.original_matrix = core_graphics.CGContextGetCTM(self.native)
 
@@ -376,6 +372,11 @@ class Canvas(Widget):
 
     def redraw(self):
         self.native.setNeedsDisplay()
+
+    def set_alt_label(self, value):
+        super().set_alt_label(value)
+        # VoiceOver skips a plain view unless it's made an accessibility element.
+        self.native.isAccessibilityElement = isinstance(value, str)
 
     def set_background_color(self, color):
         if color == TRANSPARENT or color is None:

@@ -7,10 +7,11 @@ import toga
 from toga.sources import AccessorColumn, TreeSource
 from toga.style.pack import Pack
 
-from ..conftest import skip_on_backends, skip_on_platforms
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .probe import get_probe
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color,
     test_background_color_reset,
     test_enable_noop,
@@ -20,8 +21,9 @@ from .properties import (  # noqa: F401
 )
 
 skip_on_backends(
+    "toga_android",
+    "toga_iOS",
     "toga_textual",
-    reason="Tree is not implemented on Textual.",
     allow_module_level=True,
 )
 
@@ -113,7 +115,6 @@ def source():
 
 @pytest.fixture
 async def widget(source, on_select_handler, on_activate_handler):
-    skip_on_platforms("iOS", "android")
     return toga.Tree(
         ["A", "B", "C"],
         data=source,
@@ -126,7 +127,6 @@ async def widget(source, on_select_handler, on_activate_handler):
 
 @pytest.fixture
 async def headerless_widget(source, on_select_handler):
-    skip_on_platforms("iOS", "android")
     return toga.Tree(
         columns=[
             AccessorColumn(None, "a"),
@@ -158,7 +158,6 @@ async def headerless_probe(main_window, headerless_widget):
 @pytest.fixture
 async def multiselect_widget(source, on_select_handler):
     # Although Android *has* a table implementation, it needs to be rebuilt.
-    skip_on_platforms("iOS", "android")
     return toga.Tree(
         ["A", "B", "C"],
         data=source,
@@ -185,7 +184,6 @@ async def multiselect_probe(main_window, multiselect_widget):
 test_cleanup = build_cleanup_test(
     toga.Tree,
     kwargs={"columns": ["A", "B", "C"]},
-    skip_platforms=("iOS", "android"),
 )
 
 
@@ -1012,51 +1010,7 @@ async def test_cell_widget(widget, probe):
         probe.assert_cell_content((0, 1), 2, "MISSING!")
 
 
-@pytest.mark.parametrize(
-    "method_name,args,expected_args",
-    [
-        ("clear", {}, {}),
-        ("change", {"item": "item"}, {"item": "item"}),
-        (
-            "insert",
-            {"index": 0, "item": "item"},
-            {"index": 0, "item": "item", "parent": None},
-        ),
-        (
-            "insert",
-            {"index": 0, "item": "item", "parent": "parent"},
-            {"index": 0, "item": "item", "parent": "parent"},
-        ),
-        (
-            "remove",
-            {"index": 0, "item": "item"},
-            {"index": 0, "item": "item", "parent": None},
-        ),
-        (
-            "remove",
-            {"index": 0, "item": "item", "parent": "parent"},
-            {"index": 0, "item": "item", "parent": "parent"},
-        ),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args, expected_args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**expected_args)
-
-
-async def test_peripheral_events(widget, probe, on_activate_handler, other_probe):
+async def test_peripheral_events(widget, probe, other_probe, on_activate_handler):
     """Does the widget implement mouse and keyboard events correctly?"""
     # These tests are needed on the Windows platform and are implemented as
     # pytest.skip() on the platforms macOS, GTK and QT.
