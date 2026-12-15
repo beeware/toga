@@ -33,9 +33,7 @@ async def widget():
     return toga.Button("Hello")
 
 
-test_cleanup = build_cleanup_test(
-    toga.Button, args=("Hello",), skip_platforms=("android",)
-)
+test_cleanup = build_cleanup_test(toga.Button, args=("Hello",))
 
 
 async def test_text(widget, probe):

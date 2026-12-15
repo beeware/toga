@@ -1,10 +1,16 @@
+import asyncio
+import gc
+import socket
+import weakref
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from android import R
 from org.beeware.android import MainActivity
 
 from toga import Group
+from toga_android.app import App
 
 from .dialogs import DialogsMixin
 from .probe import BaseProbe
@@ -153,4 +159,25 @@ class AppProbe(BaseProbe, DialogsMixin):
         pytest.xfail("Status icons not implemented on Android")
 
     async def assert_event_loop(self):
-        pytest.skip("Test not implemented for this platform")
+        # Simulate destroying a second activity without tearing down the testbed.
+        app = App(SimpleNamespace())
+        loop = app.loop
+        previous_loop = asyncio.get_running_loop()
+        loop.run_forever_cooperatively()
+        try:
+            task = loop.create_task(asyncio.sleep(60))
+            loop.run_delayed_tasks()
+            assert not task.done()
+
+            with socket.socket() as reader:
+                loop.add_reader(reader, reader.recv, 1)
+                app.android_onDestroy()
+            assert task.cancelled()
+            assert loop.is_closed()
+        finally:
+            asyncio.events._set_running_loop(previous_loop)
+
+        loop_ref = weakref.ref(loop)
+        del task, loop, app
+        gc.collect()
+        assert loop_ref() is None

@@ -6,6 +6,7 @@ import heapq
 import selectors
 import sys
 import threading
+import weakref
 
 from android.os import Handler, Looper, MessageQueue
 from java import dynamic_proxy
@@ -93,6 +94,17 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         # Schedule any tasks which were added before the loop started.
         self.enqueue_android_wakeup_for_delayed_tasks()
 
+    def shutdown(self):
+        """Stop the activity's loop before Android creates its replacement."""
+        for task in asyncio.all_tasks(self):
+            task.cancel()
+        # Deliver cancellation while this is still the running loop. Never block
+        # the Android UI thread waiting for a task to finish.
+        self.run_delayed_tasks()
+        self.stop()
+        self.enqueue_android_wakeup_for_delayed_tasks()
+        self.close()
+
     def enqueue_android_wakeup_for_delayed_tasks(self):
         """Ask Android to wake us up when delayed tasks are ready to be handled.
 
@@ -100,12 +112,13 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         loop.
         """
         # If we are supposed to stop, actually stop.
-        if self._stopping:  # pragma: no cover
+        if self._stopping:
             self._stopping = False
             self._thread_id = None
             asyncio.events._set_running_loop(None)
             sys.set_asyncgen_hooks(*self._old_agen_hooks)
             # Remove Android event loop interop objects.
+            self.android_interop.handler.removeCallbacksAndMessages(None)
             self.android_interop = None
             return
 
@@ -233,7 +246,9 @@ class AndroidInterop:
         if fn in self._runnable_by_fn:
             return self._runnable_by_fn[fn]
 
-        self._runnable_by_fn[fn] = PythonRunnable(fn)
+        # The dictionary key keeps the callback alive until the loop stops.
+        # A strong reference from the Java Runnable would keep the loop alive.
+        self._runnable_by_fn[fn] = PythonRunnable(weakref.proxy(fn))
         return self._runnable_by_fn[fn]
 
     def call_later(self, fn, timeout_millis):
@@ -297,10 +312,17 @@ class AndroidSelector(selectors.SelectSelector):
         self.register_with_android(key.fd, events)
         return key
 
-    def unregister(self, fileobj):  # pragma: no cover
+    def unregister(self, fileobj):
         key = super().unregister(fileobj)
         self.message_queue.removeOnFileDescriptorEventListener(_create_java_fd(key.fd))
         return key
+
+    def close(self):
+        # Closing the Python selector alone leaves Android watching its descriptors.
+        for fd in list(self.get_map()):
+            self.unregister(fd)
+        self._file_descriptor_event_listener = None
+        super().close()
 
     def reregister_with_android_soon(self, fileobj):
         def _reregister():
@@ -383,7 +405,7 @@ class AndroidSelectorFileDescriptorEventsListener(
 
     def __init__(self, android_selector):
         super().__init__()
-        self.android_selector = android_selector
+        self.android_selector = weakref.proxy(android_selector)
         # Keep a `_debug` flag so that a developer can modify it for more debug
         # printing.
         self._debug = False

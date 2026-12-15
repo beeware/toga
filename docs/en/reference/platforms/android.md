@@ -66,6 +66,8 @@ if toga.backend == "toga_android":
 
 See [Registering implementations at runtime][register-impl-at-runtime] for more details.
 
+Android can recreate the activity when a device setting changes, such as switching to dark mode. This starts a new Toga app. If you override `android_onDestroy()`, call `super().android_onDestroy()` after your cleanup so Toga can cancel pending tasks and close the old event loop.
+
 Each hook receives the same arguments as the underlying `Activity` class. `android_onStart()`, `android_onResume()`, `android_onPause()`, `android_onStop()` and `android_onTopResumedActivityChanged()` already implement behavior required by Toga's cross-platform API (e.g., triggering `on_show`/`on_hide` or `on_gain_focus`/`on_lose_focus` on the window); if you override one of these, call the base implementation to preserve that behavior, as shown in the example above.
 
 The following lifecycle hooks are available:

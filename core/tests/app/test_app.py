@@ -292,6 +292,17 @@ def test_bad_app_creation(kwargs, exc_type, message):
         toga.App(**kwargs)
 
 
+async def test_recreated_app_tasks(app):
+    """A new app doesn't inherit pending tasks from the previous one."""
+    task = app.loop.create_task(asyncio.sleep(0))
+    try:
+        replacement = toga.App(**EXPLICIT_MIN_APP_KWARGS)
+        assert task in app._running_tasks
+        assert task not in replacement._running_tasks
+    finally:
+        await task
+
+
 async def test_app_metadata(monkeypatch):
     """An app can load metadata from the .dist-info file."""
     monkeypatch.setattr(

@@ -1,6 +1,6 @@
 import asyncio
 import warnings
-from typing import ClassVar
+import weakref
 
 from android.content import Context
 from android.graphics.drawable import BitmapDrawable
@@ -29,17 +29,14 @@ from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
 from .screens import Screen as ScreenImpl
+from .widgets.base import suppress_reference_error
 
 
 class TogaApp(dynamic_proxy(IPythonApp)):
-    last_requestcode = -1  # A unique ID for native background requests
-    running_intents: ClassVar[dict] = {}  # currently running Intents
-    permission_requests: ClassVar[dict] = {}  # outstanding permission requests
-    menuitem_mapping: ClassVar[dict] = {}  # maps menuitems to commands
-
     def __init__(self, app):
         super().__init__()
-        self._impl = app
+        # Neither Java nor Python can collect a cycle spanning both runtimes.
+        self._impl = weakref.proxy(app)
         MainActivity.setPythonApp(self)
         self.native = MainActivity.singletonThis
         print("Python app launched & stored in Android Activity class")
@@ -72,7 +69,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         print(f"Toga app: onActivityResult {requestCode=} {resultCode=} {resultData=}")
         try:
             # Retrieve the completion callback; if non-none, invoke it.
-            callback = self.running_intents.pop(requestCode)
+            callback = self._impl.running_intents.pop(requestCode)
             # In theory, the callback can be empty; however, we don't
             # have any practical use for this at present, so the branch
             # is marked no-cover
@@ -90,7 +87,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         )
         try:
             # Retrieve the completion callback and invoke it.
-            callback = self.permission_requests.pop(requestCode)
+            callback = self._impl.permission_requests.pop(requestCode)
             callback(permissions, grantResults)
         except KeyError:  # pragma: no cover
             # This shouldn't happen; we shouldn't get notified of an
@@ -106,7 +103,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
             # This method also fires when opening submenus
             return False
         else:
-            self.menuitem_mapping[itemid].action()
+            self._impl.menuitem_mapping[itemid].action()
             return True
 
     def onPrepareOptionsMenu(self, menu):
@@ -120,7 +117,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         itemid = 1  # 0 is the same as Menu.NONE.
         groupid = 1
         menulist = {}  # dictionary with all menus
-        self.menuitem_mapping.clear()
+        self._impl.menuitem_mapping.clear()
 
         # create option menu
         for cmd in self._impl.interface.commands:
@@ -161,7 +158,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
             menuitem = menugroup.add(groupid, itemid, Menu.NONE, cmd.text)
             menuitem.setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER)
             menuitem.setEnabled(cmd.enabled)
-            self.menuitem_mapping[itemid] = cmd
+            self._impl.menuitem_mapping[itemid] = cmd
             itemid += 1
 
         # Create toolbar actions
@@ -192,7 +189,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
                             self.native.getResources(), cmd.icon._impl.native
                         )
                     )
-                self.menuitem_mapping[itemid] = cmd
+                self._impl.menuitem_mapping[itemid] = cmd
                 itemid += 1
 
         # Display the menu.
@@ -205,10 +202,11 @@ class BackPressedHandler(dynamic_proxy(Function1)):
     # (an interface) in a concrete OnBackPressedCallback instead.
     def __init__(self, impl):
         super().__init__()
-        self.impl = impl
+        self.impl = weakref.proxy(impl)
 
     def invoke(self, callback):
-        self.impl.android_handleOnBackPressed()
+        with suppress_reference_error():
+            self.impl.android_handleOnBackPressed()
         return Unit.INSTANCE
 
 
@@ -224,6 +222,12 @@ class App:
         self.interface._impl = self
         self._listener = None
         self._exiting_presentation = False
+
+        # Keep callbacks with the activity that registered them.
+        self.last_requestcode = -1
+        self.running_intents = {}
+        self.permission_requests = {}
+        self.menuitem_mapping = {}
 
         self.loop = events.AndroidEventLoop()
 
@@ -318,7 +322,8 @@ class App:
         self.interface.current_window.on_hide()
 
     def android_onDestroy(self):
-        """Invoked by `onDestroy()`. No-op by default."""
+        """Invoked by `onDestroy()`. Cancel pending tasks and close the event loop."""
+        self.loop.shutdown()
 
     def android_onTopResumedActivityChanged(
         self, isTopResumedActivity
@@ -495,10 +500,10 @@ class App:
             completes. The callback will be invoked with 2 arguments:
             the result code, and the result data.
         """
-        self._listener.last_requestcode += 1
-        code = self._listener.last_requestcode
+        self.last_requestcode += 1
+        code = self.last_requestcode
 
-        self._listener.running_intents[code] = on_complete
+        self.running_intents[code] = on_complete
 
         self._native_startActivityForResult(activity, code, *options)
 
@@ -521,8 +526,8 @@ class App:
             permissions that were processed, and a second list of the same size,
             containing the grant status of each of those permissions.
         """
-        self._listener.last_requestcode += 1
-        code = self._listener.last_requestcode
+        self.last_requestcode += 1
+        code = self.last_requestcode
 
-        self._listener.permission_requests[code] = on_complete
+        self.permission_requests[code] = on_complete
         self._native_requestPermissions(permissions, code)
