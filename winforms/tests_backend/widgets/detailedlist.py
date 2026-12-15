@@ -26,7 +26,6 @@ SendInput.restype = UINT
 class DetailedListProbe(SimpleProbe):
     native_class = WinForms.Panel
     supports_actions = True
-    row_selected_on_action = True
     supports_refresh = True
 
     def __init__(self, *args, **kwargs):
