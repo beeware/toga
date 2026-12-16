@@ -36,7 +36,7 @@ The native .NET APIs are accessed using [Python.NET](http://pythonnet.github.io)
 
 Dark mode is supported only when running on .NET Core; applications running on .NET Framework 4.x always use light mode. The color mode is configured once at startup and applies for the entirety of the application's runtime. Native dialogs do not yet support dark mode.
 
-By default, `toga-winforms` follows the Windows system theme. You can override the theme manually by setting the `TOGA_WINFORMS_COLOR_MODE` environment variable (case-insensitive) before starting your application:
+By default, `toga-winforms` follows the Windows system theme. You can override the theme manually by setting the `TOGA_WINFORMS_COLOR_MODE` environment variable before starting your application:
 
 - `Dark` forces dark mode.
 - `Light` forces light mode.
