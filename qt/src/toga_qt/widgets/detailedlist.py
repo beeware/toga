@@ -109,7 +109,7 @@ class ListSourceModel(QAbstractListModel):
             # Our user data should always be a tuple of two values.
             # Shouldn't reach this in normal operation, but will if there
             # is an error in a user data source.
-            return (None, None)  # pragma: no cover
+            return ("", "")  # pragma: no cover
         else:
             return None
 
@@ -140,9 +140,7 @@ class DetailedListDelegate(QStyledItemDelegate):
             options.state &= ~QStyle.StateFlag.State_HasFocus
         painter.save()
 
-        title, subtitle = self.impl._format_missing(
-            index.data(Qt.ItemDataRole.UserRole)
-        )
+        title, subtitle = index.data(Qt.ItemDataRole.UserRole)
 
         # Draw the normal item background
         options.widget.style().drawControl(
@@ -272,9 +270,7 @@ class DetailedListDelegate(QStyledItemDelegate):
         self.initStyleOption(options, index)
         style = options.widget.style()
 
-        title, subtitle = self.impl._format_missing(
-            index.data(Qt.ItemDataRole.UserRole)
-        )
+        title, subtitle = index.data(Qt.ItemDataRole.UserRole)
 
         title_font = QFont(options.font)
         title_font.setPointSizeF(title_font.pointSizeF() * 1.20)
@@ -479,11 +475,6 @@ class DetailedList(Widget):
     def _icon_data(self, row):
         icon = self.interface._icon(row)
         return QIcon() if icon is None else icon._impl.native
-
-    def _format_missing(self, user_data):
-        return tuple(
-            x if x is not None else self.interface.missing_value for x in user_data
-        )
 
     def _get_context_menu(self):
         self._menu.clear()

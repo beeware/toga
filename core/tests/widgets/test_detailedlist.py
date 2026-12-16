@@ -290,6 +290,17 @@ def test_row_missing_attributes():
     assert detailedlist._icon(row) is None
 
 
+@pytest.mark.parametrize("value", ["path/to/icon", 42, object()])
+def test_row_icon_not_an_icon(value):
+    """A row whose icon accessor isn't an Icon has no icon."""
+    detailedlist = toga.DetailedList(
+        accessors=("key", "value", "icon"),
+        data=[{"key": "first", "value": 111, "icon": value}],
+    )
+
+    assert detailedlist._icon(detailedlist.data[0]) is None
+
+
 def test_row_values(app):
     """The title, subtitle and icon of a row come from their own accessors."""
     icon = toga.Icon("path/to/icon")

@@ -299,6 +299,13 @@ async def test_row_changes(widget, probe):
     assert probe.row_count == 7
     probe.assert_cell_content(2, "ANEW", "BNEW", icon=red)
 
+    # A value that isn't an Icon is displayed as no icon
+    widget.data[2].c = "not an icon"
+    await probe.redraw("Partial row has an icon that isn't an Icon")
+
+    assert probe.row_count == 7
+    probe.assert_cell_content(2, "ANEW", "BNEW", icon=None)
+
     # Remove all text attributes from the new row
     del widget.data[2].a
     del widget.data[2].b

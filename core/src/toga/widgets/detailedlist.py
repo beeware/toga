@@ -207,8 +207,9 @@ class DetailedList(Widget):
         return self._text(row, self.accessors[1])
 
     def _icon(self, row: Any) -> toga.Icon | None:
-        """The icon to display for a row, or None if the row doesn't provide one."""
-        return getattr(row, self.accessors[2], None)
+        """The icon to display for a row, or None if the row doesn't provide an Icon."""
+        icon = getattr(row, self.accessors[2], None)
+        return icon if isinstance(icon, toga.Icon) else None
 
     @property
     def selection(self) -> Row | None:

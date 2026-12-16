@@ -57,7 +57,7 @@ table = toga.DetailedList(
 
 If the value provided by the title or subtitle accessor is `None`, or the accessor isn't defined, the `missing_value` will be displayed. Any other value will be converted into a string. Only the first line of the text is displayed.
 
-The icon accessor should return an [`Icon`][toga.Icon]. If it returns `None`, or the accessor isn't defined, then no icon will be displayed, but space for the icon will remain in the layout.
+The icon accessor should return an [`Icon`][toga.Icon]. If it returns `None` or any other value that isn't an [`Icon`][toga.Icon], or the accessor isn't defined, then no icon will be displayed, but space for the icon will remain in the layout.
 
 Items in a DetailedList will respond to a primary and secondary action if the `on_primary_action` and `on_secondary_action` handlers are set:
 
