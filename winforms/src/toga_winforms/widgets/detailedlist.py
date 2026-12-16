@@ -486,6 +486,7 @@ class DetailedList(Widget):
                     back_color = SystemColors.Highlight
                 else:
                     back_color = SystemColors.Control
+
                 if in_dark_mode():  # pragma: no-cover-if-netfx
                     text_color = self.native.ForeColor
                     icon_flag = wc.ILD_NORMAL
@@ -496,6 +497,7 @@ class DetailedList(Widget):
                     else:
                         text_color = SystemColors.ControlText
                         icon_flag = wc.ILD_FOCUS
+
                 prev_color = gdi32.SetTextColor(
                     hdc,
                     ColorTranslator.ToWin32(text_color),
