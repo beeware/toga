@@ -132,13 +132,7 @@ class DetailedList(Widget):
         # scrollbar dark colors.
         if in_dark_mode():  # pragma: no-cover-if-netfx
             SetWindowTheme(HWND(self._hwnd), "DarkMode_Explorer", None)
-            SetWindowTheme(
-                HWND(int(self.native.Handle.ToString())),
-                "DarkMode_Explorer",
-                None,
-            )
         else:  # pragma: no-cover-if-netcore
-            # We can't do conditional branch coverage, so we need a no-op else
             pass
 
         # Change the view style to tile.
