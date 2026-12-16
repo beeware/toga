@@ -125,12 +125,6 @@ GetSysColor.restype = DWORD
 GetSysColor.argtypes = [INT]
 
 
-# https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsyscolorbrush
-GetSysColorBrush = user32.GetSysColorBrush
-GetSysColorBrush.restype = HBRUSH
-GetSysColorBrush.argtypes = [INT]
-
-
 # https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
 GetSystemMetrics = user32.GetSystemMetrics
 GetSystemMetrics.restype = INT
