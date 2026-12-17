@@ -88,6 +88,13 @@ class WebView(Widget):
         # https://developer.android.com/reference/androidx/webkit/WebViewAssetLoader
         self._large_content_base_url = f"https://appassets.androidplatform.net/cache/toga/webview-{self.interface.id}/"
 
+    def set_font(self, font):
+        # Web content doesn't use the widget's font, but its text zoom is set from the
+        # system font scale when the WebView is created. Fonts are reapplied when the
+        # font scale changes, so update the text zoom to follow it.
+        font_scale = self.native.getResources().getConfiguration().fontScale
+        self.settings.setTextZoom(round(font_scale * 100))
+
     def __del__(self):  # pragma: nocover
         """Cleaning up the cached files for large content"""
         shutil.rmtree(self._large_content_dir, ignore_errors=True)
