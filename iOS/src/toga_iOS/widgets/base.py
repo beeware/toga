@@ -3,6 +3,7 @@ from abc import abstractmethod
 from rubicon.objc import SEL, objc_method, objc_property
 
 from toga.constants import DECORATIVE
+from toga_iOS.app import App
 from toga_iOS.colors import native_color
 from toga_iOS.constraints import Constraints
 from toga_iOS.libs import UITapGestureRecognizer
@@ -15,6 +16,9 @@ class Widget:
         self._container = None
         self.constraints = None
         self.native = None
+        # How many times the user's preferred text size had changed when the widget's
+        # font was last applied.
+        self._text_size_changes = App._text_size_changes
         self.create()
 
         # Many widgets have a "transparent" background; however, some widgets use
@@ -33,7 +37,19 @@ class Widget:
         pass
 
     def set_window(self, window):
-        pass
+        # A change to the user's preferred text size only reaches widgets that are in a
+        # window, so catch up with any change made while this widget was out of one.
+        if window is not None:
+            self.update_text_size()
+
+    def update_text_size(self):
+        """Reapply the font if the user's preferred text size has changed since it was
+        last applied."""
+        if self._text_size_changes != App._text_size_changes:
+            self._text_size_changes = App._text_size_changes
+            # Font sizes are scaled to the text size when they're loaded, so reapply the
+            # font; this also refreshes the layout.
+            self.interface.style.apply("font_size")
 
     @property
     def container(self):
