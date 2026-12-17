@@ -2,7 +2,7 @@ from unittest.mock import call
 
 import pytest
 
-from toga.colors import rgb
+from toga.colors import ColorSet, rgb
 from toga.fonts import SYSTEM_DEFAULT_FONT_SIZE, Font
 from toga.style.pack import (
     BOLD,
@@ -58,6 +58,33 @@ def test_set_background_color():
     root = ExampleNode("app", style=Pack(background_color=color))
     root.style.apply()
     root._impl.set_background_color.assert_called_once_with(rgb(255, 255, 255))
+
+
+FULL_SET = ColorSet(
+    "#f00", dark="#00f", high_contrast="#0f0", dark_high_contrast="#ff0"
+)
+
+
+@pytest.mark.parametrize(
+    "color_set, dark_mode, high_contrast, expected",
+    [
+        (FULL_SET, False, False, rgb(255, 0, 0)),
+        (FULL_SET, True, False, rgb(0, 0, 255)),
+        (FULL_SET, False, True, rgb(0, 255, 0)),
+        (FULL_SET, True, True, rgb(255, 255, 0)),
+        # A variant that isn't provided falls back to the closest one that is.
+        (ColorSet("#f00", dark="#00f"), True, True, rgb(0, 0, 255)),
+        (ColorSet("#f00"), True, True, rgb(255, 0, 0)),
+        (ColorSet("#f00"), False, True, rgb(255, 0, 0)),
+    ],
+)
+def test_set_color_set(app, monkeypatch, color_set, dark_mode, high_contrast, expected):
+    """A color set applies the variant that matches the app's appearance."""
+    monkeypatch.setattr(app._impl, "get_dark_mode_state", lambda: dark_mode)
+    monkeypatch.setattr(app._impl, "get_high_contrast_state", lambda: high_contrast)
+    root = ExampleNode("app", style=Pack(color=color_set))
+    root.style.apply()
+    root._impl.set_color.assert_called_once_with(expected)
 
 
 @pytest.mark.parametrize(

@@ -10,6 +10,8 @@ from toga_cocoa.libs import (
     NSApplication,
     NSPanel,
     NSWindow,
+    NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 )
 
 from .dialogs import DialogsMixin
@@ -36,6 +38,15 @@ class AppProbe(BaseProbe, DialogsMixin):
         # Prevents erroneous test fails from secondary windows opening as tabs
         NSWindow.allowsAutomaticWindowTabbing = False
         assert isinstance(self.app._impl.native, NSApplication)
+
+    def change_appearance(self):
+        # Send the notifications macOS sends when the user changes dark mode and
+        # Increase Contrast.
+        self.app._impl.native.willChangeValueForKey("effectiveAppearance")
+        self.app._impl.native.didChangeValueForKey("effectiveAppearance")
+        NSWorkspace.sharedWorkspace.notificationCenter.postNotificationName(
+            NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, object=None
+        )
 
     @property
     def config_path(self):

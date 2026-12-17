@@ -4,6 +4,11 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.colors import BLUE, RED, Color, ColorSet
+
+from ..assertions import assert_background_color
+from ..conftest import skip_on_backends
+from ..widgets.probe import get_probe
 
 
 async def test_event_loop(app_probe):
@@ -298,3 +303,27 @@ async def test_dark_mode_state_read(app, app_probe):
 
 async def test_high_contrast_state_read(app):
     assert isinstance(app.high_contrast, (NoneType, bool))
+
+
+async def test_color_set_follows_appearance(
+    app, app_probe, main_window, main_window_probe, monkeypatch
+):
+    """A color set follows a change to dark mode or high contrast."""
+    skip_on_backends(
+        "toga_android",
+        "toga_textual",
+        reason="Android restarts the app instead; Textual can't detect the change",
+    )
+    monkeypatch.setattr(app._impl, "get_dark_mode_state", lambda: False)
+    monkeypatch.setattr(app._impl, "get_high_contrast_state", lambda: False)
+    box = toga.Box(background_color=ColorSet(RED, dark=BLUE))
+    main_window.content = box
+    box_probe = get_probe(box)
+    await main_window_probe.redraw("Box has the default color")
+    assert_background_color(box_probe.background_color, Color.parse(RED))
+
+    # Simulate the user turning dark mode on.
+    monkeypatch.setattr(app._impl, "get_dark_mode_state", lambda: True)
+    app_probe.change_appearance()
+    await main_window_probe.redraw("Box has the dark color")
+    assert_background_color(box_probe.background_color, Color.parse(BLUE))

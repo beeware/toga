@@ -4,7 +4,7 @@ from pathlib import Path
 import PIL.Image
 import pytest
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication, QDialog, QSystemTrayIcon
 from toga_qt.keys import qt_to_toga_key, toga_to_qt_key
 from toga_qt.libs import IS_WAYLAND
@@ -33,6 +33,15 @@ class AppProbe(BaseProbe):
         self.native = self.app._impl.native
         self.impl = self.app._impl
         assert isinstance(QApplication.instance(), QApplication)
+
+    def change_appearance(self):
+        # Send the signals Qt sends when the user changes dark mode and high contrast.
+        style_hints = QGuiApplication.styleHints()
+        style_hints.colorSchemeChanged.emit(Qt.ColorScheme.Dark)
+        if hasattr(style_hints, "accessibility"):
+            style_hints.accessibility().contrastPreferenceChanged.emit(
+                Qt.ContrastPreference.HighContrast
+            )
         # KWin supports this but not mutter which is used in CI.
         if IS_WAYLAND:
             self.supports_current_window_assignment = False
