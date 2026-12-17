@@ -68,6 +68,13 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         self.enqueue_android_wakeup_for_delayed_tasks()
         return ret
 
+    # Override parent `call_at()`, which `call_later()` also uses, to ensure Android
+    # wakes us up to do the delayed task.
+    def call_at(self, when, callback, *args, context=None):
+        ret = super().call_at(when, callback, *args, context=context)
+        self.enqueue_android_wakeup_for_delayed_tasks()
+        return ret
+
     def run_forever_cooperatively(self):
         """Configure the event loop so it is started, doing as little work as possible
         to ensure that. Most Android interop objects are created lazily so that the cost
