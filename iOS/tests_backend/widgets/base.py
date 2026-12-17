@@ -2,7 +2,7 @@ import pytest
 from rubicon.objc import ObjCClass
 
 from toga.constants import DECORATIVE
-from toga_iOS.libs import UIApplication, core_graphics
+from toga_iOS.libs import core_graphics
 
 from ..fonts import FontMixin
 from ..probe import BaseProbe
@@ -120,10 +120,12 @@ class SimpleProbe(BaseProbe, FontMixin):
         assert (self.native.frame.size.width, self.native.frame.size.height) == size
 
         # Allow for the status bar and navigation bar in vertical position
-        statusbar_frame = UIApplication.sharedApplication.statusBarFrame
+        # (the navigation bar sits below the status bar). The deprecated
+        # UIApplication.statusBarFrame can't be used: in a scene-based app it
+        # may be empty.
         nav_controller = self.widget.window._impl.native.rootViewController
         navbar_frame = nav_controller.navigationBar.frame
-        offset = statusbar_frame.size.height + navbar_frame.size.height
+        offset = navbar_frame.origin.y + navbar_frame.size.height
         assert (
             self.native.frame.origin.x,
             self.native.frame.origin.y - offset,
