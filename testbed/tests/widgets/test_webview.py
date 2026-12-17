@@ -10,8 +10,9 @@ import pytest
 import toga
 from toga.style import Pack
 
-from ..conftest import skip_on_backends
+from ..conftest import skip_on_backends, skip_on_platforms
 from .conftest import build_cleanup_test, safe_create
+from .probe import get_probe
 from .properties import (  # noqa: F401
     test_alt_label,
     test_flex_widget_size,
@@ -292,6 +293,34 @@ async def test_evaluate_javascript(widget, probe):
 
         # The resulting value has been converted into Python
         assert result == expected
+
+
+async def test_text_size_change(widget, probe, on_load):
+    """Web content follows a change to the system text size."""
+    skip_on_platforms(
+        "iOS", reason="WKWebView content doesn't follow the system text size"
+    )
+    widget.set_content("https://example.com/", "<p>Some text</p>")
+    await assert_content_change(
+        widget,
+        probe,
+        message="Webview has static content",
+        url="https://example.com/",
+        content="<p>Some text</p>",
+        on_load=on_load,
+    )
+    font_size = "parseFloat(getComputedStyle(document.body).fontSize)"
+    size = await wait_for(widget.evaluate_javascript(font_size), JS_TIMEOUT)
+
+    # Simulate the user doubling their text size; that's done through a font probe.
+    font_probe = get_probe(toga.Label("Text"))
+    font_probe.change_text_size(2)
+    try:
+        await probe.redraw("Text size has doubled")
+        new_size = await wait_for(widget.evaluate_javascript(font_size), JS_TIMEOUT)
+        assert new_size == size * 2
+    finally:
+        font_probe.change_text_size(1)
 
 
 def javascript_error_context(probe):
