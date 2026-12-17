@@ -1,15 +1,33 @@
 from unittest.mock import Mock
 
+from rubicon.objc import NSObject, ObjCClass, objc_method, objc_property
+
 from toga.constants import FlashMode
 from toga_cocoa import libs as cocoa
 from toga_cocoa.hardware.camera import TogaCameraWindow
 from toga_cocoa.libs import (
     AVAuthorizationStatus,
     AVCaptureFlashMode,
+    AVCaptureVideoPreviewLayer,
     AVMediaTypeVideo,
+    NSData,
 )
 
 from ..app import AppProbe
+
+NSError = ObjCClass("NSError")
+
+
+class MockBarcode(NSObject):
+    # A stand-in for AVMetadataMachineReadableCodeObject.
+    stringValue = objc_property()
+
+
+class MockCapturePhoto(NSObject):
+    # A stand-in for AVCapturePhoto.
+    @objc_method
+    def fileDataRepresentation(self):
+        return self.data
 
 
 class CameraProbe(AppProbe):
@@ -40,6 +58,9 @@ class CameraProbe(AppProbe):
             self._mock_camera_1,
             self._mock_camera_2,
         ]
+        self._mock_AVCaptureDevice.defaultDeviceWithMediaType.return_value = (
+            self._mock_camera_1
+        )
 
         def _mock_auth_status(media_type):
             try:
@@ -114,10 +135,36 @@ class CameraProbe(AppProbe):
             TogaCameraWindow, "create_camera_session", _mock_camera_session
         )
 
+        # Mock the capture session used by camera previews, so they can run without
+        # camera hardware. The preview layer must be a real layer, but it doesn't
+        # need a session.
+        monkeypatch.setattr(cocoa, "AVCaptureSession", Mock())
+        monkeypatch.setattr(cocoa, "AVCaptureMetadataOutput", Mock())
+        mock_AVCaptureVideoPreviewLayer = Mock()
+        mock_AVCaptureVideoPreviewLayer.layerWithSession = lambda session: (
+            AVCaptureVideoPreviewLayer.layer()
+        )
+        monkeypatch.setattr(
+            cocoa, "AVCaptureVideoPreviewLayer", mock_AVCaptureVideoPreviewLayer
+        )
+        mock_AVCapturePhotoOutput = Mock()
+        # The camera supports every flash mode.
+        mock_AVCapturePhotoOutput.alloc().init().supportedFlashModes = [0, 1, 2]
+        monkeypatch.setattr(cocoa, "AVCapturePhotoOutput", mock_AVCapturePhotoOutput)
+
+        # A sample photo
+        self.photo = MockCapturePhoto.alloc().init()
+        self.photo.data = NSData.dataWithContentsOfFile(
+            str(self.app.paths.app / "resources/photo.png")
+        )
+
     def cleanup(self):
         # Ensure there are no open camrea preview windows at the end of a test.
         for window in self.app.camera._impl.preview_windows:
             window.interface.close()
+        # Clean up any active scanner
+        if self.app.camera._impl.is_scanning():
+            self.app.camera._impl.stop_scanning()
 
     def known_cameras(self):
         return {
@@ -132,6 +179,7 @@ class CameraProbe(AppProbe):
 
     def disconnect_cameras(self):
         self._mock_AVCaptureDevice.devicesWithMediaType.return_value = []
+        self._mock_AVCaptureDevice.defaultDeviceWithMediaType.return_value = None
 
     def reset_permission(self):
         self._mock_permissions = {}
@@ -229,3 +277,49 @@ class CameraProbe(AppProbe):
                 AVCaptureFlashMode.Off: FlashMode.OFF,
             }[actual]
         )
+
+    async def fail_preview_photo(self, preview, photo):
+        """Simulate the camera failing to take a photo through a preview."""
+        preview._impl.photo_delegate.captureOutput_didFinishProcessingPhoto_error_(
+            None, None, NSError.errorWithDomain("Camera", code=42, userInfo=None)
+        )
+        await self.redraw("Photo failed")
+        return await photo
+
+    async def take_preview_photo(self, preview, photo):
+        """Simulate the camera delivering a photo taken through a preview.
+
+        Returns the image, and the ID and flash mode of the camera that was used.
+        """
+        device = preview._impl.device_input.device
+        flash_mode = self._mock_photoSettings.flashMode
+        preview._impl.photo_delegate.captureOutput_didFinishProcessingPhoto_error_(
+            None, self.photo, None
+        )
+        await self.redraw("Photo taken")
+
+        return (
+            await photo,
+            str(device.uniqueID),
+            {0: FlashMode.OFF, 1: FlashMode.ON, 2: FlashMode.AUTO}[flash_mode],
+        )
+
+    async def wait_for_scan_start(self):
+        # Keep the scan's delegate, so detections can be simulated after the scan
+        # has finished.
+        self._scan_delegate = self.app.camera._impl._scan_delegate
+        await self.redraw("Scanner started", delay=0.1)
+
+    async def simulate_scan_detection(self, content):
+        barcode = MockBarcode.alloc().init()
+        barcode.stringValue = content
+        self._scan_delegate.metadataOutput_didOutputMetadataObjects_fromConnection_(
+            None, [barcode], None
+        )
+        await self.redraw("Barcode detected")
+
+    async def cancel_scan(self):
+        # Press the scanner window's Cancel button.
+        window = self.app.camera._impl._scan_window
+        window.cancel_button._impl.native.performClick(None)
+        await self.redraw("Scan cancelled")
