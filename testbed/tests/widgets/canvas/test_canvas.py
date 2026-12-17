@@ -956,15 +956,46 @@ async def test_reset_transform(canvas, probe):
     assert_reference(probe, "reset_transform", threshold=0.015)
 
     if probe.screenshot_reset_transform:
-        # On iOS and Cocoa, differing coordinate systems mean that resetting transform
-        # can potentially make the on-screen widget look different from the image saved
-        # directly from it. So test a screenshot as well, just to make sure.
+        # On iOS, Cocoa, and Android, differing coordinate systems mean that resetting
+        # transform can potentially make the on-screen widget look different from the
+        # image saved directly from it. So test a screenshot as well, just to make sure.
         screenshot = canvas.window.as_image(format=Image.Image)
         # Resize to correct for screen resolution, then crop to the canvas.
         crop_size = canvas.as_image().width
         screenshot = screenshot.crop((0, 0, crop_size, crop_size)).resize((200, 200))
         print("Transforms also work when saved as an image.")
         assert_reference(probe, "reset_transform", image=screenshot)
+
+
+async def test_window_screenshot_with_margin(canvas, probe):
+    """A Canvas with a non-zero offset is not clipped in a window screenshot (#2208)."""
+    if not probe.screenshot_reset_transform:
+        pytest.skip("Window screenshot transform testing not enabled on this backend")
+
+    margin = 20
+    canvas.style.margin = margin
+    canvas.translate(50, 50)
+    canvas.reset_transform()
+    with canvas.fill(fill_style=REBECCAPURPLE):
+        canvas.rect(0, 0, 40, 40)
+
+    await probe.redraw(
+        "Canvas with margin should render at offset in window screenshot"
+    )
+
+    window_image = canvas.window.as_image(format=Image.Image)
+    canvas_image = canvas.as_image(format=Image.Image)
+
+    scale = canvas_image.width / canvas.layout.content_width
+    left = round(margin * scale)
+    top = round(margin * scale)
+    size = round(40 * scale)
+
+    cropped = window_image.crop((left, top, left + size, top + size))
+    expected = canvas_image.crop((0, 0, size, size))
+
+    for x, y in [(5, 5), (size - 5, 5), (5, size - 5), (size - 5, size - 5)]:
+        assert cropped.getpixel((x, y))[:3] == expected.getpixel((x, y))[:3]
 
 
 @pytest.mark.xfail(

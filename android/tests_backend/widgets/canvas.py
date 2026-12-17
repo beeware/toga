@@ -11,7 +11,7 @@ from .base import SimpleProbe
 
 class CanvasProbe(SimpleProbe):
     native_class = DrawHandlerView
-    screenshot_reset_transform = False
+    screenshot_reset_transform = True
 
     def reference_variant(self, reference):
         if reference in {
