@@ -48,7 +48,7 @@ if NavigationBarView is not None:  # pragma: no branch
             with suppress_reference_error():
                 for index, option in enumerate(self.impl.options):
                     if option.menu_item == item:
-                        self.impl.set_current_tab_index(index, programmatic=False)
+                        self.impl.set_current_tab_index(index)
                         return True
 
             return False  # pragma: no cover
@@ -239,13 +239,14 @@ class OptionContainer(Widget, Container):
         # One of the tabs has to be selected
         return None  # pragma: no cover
 
-    def set_current_tab_index(self, index, programmatic=True):
+    def set_current_tab_index(self, index):
         if index < self.max_items:
             option = self.options[index]
             self.set_content(option.widget)
             option.widget.interface.refresh()
-            if programmatic:
-                option.menu_item.setChecked(True)
+            # If the user tapped the tab, Android won't check the item until after the
+            # listener returns, so current_tab would be out of date in on_select.
+            option.menu_item.setChecked(True)
             self.interface.on_select()
         else:
             warnings.warn(
