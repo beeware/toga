@@ -1,3 +1,5 @@
+import asyncio
+from threading import Event
 from unittest.mock import Mock
 
 import pytest
@@ -135,6 +137,23 @@ async def test_back_callback(app, monkeypatch):
         app._impl.back_callback.setEnabled(False)
 
     hook.assert_called_once_with()
+
+
+async def test_call_later_from_native_callback(app):
+    """On Android, a native callback can schedule a timer on an idle event loop"""
+    if toga.platform.current_platform != "android":
+        pytest.skip("Waking the event loop from a native callback is Android-specific")
+
+    called = Event()
+
+    # Delay the native callback so that the event loop is idle when it runs.
+    app.loop.android_interop.call_later(
+        lambda: app.loop.call_later(0.1, called.set), 100
+    )
+
+    # Wait on another thread, because waiting on the event loop would wake it up,
+    # causing the timer to run.
+    assert await asyncio.to_thread(called.wait, 5)
 
 
 async def test_device_rotation(app, app_probe):
