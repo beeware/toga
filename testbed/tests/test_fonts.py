@@ -18,7 +18,7 @@ from toga.fonts import (
     Font,
 )
 
-from .conftest import skip_on_backends, xfail_on_platforms
+from .conftest import skip_on_backends
 
 skip_on_backends(
     "toga_textual",
@@ -252,9 +252,6 @@ async def test_text_size_change(widget: toga.Label, font_probe, main_window):
 
     # A widget that's out of a window when the text size changes follows the change
     # when it's put back in a window.
-    xfail_on_platforms(
-        "iOS", reason="Widgets out of a window don't follow text size changes on iOS"
-    )
     box = main_window.content
     main_window.content = toga.Box()
     font_probe.change_text_size(2)
