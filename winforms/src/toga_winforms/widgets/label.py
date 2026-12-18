@@ -14,6 +14,8 @@ class Label(Widget):
         self.native = WinForms.Label()
         self._default_background_color = Color.Transparent
         self.native.AutoSizeMode = WinForms.AutoSizeMode.GrowAndShrink
+        # If the label is narrower than its text, end the text with "…".
+        self.native.AutoEllipsis = True
 
     def set_text_align(self, value):
         self.native.TextAlign = TextAlignment(value)

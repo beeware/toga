@@ -14,6 +14,8 @@ class Button(Widget):
     def create(self):
         self.native = WinForms.Button()
         self.native.AutoSizeMode = WinForms.AutoSizeMode.GrowAndShrink
+        # If the button is narrower than its text, end the text with "…".
+        self.native.AutoEllipsis = True
         self.native.Click += WeakrefCallable(self.winforms_click)
 
         self._icon = None

@@ -2,7 +2,7 @@ from travertino.size import at_least
 
 from toga.colors import TRANSPARENT
 
-from ..libs import GTK_VERSION, Gtk
+from ..libs import GTK_VERSION, Gtk, Pango
 from .base import Widget
 
 
@@ -22,6 +22,11 @@ class Button(Widget):
     def set_text(self, text):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
             self.native.set_label(text)
+            # Setting the text replaces the button's content. Without an icon, the
+            # content is a label; if the button is narrower than its text, end the
+            # text with "…".
+            if self._icon is None:
+                self.native.get_child().set_ellipsize(Pango.EllipsizeMode.END)
         else:  # pragma: no-cover-if-gtk3
             # Detects the case where the text is being set as ""
             # to be cleared.  The interface layer always sets
@@ -31,6 +36,8 @@ class Button(Widget):
                 return
             self.native.set_label(text)
             self._label = self.native.get_child()
+            # If the button is narrower than its text, end the text with "…".
+            self._label.set_ellipsize(Pango.EllipsizeMode.END)
 
     def get_icon(self):
         return self._icon
@@ -70,7 +77,9 @@ class Button(Widget):
             width = self.native.get_preferred_width()
             height = self.native.get_preferred_height()
 
-            self.interface.intrinsic.width = at_least(width[0])
+            # Use the preferred width rather than the minimum width, because the
+            # ellipsis lets the button shrink to a minimum of just 3 dots.
+            self.interface.intrinsic.width = at_least(width[1])
             self.interface.intrinsic.height = height[1]
         else:  # pragma: no-cover-if-gtk3
             # print(
@@ -79,9 +88,11 @@ class Button(Widget):
             #     self.native.get_preferred_size()[0].width,
             #     self.native.get_preferred_size()[0].height,
             # )
-            min_size, size = self.native.get_preferred_size()
+            _, size = self.native.get_preferred_size()
 
-            self.interface.intrinsic.width = at_least(min_size.width)
+            # Use the preferred width rather than the minimum width, because the
+            # ellipsis lets the button shrink to a minimum of just 3 dots.
+            self.interface.intrinsic.width = at_least(size.width)
             self.interface.intrinsic.height = size.height
 
     def gtk_clicked(self, event):

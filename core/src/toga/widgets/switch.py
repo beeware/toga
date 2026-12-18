@@ -19,6 +19,8 @@ class OnChangeHandler(Protocol):
 
 
 class Switch(Widget):
+    _supports_overflow = True
+
     def __init__(
         self,
         text: str,

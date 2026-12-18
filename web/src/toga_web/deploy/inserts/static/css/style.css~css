@@ -103,8 +103,36 @@ main.toga.window > .container {
 }
 
 /***** Label **********************************************************/
+/* If the label is narrower than its text, end the text with "…". Clip,
+   rather than hide, the overflow, so the label is still as wide as its
+   text unless it has a min-width. */
 .toga .label {
     white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
+}
+
+/***** Button *********************************************************/
+/* If the button is narrower than its text, end the text with "…". */
+.toga wa-button::part(label) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/***** Switch *********************************************************/
+/* If the switch is narrower than its text, end the text with "…". */
+.toga wa-switch::part(label) {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/***** Selection ******************************************************/
+/* If the selection is narrower than its text, end the text with "…". */
+.toga wa-select::part(display-input) {
+    text-overflow: ellipsis;
 }
 
 /***** ActivityIndicator *********************************************/

@@ -1,12 +1,28 @@
-from PySide6.QtWidgets import QCheckBox
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QCheckBox, QStyle, QStyleOptionButton, QStylePainter
 from travertino.size import at_least
 
 from .base import Widget
 
 
+class TogaCheckBox(QCheckBox):
+    def paintEvent(self, event):
+        # Draw the check box as Qt does, but if it's narrower than its text, end the
+        # text with "…".
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        rect = self.style().subElementRect(
+            QStyle.SubElement.SE_CheckBoxContents, option, self
+        )
+        option.text = self.fontMetrics().elidedText(
+            option.text, Qt.TextElideMode.ElideRight, rect.width()
+        )
+        QStylePainter(self).drawControl(QStyle.ControlElement.CE_CheckBox, option)
+
+
 class Switch(Widget):
     def create(self):
-        self.native = QCheckBox()
+        self.native = TogaCheckBox()
         self.native.setText("\u200b")
         self.native.setMinimumHeight(self.native.sizeHint().height())
         self.native.setText("")

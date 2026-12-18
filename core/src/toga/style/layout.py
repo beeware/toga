@@ -150,15 +150,25 @@ class PackLogic(BaseStyle):
         if (self.width == NONE and self.direction == ROW) or (
             self.height == NONE and self.direction == COLUMN
         ):
-            css.append(f"flex: {self.flex} 0 auto;")
+            # A flexible widget's size starts from nothing, and grows into its share
+            # of the space; a widget without flex is as big as its content.
+            css.append(f"flex: {self.flex} 0 {'0' if self.flex else 'auto'};")
 
         # width/flex
         if self.width != NONE:
             css.append(f"width: {self.width}px;")
 
+        # min_width
+        if self.min_width != NONE:
+            css.append(f"min-width: {self.min_width}px;")
+
         # height/flex
         if self.height != NONE:
             css.append(f"height: {self.height}px;")
+
+        # min_height
+        if self.min_height != NONE:
+            css.append(f"min-height: {self.min_height}px;")
 
         # align_items
         if self.align_items:
@@ -238,6 +248,23 @@ class PackLogic(BaseStyle):
         node.layout.content_left = self.margin_left
         node.layout.content_right = self.margin_right
 
+    def _min_intrinsic(self, name: str) -> int:
+        """The smallest size the node can have along an axis, if its intrinsic size on
+        that axis is flexible.
+
+        This is normally the intrinsic size. A `min_width` or `min_height` replaces it
+        if the node supports overflow, and raises it if not. Raises AttributeError if
+        the intrinsic size is fixed.
+        """
+        node = self._applicator.node
+        intrinsic = getattr(node.intrinsic, name).value
+        minimum = self[f"min_{name}"]
+        if minimum == NONE:
+            return intrinsic
+        if node._supports_overflow:
+            return minimum
+        return max(minimum, intrinsic)
+
     def _layout_node(
         self,
         alloc_width: int,
@@ -272,7 +299,7 @@ class PackLogic(BaseStyle):
             if node.intrinsic.width is not None:
                 # self._debug(f"INTRINSIC WIDTH {node.intrinsic.width}")
                 try:
-                    min_width = node.intrinsic.width.value
+                    min_width = self._min_intrinsic("width")
                     available_width = max(available_width, min_width)
                 except AttributeError:
                     available_width = node.intrinsic.width
@@ -298,7 +325,7 @@ class PackLogic(BaseStyle):
             if node.intrinsic.height is not None:
                 # self._debug(f"INTRINSIC HEIGHT {node.intrinsic.height}")
                 try:
-                    min_height = node.intrinsic.height.value
+                    min_height = self._min_intrinsic("height")
                     available_height = max(available_height, min_height)
                 except AttributeError:
                     available_height = node.intrinsic.height
@@ -330,6 +357,15 @@ class PackLogic(BaseStyle):
             width = available_width
             height = available_height
             # self._debug(f"NO CHILDREN {min_width=} {width=} {min_height=} {height=}")
+
+        # A node is never smaller than its min_width or min_height, even if its content
+        # is, such as a row of narrow children.
+        if self.min_width != NONE:
+            width = max(width, self.min_width)
+            min_width = max(min_width, self.min_width)
+        if self.min_height != NONE:
+            height = max(height, self.min_height)
+            min_height = max(min_height, self.min_height)
 
         # If an explicit width/height was given, that specification
         # overrides the width/height evaluated by the layout of children
@@ -453,9 +489,10 @@ class PackLogic(BaseStyle):
                         flex_total += child.style.flex
                         # Final child content size will be computed in pass 2, after the
                         # amount of flexible space is known. For now, set an initial
-                        # content main-axis size based on the intrinsic size, which
-                        # will be the minimum possible allocation.
-                        child_content_main = getattr(child.intrinsic, main_name).value
+                        # content main-axis size based on the intrinsic size (or a
+                        # min_width or min_height), which will be the minimum possible
+                        # allocation.
+                        child_content_main = child.style._min_intrinsic(main_name)
                         min_child_content_main = child_content_main
 
                         min_flex += (
@@ -468,9 +505,15 @@ class PackLogic(BaseStyle):
                         #     f"- intrinsic non-flex {main_name} "
                         #     f"{getattr(child.intrinsic, main_name)=}"
                         # )
+                        # A child without flex is never smaller than its content, even
+                        # if it has a smaller min_width or min_height.
                         child.style._layout_node_in_direction(
                             direction=self.direction,
-                            alloc_main=0,
+                            alloc_main=(
+                                child.style[f"margin_{main_start}"]
+                                + getattr(child.intrinsic, main_name).value
+                                + child.style[f"margin_{main_end}"]
+                            ),
                             alloc_cross=available_cross,
                             use_all_main=False,
                             use_all_cross=child.style.direction == self.direction,
@@ -558,12 +601,13 @@ class PackLogic(BaseStyle):
                 if child.style.flex and child_intrinsic_main is not None:
                     try:
                         ideal_main = quantum * child.style.flex
-                        if child_intrinsic_main.value > ideal_main:
+                        child_min_main = child.style._min_intrinsic(main_name)
+                        if child_min_main > ideal_main:
                             # self._debug(f"- {child} overflows ideal main dimension")
                             flex_total -= child.style.flex
                             min_flex -= (
                                 child.style[f"margin_{main_start}"]
-                                + child_intrinsic_main.value
+                                + child_min_main
                                 + child.style[f"margin_{main_end}"]
                             )
                     except AttributeError:
@@ -589,9 +633,10 @@ class PackLogic(BaseStyle):
             elif child.style.flex:
                 if getattr(child.intrinsic, main_name) is not None:
                     try:
+                        child_min_main = child.style._min_intrinsic(main_name)
                         child_alloc_main = (
                             child.style[f"margin_{main_start}"]
-                            + getattr(child.intrinsic, main_name).value
+                            + child_min_main
                             + child.style[f"margin_{main_end}"]
                         )
                         ideal_main = quantum * child.style.flex
@@ -626,12 +671,12 @@ class PackLogic(BaseStyle):
                         # )
                         main = (
                             main
-                            - getattr(child.intrinsic, main_name).value
+                            - child_min_main
                             + getattr(child.layout, f"content_{main_name}")
                         )
                         min_main = (
                             min_main
-                            - getattr(child.intrinsic, main_name).value
+                            - child_min_main
                             + getattr(child.layout, f"min_content_{main_name}")
                         )
                     except AttributeError:

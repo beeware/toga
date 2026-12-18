@@ -22,6 +22,8 @@ class OnPressHandler(Protocol):
 
 
 class Button(Widget):
+    _supports_overflow = True
+
     def __init__(
         self,
         text: str | None = None,

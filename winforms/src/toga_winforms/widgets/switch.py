@@ -12,6 +12,8 @@ from .base import Widget
 class Switch(Widget):
     def create(self):
         self.native = WinForms.CheckBox()
+        # If the switch is narrower than its text, end the text with "…".
+        self.native.AutoEllipsis = True
         self._default_background_color = Color.Transparent
         self.native.CheckedChanged += WeakrefCallable(self.winforms_checked_changed)
 

@@ -6,6 +6,7 @@ from toga_cocoa.libs import (
     NSBezelStyle,
     NSButton,
     NSColor,
+    NSLineBreakMode,
     NSOffState,
     NSOnState,
     NSSwitchButton,
@@ -34,6 +35,8 @@ class Switch(Widget):
 
         self.native.bezelStyle = NSBezelStyle.Rounded
         self.native.setButtonType(NSSwitchButton)
+        # If the switch is narrower than its text, end the text with "…".
+        self.native.lineBreakMode = NSLineBreakMode.byTruncatingTail
         self.native.target = self.native
         self.native.action = SEL("onPress:")
 

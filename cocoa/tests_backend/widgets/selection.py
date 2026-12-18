@@ -14,6 +14,11 @@ class SelectionProbe(SimpleProbe):
         pass
 
     @property
+    def width(self):
+        # The frame includes the bezel's insets; Toga lays out the alignment rect.
+        return self.native.alignmentRectForFrame(self.native.frame).size.width
+
+    @property
     def text_align(self):
         xfail("Can't change the text alignment of Selection on macOS")
 

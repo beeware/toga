@@ -4,6 +4,8 @@ from travertino.size import at_least
 from toga.constants import DECORATIVE
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
+    NSLayoutPriority,
+    NSLineBreakByTruncatingTail,
     UIControlEventValueChanged,
     UILabel,
     UILayoutConstraintAxis,
@@ -40,6 +42,13 @@ class Switch(Widget):
         self.native.spacing = self.SPACING
 
         self.native_label = UILabel.alloc().init()
+        # If the switch is narrower than its text, shrink the label, rather than the
+        # switch, and end the text with "…".
+        self.native_label.lineBreakMode = NSLineBreakByTruncatingTail
+        self.native_label.setContentCompressionResistancePriority(
+            NSLayoutPriority.DefaultLow.value,
+            forAxis=UILayoutConstraintAxis.Horizontal,
+        )
 
         self.native_switch = TogaSwitch.alloc().init()
         self.native_switch.interface = self.interface

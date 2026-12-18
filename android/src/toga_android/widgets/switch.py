@@ -1,6 +1,7 @@
 import weakref
 from decimal import ROUND_UP
 
+from android.text import TextUtils
 from android.view import View
 from android.widget import CompoundButton
 from java import dynamic_proxy
@@ -35,6 +36,8 @@ class Switch(TextViewWidget, ContainedWidget):
 
         self.native = MaterialSwitch(self._native_activity)
         self.native.setOnCheckedChangeListener(OnCheckedChangeListener(self))
+        # If the switch is narrower than its text, end the text with "…".
+        self.native.setEllipsize(TextUtils.TruncateAt.END)
         self.cache_textview_defaults()
 
     def get_text(self):
@@ -48,6 +51,8 @@ class Switch(TextViewWidget, ContainedWidget):
         # is required to get the text to truly **use** one single line!
         self.native.setSingleLine(False)
         self.native.setText(str(text))
+        # Ellipsizing needs a line limit; allow one line per line of text.
+        self.native.setMaxLines(len(str(text).split("\n")))
 
     def get_value(self):
         return self.native.isChecked()
