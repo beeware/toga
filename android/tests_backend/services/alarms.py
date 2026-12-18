@@ -5,11 +5,11 @@ from android.app import Activity
 from android.content import Intent
 from org.beeware.android import AlarmReceiver
 
-import toga_android.alarms
-from toga_android.alarms import ALARM_ID_EXTRA, POST_NOTIFICATIONS
+import toga_android.services.alarms
 from toga_android.app import NewIntentListener
+from toga_android.services.alarms import ALARM_ID_EXTRA, POST_NOTIFICATIONS
 
-from .hardware.hardware import HardwareProbe
+from ..hardware.hardware import HardwareProbe
 
 EXACT_ALARM_SETTINGS = "android.settings.REQUEST_SCHEDULE_EXACT_ALARM"
 FULL_SCREEN_SETTINGS = "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT"
@@ -25,7 +25,9 @@ class AlarmsProbe(HardwareProbe):
         super().__init__(monkeypatch, app_probe)
 
         self.receiver = Mock()
-        monkeypatch.setattr(toga_android.alarms, "AlarmReceiver", self.receiver)
+        monkeypatch.setattr(
+            toga_android.services.alarms, "AlarmReceiver", self.receiver
+        )
 
         # The alarm permissions, and whether the user will grant them in Settings.
         self._exact_alarms = False

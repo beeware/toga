@@ -28,9 +28,9 @@ from toga.command import Group, Separator
 from toga.dialogs import InfoDialog
 from toga_android.libs.webbrowser import register_webbrowser
 
-from .alarms import ALARM_ID_EXTRA
 from .libs import events
 from .screens import Screen as ScreenImpl
+from .services.alarms import ALARM_ID_EXTRA
 
 
 class TogaApp(dynamic_proxy(IPythonApp)):

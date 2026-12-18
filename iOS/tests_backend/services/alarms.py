@@ -20,7 +20,7 @@ from toga_iOS.libs import (
     UNNotificationPresentationOptions,
 )
 
-from .app import AppProbe
+from ..app import AppProbe
 
 LEVELS = {
     UNNotificationInterruptionLevel.Passive: "PASSIVE",

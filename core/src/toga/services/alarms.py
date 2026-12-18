@@ -47,8 +47,8 @@ class Notification:
     """A notification to show to the user.
 
     A notification is an immutable value. Give one to
-    [`Alarms.schedule()`][toga.alarms.Alarms.schedule] to show it when the alarm
-    comes due.
+    [`Alarms.schedule()`][toga.services.alarms.Alarms.schedule] to show it when the
+    alarm comes due.
     """
 
     title: str
@@ -78,8 +78,9 @@ class OnAlarmHandler(Protocol):
 class Alarm:
     """An alarm that has been scheduled.
 
-    Alarms are created by [`Alarms.schedule()`][toga.alarms.Alarms.schedule]; don't
-    create them directly.
+    Alarms are created by
+    [`Alarms.schedule()`][toga.services.alarms.Alarms.schedule]; don't create them
+    directly.
     """
 
     def __init__(

@@ -1,6 +1,6 @@
 from toga.constants import NotificationLevel
 
-from .utils import LoggedObject
+from ..utils import LoggedObject
 
 
 class Alarms(LoggedObject):

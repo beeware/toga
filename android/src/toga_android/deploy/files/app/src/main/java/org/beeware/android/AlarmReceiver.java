@@ -62,7 +62,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         MainActivity activity = MainActivity.singletonThis;
         if (activity != null && !activity.isDestroyed()) {
             Python.getInstance()
-                .getModule("toga_android.alarms")
+                .getModule("toga_android.services.alarms")
                 .callAttr("alarm_fired", id);
         }
     }
