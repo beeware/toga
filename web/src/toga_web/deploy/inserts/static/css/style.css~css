@@ -120,6 +120,15 @@ main.toga.window > .container {
     text-overflow: ellipsis;
 }
 
+/***** Switch *********************************************************/
+/* If the switch is narrower than its text, end the text with "…". */
+.toga wa-switch::part(label) {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /***** Selection ******************************************************/
 /* If the selection is narrower than its text, end the text with "…". */
 .toga wa-select::part(display-input) {

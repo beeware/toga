@@ -165,8 +165,8 @@ class Pack(PackLogic):
     A widget is never narrower than its `min_width`. With a value of `"none"`, a widget
     is never narrower than its content.
 
-    Some widgets can also be narrower than their content. Labels, buttons and
-    selections end their text with "…". Text inputs, number inputs, multiline text
+    Some widgets can also be narrower than their content. Labels, buttons, selections
+    and switches end their text with "…". Text inputs, number inputs, multiline text
     inputs, sliders, progress bars, tables, trees, detailed lists, web views, map
     views, canvases and scroll containers scroll, or work at any width. For these
     widgets, an integer value replaces the content's width as the widget's minimum. In
