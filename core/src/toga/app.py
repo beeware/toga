@@ -27,9 +27,9 @@ if TYPE_CHECKING:
     from toga.hardware.camera import Camera
     from toga.hardware.location import Location
     from toga.icons import IconContentT
-    from toga.push import OnPushHandler, Push, PushMessage
     from toga.screens import Screen
     from toga.services.alarms import Alarm, Alarms, OnAlarmHandler
+    from toga.services.push import OnPushHandler, Push, PushMessage
     from toga.widgets.base import Widget
 
 
@@ -803,7 +803,7 @@ class App:
         except AttributeError:
             # Instantiate the push service for this app on first access. This will
             # raise an exception if the platform doesn't implement the Push API.
-            from .push import Push
+            from .services.push import Push
 
             self._push = Push(self)
             return self._push

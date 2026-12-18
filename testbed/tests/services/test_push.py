@@ -18,7 +18,7 @@ async def push_probe(monkeypatch, app, app_probe):
     # Registering asks for notification permission if the app doesn't have it.
     monkeypatch.setattr(app.alarms._impl, "has_permission", Mock(return_value=True))
     vars(app).pop("_push", None)
-    module = import_module("tests_backend.push")
+    module = import_module("tests_backend.services.push")
     yield module.PushProbe(monkeypatch, app_probe)
     vars(app).pop("_push", None)
 

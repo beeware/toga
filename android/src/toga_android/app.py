@@ -30,9 +30,9 @@ from toga.dialogs import InfoDialog
 from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
-from .push import MESSAGE_ID_EXTRA, received_message, tapped_message
 from .screens import Screen as ScreenImpl
 from .services.alarms import ALARM_ID_EXTRA
+from .services.push import MESSAGE_ID_EXTRA, received_message, tapped_message
 
 
 class TogaApp(dynamic_proxy(IPythonApp)):

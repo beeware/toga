@@ -64,7 +64,6 @@ Font = "toga_iOS.fonts:Font"
 Icon = "toga_iOS.icons:Icon"
 Image = "toga_iOS.images:Image"
 Paths = "toga_iOS.paths:Paths"
-Push = "toga_iOS.push:Push"
 native_color = "toga_iOS.colors:native_color"
 dialogs = "toga_iOS.dialogs"
 resources = "toga_iOS.resources"
@@ -75,6 +74,7 @@ Location = "toga_iOS.hardware.location:Location"
 
 # Services
 Alarms = "toga_iOS.services.alarms:Alarms"
+Push = "toga_iOS.services.push:Push"
 
 # Status Icons
 MenuStatusIcon = "toga_iOS.statusicons:MenuStatusIcon"

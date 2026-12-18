@@ -8,7 +8,7 @@ The server has three jobs:
 2. Choose which of those devices should get a message: all of them, or only some.
 3. Send the message to each of those devices, through Apple Push Notification service (APNs) for iOS, or Firebase Cloud Messaging (FCM) for Android.
 
-Your app also needs to be configured for push messages, as described in the notes of the [push messages reference](../reference/api/application/push.md).
+Your app also needs to be configured for push messages, as described in the notes of the [push messages reference](../reference/api/services/push.md).
 
 ## Get the keys
 

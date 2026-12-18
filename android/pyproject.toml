@@ -64,7 +64,6 @@ Font = "toga_android.fonts:Font"
 Icon = "toga_android.icons:Icon"
 Image = "toga_android.images:Image"
 Paths = "toga_android.paths:Paths"
-Push = "toga_android.push:Push"
 dialogs = "toga_android.dialogs"
 resources = "toga_android.resources"
 
@@ -74,6 +73,7 @@ Location = "toga_android.hardware.location:Location"
 
 # Services
 Alarms = "toga_android.services.alarms:Alarms"
+Push = "toga_android.services.push:Push"
 
 # Status Icons
 MenuStatusIcon = "toga_android.statusicons:MenuStatusIcon"

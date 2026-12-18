@@ -48,8 +48,8 @@ Showing notifications requires permission from the user. The first time the app 
 
 ## Reference
 
-::: toga.push.Push
+::: toga.services.push.Push
 
 ::: toga.PushMessage
 
-::: toga.push.OnPushHandler
+::: toga.services.push.OnPushHandler

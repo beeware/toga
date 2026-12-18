@@ -63,7 +63,6 @@ Font = "toga_dummy.fonts:Font"
 Icon = "toga_dummy.icons:Icon"
 Image = "toga_dummy.images:Image"
 Paths = "toga_dummy.paths:Paths"
-Push = "toga_dummy.push:Push"
 dialogs = "toga_dummy.dialogs"
 resources = "toga_dummy.resources"
 
@@ -73,6 +72,7 @@ Location = "toga_dummy.hardware.location:Location"
 
 # Services
 Alarms = "toga_dummy.services.alarms:Alarms"
+Push = "toga_dummy.services.push:Push"
 
 # Status Icons
 MenuStatusIcon = "toga_dummy.statusicons:MenuStatusIcon"

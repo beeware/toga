@@ -3,12 +3,12 @@ from unittest.mock import Mock
 
 from android.content import Intent
 
-import toga_android.push
+import toga_android.services.push
 from toga.constants import PushDelivery
 from toga_android.app import NewIntentListener
-from toga_android.push import MESSAGE_ID_EXTRA
+from toga_android.services.push import MESSAGE_ID_EXTRA
 
-from .app import AppProbe
+from ..app import AppProbe
 
 
 class PushProbe(AppProbe):
@@ -18,7 +18,7 @@ class PushProbe(AppProbe):
     def __init__(self, monkeypatch, app_probe):
         super().__init__(app_probe.app)
         self.service = Mock()
-        monkeypatch.setattr(toga_android.push, "PushService", self.service)
+        monkeypatch.setattr(toga_android.services.push, "PushService", self.service)
 
     @property
     def registrations(self):

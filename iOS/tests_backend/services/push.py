@@ -18,8 +18,8 @@ from toga_iOS.libs import (
     UNPushNotificationTrigger,
 )
 
-from .app import AppProbe
-from .services.alarms import notification_response
+from ..app import AppProbe
+from .alarms import notification_response
 
 NSError = ObjCClass("NSError")
 
