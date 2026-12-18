@@ -187,6 +187,27 @@ class Pack(PackLogic):
     The final height for the box may be larger, if the children of the box cannot fit
     inside the specified space.
     """
+    min_height: str | int = validated_property(NONE, integer=True, initial=NONE)
+    """The minimum height for a widget, in [CSS pixels][css-units].
+
+    **Allowed values:** an integer or `"none"`
+
+    **Default value:** `"none"`
+
+    A widget is never shorter than its `min_height`. With a value of `"none"`, a widget
+    is never shorter than its content.
+
+    Multiline text inputs, tables, trees, detailed lists, web views, map views,
+    canvases and scroll containers can also be shorter than their content, because
+    they scroll, or work at any height. For these widgets, an integer value replaces
+    the content's height as the widget's minimum. In a row, such a widget takes the
+    height of the row, even if its content is taller. In a column, it shares the
+    column's height with its siblings if it has a `flex` value; without a `flex` value,
+    it is as tall as its content.
+
+    Other widgets are never shorter than their content, so a `min_height` can only make
+    them taller.
+    """
     flex: float = validated_property(number=True, initial=0)
     """A weighting that is used to compare this box with its siblings when allocating
     remaining space in a box.

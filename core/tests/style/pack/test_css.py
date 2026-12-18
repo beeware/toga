@@ -141,6 +141,12 @@ from toga.style.pack import (
             "flex-direction: row; flex: 0.0 0 auto; min-width: 0px;",
             id="min-width-0",
         ),
+        # Minimum height
+        pytest.param(
+            Pack(min_height=0),
+            "flex-direction: row; flex: 0.0 0 auto; min-height: 0px;",
+            id="min-height-0",
+        ),
         pytest.param(
             Pack(direction=COLUMN, width=NONE),
             "flex-direction: column; flex: 0.0 0 auto;",

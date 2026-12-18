@@ -166,6 +166,10 @@ class PackLogic(BaseStyle):
         if self.height != NONE:
             css.append(f"height: {self.height}px;")
 
+        # min_height
+        if self.min_height != NONE:
+            css.append(f"min-height: {self.min_height}px;")
+
         # align_items
         if self.align_items:
             css.append(f"align-items: {self.align_items};")
@@ -248,13 +252,13 @@ class PackLogic(BaseStyle):
         """The smallest size the node can have along an axis, if its intrinsic size on
         that axis is flexible.
 
-        This is normally the intrinsic size. A `min_width` replaces it if the node
-        supports overflow, and raises it if not. Raises AttributeError if the intrinsic
-        size is fixed.
+        This is normally the intrinsic size. A `min_width` or `min_height` replaces it
+        if the node supports overflow, and raises it if not. Raises AttributeError if
+        the intrinsic size is fixed.
         """
         node = self._applicator.node
         intrinsic = getattr(node.intrinsic, name).value
-        minimum = self.min_width if name == "width" else NONE
+        minimum = self[f"min_{name}"]
         if minimum == NONE:
             return intrinsic
         if node._supports_overflow:
@@ -321,7 +325,7 @@ class PackLogic(BaseStyle):
             if node.intrinsic.height is not None:
                 # self._debug(f"INTRINSIC HEIGHT {node.intrinsic.height}")
                 try:
-                    min_height = node.intrinsic.height.value
+                    min_height = self._min_intrinsic("height")
                     available_height = max(available_height, min_height)
                 except AttributeError:
                     available_height = node.intrinsic.height
@@ -354,11 +358,14 @@ class PackLogic(BaseStyle):
             height = available_height
             # self._debug(f"NO CHILDREN {min_width=} {width=} {min_height=} {height=}")
 
-        # A node is never narrower than its min_width, even if its content is, such as
-        # a row of narrow children.
+        # A node is never smaller than its min_width or min_height, even if its content
+        # is, such as a row of narrow children.
         if self.min_width != NONE:
             width = max(width, self.min_width)
             min_width = max(min_width, self.min_width)
+        if self.min_height != NONE:
+            height = max(height, self.min_height)
+            min_height = max(min_height, self.min_height)
 
         # If an explicit width/height was given, that specification
         # overrides the width/height evaluated by the layout of children
@@ -483,7 +490,8 @@ class PackLogic(BaseStyle):
                         # Final child content size will be computed in pass 2, after the
                         # amount of flexible space is known. For now, set an initial
                         # content main-axis size based on the intrinsic size (or a
-                        # min_width), which will be the minimum possible allocation.
+                        # min_width or min_height), which will be the minimum possible
+                        # allocation.
                         child_content_main = child.style._min_intrinsic(main_name)
                         min_child_content_main = child_content_main
 
@@ -498,7 +506,7 @@ class PackLogic(BaseStyle):
                         #     f"{getattr(child.intrinsic, main_name)=}"
                         # )
                         # A child without flex is never smaller than its content, even
-                        # if it has a smaller min_width.
+                        # if it has a smaller min_width or min_height.
                         child.style._layout_node_in_direction(
                             direction=self.direction,
                             alloc_main=(
