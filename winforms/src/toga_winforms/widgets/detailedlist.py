@@ -81,6 +81,7 @@ class DetailedList(Widget):
 
         self._selected_index: int = -1
         self._focused_index: int = -1
+        self._menu_index: int = -1
         self._rbuttondown_lparam: int | None = None
 
         # Disable all actions and refresh by default.
@@ -407,6 +408,12 @@ class DetailedList(Widget):
         elif uMsg == wc.WM_SIZE:
             self._wm_size(loword(lParam), hiword(lParam))
 
+        # The context menu has closed, so remove the border from the tile it was for.
+        elif uMsg == wc.WM_EXITMENULOOP:
+            if self._menu_index >= 0:
+                self._invalidate_tile(self._menu_index)
+                self._menu_index = -1
+
         # Call the original window procedure
         return DefSubclassProc(HWND(hWnd), UINT(uMsg), WPARAM(wParam), LPARAM(lParam))
 
@@ -481,6 +488,12 @@ class DetailedList(Widget):
 
             y = rect.top + divmod(self._tile_height - rect.bottom + rect.top, 2)[0]
 
+            # Keep the selection and the menu border inside the item bounds, since those
+            # are the bounds that are redrawn when either of them changes.
+            select_rect = self._drawing_select_rect(x=0, y=y)
+            select_rect.top = max(select_rect.top, rect.top)
+            select_rect.bottom = min(select_rect.bottom, rect.bottom)
+
             if is_selected:
                 if has_focus:
                     back_color = SystemColors.Highlight
@@ -505,17 +518,22 @@ class DetailedList(Widget):
 
                 brush = gdi32.CreateSolidBrush(ColorTranslator.ToWin32(back_color))
                 try:
-                    # Keep the selection inside the item bounds, since those are the
-                    # bounds that are redrawn when the selection changes.
-                    select_rect = self._drawing_select_rect(x=0, y=y)
-                    select_rect.top = max(select_rect.top, rect.top)
-                    select_rect.bottom = min(select_rect.bottom, rect.bottom)
                     u32.FillRect(hdc, byref(select_rect), brush)
                 finally:
                     gdi32.DeleteObject(brush)
             else:
                 prev_color = gdi32.SetTextColor(hdc, self._fore_color)
                 icon_flag = wc.ILD_NORMAL
+
+            if index == self._menu_index:
+                # Draw a border around the tile that the context menu is for.
+                brush = gdi32.CreateSolidBrush(
+                    ColorTranslator.ToWin32(SystemColors.Highlight)
+                )
+                try:
+                    u32.FrameRect(hdc, byref(select_rect), brush)
+                finally:
+                    gdi32.DeleteObject(brush)
 
             try:
                 with FontDeviceContext(hdc, hfont_title):
@@ -626,11 +644,22 @@ class DetailedList(Widget):
 
     def _wm_r_button_down(self, lParam: int) -> int:
         self._rbuttondown_lparam = lParam
-        return self._wm_l_button_down(lParam)
+
+        # Right clicking an item shows its actions without selecting it. Right clicking
+        # where there are no items clears the selection, the same as a left click.
+        if self._item_hit_test(hiword(lParam)) < 0:
+            return self._wm_l_button_down(lParam)
+
+        u32.SetFocus(self._hwnd)
+        return 0
 
     def _wm_r_button_up(self, lParam: int) -> int:
         # This is a simple implementation of a mouse "click" event.
         if self._rbuttondown_lparam == lParam and u32.GetFocus() == self._hwnd:
+            if self.primary_action_enabled or self.secondary_action_enabled:
+                self._menu_index = self._item_hit_test(hiword(lParam))
+                self._invalidate_tile(self._menu_index)
+
             self.native.OnMouseClick(
                 WinForms.MouseEventArgs(
                     WinForms.MouseButtons.Right,
