@@ -3,6 +3,7 @@ from android.content.pm import PackageManager
 from android.net import Uri
 from android.os import Build
 
+import toga
 from toga.constants import NotificationLevel
 
 try:
@@ -32,6 +33,11 @@ ALARM_ID_EXTRA = "org.beeware.android.ALARM_ID"
 # versions, ContextCompat.checkSelfPermission reports whether notifications are
 # enabled instead.
 POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+
+
+def alarm_fired(id):
+    # AlarmReceiver calls this when an alarm comes due while the app is running.
+    toga.App.app.alarms._fired(id)
 
 
 class Alarms:

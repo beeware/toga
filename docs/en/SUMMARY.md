@@ -75,6 +75,8 @@
             - reference/api/resources/*
         - Hardware
             - reference/api/hardware/*
+        - Services
+            - reference/api/services/*
     - [Supported platforms](reference/platforms/index.md)
         - [macOS](reference/platforms/macOS.md)
         - [Windows](reference/platforms/windows.md)

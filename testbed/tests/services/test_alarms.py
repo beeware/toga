@@ -38,7 +38,7 @@ def reset_alarms(app):
 async def alarms_probe(monkeypatch, app, app_probe):
     calls.clear()
     reset_alarms(app)
-    module = import_module("tests_backend.alarms")
+    module = import_module("tests_backend.services.alarms")
     probe = module.AlarmsProbe(monkeypatch, app_probe)
     yield probe
     reset_alarms(app)

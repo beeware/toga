@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol
 
-from toga.alarms import Notification
 from toga.constants import PushDelivery
 from toga.handlers import AsyncResult, ask_on_first_use, wrapped_handler
 from toga.platform import get_factory
+from toga.services.alarms import Notification
 
 if TYPE_CHECKING:
     from toga.app import App

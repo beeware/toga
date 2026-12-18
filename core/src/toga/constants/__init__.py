@@ -111,6 +111,16 @@ class WindowState(Enum):
 
 
 ##########################################################################
+# Accessibility
+##########################################################################
+
+
+DECORATIVE = sentinel("DECORATIVE", repr="<toga.constants.DECORATIVE>")
+"""A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
+decorative, hiding it from screen readers and other assistive technology."""
+
+
+##########################################################################
 # Alarms
 ##########################################################################
 
@@ -166,13 +176,3 @@ class PushDelivery(Enum):
 
     ACTIVATED = 1
     """The user tapped the message's notification."""
-
-
-##########################################################################
-# Accessibility
-##########################################################################
-
-
-DECORATIVE = sentinel("DECORATIVE", repr="<toga.constants.DECORATIVE>")
-"""A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
-decorative, hiding it from screen readers and other assistive technology."""

@@ -34,7 +34,7 @@ A message that arrives while the app is in the background, and whose notificatio
 
 ### Permissions
 
-Showing notifications requires permission from the user. The first time the app registers, Toga asks for permission, unless it has asked before. This is the same permission that [alarms][toga.alarms.Alarms] use, and can be checked with [`Alarms.has_permission`][toga.alarms.Alarms.has_permission]. If the user refuses, the app is still registered, and messages that arrive while the app is in the foreground still reach it, but no notifications are shown.
+Showing notifications requires permission from the user. The first time the app registers, Toga asks for permission, unless it has asked before. This is the same permission that [alarms][toga.services.alarms.Alarms] use, and can be checked with [`Alarms.has_permission`][toga.services.alarms.Alarms.has_permission]. If the user refuses, the app is still registered, and messages that arrive while the app is in the foreground still reach it, but no notifications are shown.
 
 ## Notes
 

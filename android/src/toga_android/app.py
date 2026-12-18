@@ -29,10 +29,10 @@ from toga.constants import PushDelivery
 from toga.dialogs import InfoDialog
 from toga_android.libs.webbrowser import register_webbrowser
 
-from .alarms import ALARM_ID_EXTRA
 from .libs import events
 from .push import MESSAGE_ID_EXTRA, received_message, tapped_message
 from .screens import Screen as ScreenImpl
+from .services.alarms import ALARM_ID_EXTRA
 
 
 class TogaApp(dynamic_proxy(IPythonApp)):
@@ -104,10 +104,6 @@ class TogaApp(dynamic_proxy(IPythonApp)):
 
     def onConfigurationChanged(self, new_config):  # pragma: no cover
         self._impl.android_onConfigurationChanged(new_config)
-
-    def onAlarm(self, id):
-        # AlarmReceiver calls this when an alarm comes due while the app is running.
-        self._impl.interface.alarms._fired(id)
 
     def onPushRegistered(self, id):
         # PushService calls this with the app's Firebase installation ID.

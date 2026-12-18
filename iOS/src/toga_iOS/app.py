@@ -17,8 +17,8 @@ from toga_iOS.libs import (
     av_foundation,
 )
 
-from .alarms import TogaNotificationDelegate
 from .screens import Screen as ScreenImpl
+from .services.alarms import TogaNotificationDelegate
 
 
 class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):

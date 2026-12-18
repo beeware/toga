@@ -22,7 +22,6 @@ from toga.statusicons import StatusIconSet
 from toga.window import MainWindow, Window, WindowSet
 
 if TYPE_CHECKING:
-    from toga.alarms import Alarm, Alarms, OnAlarmHandler
     from toga.constants import AlarmDelivery, PushDelivery
     from toga.dialogs import Dialog
     from toga.hardware.camera import Camera
@@ -30,6 +29,7 @@ if TYPE_CHECKING:
     from toga.icons import IconContentT
     from toga.push import OnPushHandler, Push, PushMessage
     from toga.screens import Screen
+    from toga.services.alarms import Alarm, Alarms, OnAlarmHandler
     from toga.widgets.base import Widget
 
 
@@ -742,7 +742,7 @@ class App:
         except AttributeError:
             # Instantiate the alarms service for this app on first access. This will
             # raise an exception if the platform doesn't implement the Alarms API.
-            from .alarms import Alarms
+            from .services.alarms import Alarms
 
             self._alarms = Alarms(self)
             return self._alarms
