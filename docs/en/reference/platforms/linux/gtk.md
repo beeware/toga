@@ -75,3 +75,43 @@ We have no immediate plans to integrate with tauOS's libhelium or elementaryOS's
 The `toga-gtk` backend uses the [GTK3 API](https://docs.gtk.org/gtk3/). The experimental GTK 4 `toga-gtk` backend uses the [GTK4 API](https://docs.gtk.org/gtk4/).
 
 The native APIs are accessed using the [PyGObject binding](https://pygobject.readthedocs.io).
+
+## Platform-specific APIs
+
+### App lifecycle hooks
+
+GTK notifies an app of lifecycle events (such as startup, activation, windows being added or removed, and shutdown) by emitting signals on the native `Gtk.Application`. Toga connects each of these signals to a method on the GTK `App` implementation class that is prefixed with `gtk_`. For example, the `shutdown` signal is handled by `gtk_shutdown()` on the GTK App class.
+
+An app can hook into a lifecycle event by defining a custom subclass of the GTK App implementation class, and registering it with [`toga.register_impl()`][toga.platform.register_impl]:
+
+```python
+import toga
+
+if toga.backend == "toga_gtk":
+    from toga_gtk.app import App as GTKApp
+
+    @toga.register_impl("App")
+    class MyGTKApp(GTKApp):
+        def gtk_shutdown(self, data=None):
+            # ... custom logic before default Toga implementation ...
+            super().gtk_shutdown(data)
+            # ... custom logic after default Toga implementation ...
+```
+
+See [Registering implementations at runtime][register-impl-at-runtime] for more details.
+
+Each hook receives the same arguments as the underlying GTK signal handler. `gtk_startup()` starts the Toga app; if you override it, call the base implementation, as shown in the example above, or the app won't start.
+
+## Reference
+
+<!-- rumdl-disable MD013 MD022 MD023 -->
+::: toga_gtk.app.App
+    options:
+        show_root_heading: false
+        show_root_toc_entry: false
+        members:
+            - gtk_startup
+            - gtk_activate
+            - gtk_shutdown
+            - gtk_window_added
+            - gtk_window_removed
