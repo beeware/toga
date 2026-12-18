@@ -207,6 +207,31 @@ class PermissionResult(AsyncResult):
     RESULT_TYPE = "permission"
 
 
+def ask_on_first_use(
+    has_permission: bool,
+    asked: bool,
+    request_permission: Callable[[], PermissionResult],
+) -> PermissionResult:
+    """Ask for a permission the first time a feature needs it.
+
+    Instead of requiring the app to ask for a permission up front, a feature can call
+    this when it's used. The user is prompted at most once; after that, the feature
+    gets whatever they answered. The app can still ask again deliberately.
+
+    :param has_permission: Whether the app has the permission now.
+    :param asked: Whether the user has been asked for the permission before. Recording
+        that they have is up to the caller, usually in `request_permission`.
+    :param request_permission: Starts the platform's permission prompt.
+    :returns: An asynchronous result; when awaited, returns whether the app has the
+        permission.
+    """
+    if has_permission or asked:
+        result = PermissionResult()
+        result.set_result(has_permission)
+        return result
+    return request_permission()
+
+
 class WeakrefCallable:
     """
     A wrapper for callable that holds a weak reference to it.
