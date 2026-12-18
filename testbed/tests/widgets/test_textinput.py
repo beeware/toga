@@ -3,7 +3,7 @@ from unittest.mock import Mock, call
 import pytest
 
 import toga
-from toga.constants import CENTER
+from toga.constants import CENTER, Autofill
 from toga.style import Pack
 from toga.style.pack import RIGHT, SERIF
 
@@ -77,6 +77,14 @@ async def test_value_not_hidden(widget, probe):
     widget.value = "something"
     await probe.redraw("Value changed from empty to non-empty")
     assert not probe.value_hidden
+
+
+async def test_autofill(widget, probe):
+    "The autofill hint can be set and cleared"
+    for value in [*Autofill, None]:
+        widget.autofill = value
+        await probe.redraw(f"Autofill is {value}")
+        assert widget.autofill == value
 
 
 async def test_on_change_programmatic(widget, probe, on_change, focused, placeholder):

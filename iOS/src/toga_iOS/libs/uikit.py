@@ -491,6 +491,12 @@ class UIKeyboardType(Enum):
     ASCIICapableNumberPad = 11
 
 
+UITextContentTypeEmailAddress = objc_const(uikit, "UITextContentTypeEmailAddress")
+UITextContentTypeNewPassword = objc_const(uikit, "UITextContentTypeNewPassword")
+UITextContentTypePassword = objc_const(uikit, "UITextContentTypePassword")
+UITextContentTypeUsername = objc_const(uikit, "UITextContentTypeUsername")
+
+
 ######################################################################
 # UITextView.h
 UITextView = ObjCClass("UITextView")

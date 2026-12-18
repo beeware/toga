@@ -18,6 +18,7 @@ def test_widget_created():
     assert widget._on_gain_focus._raw is None
     assert widget._on_lose_focus._raw is None
     assert widget.validators == []
+    assert widget.autofill is None
 
 
 def test_create_with_values():
