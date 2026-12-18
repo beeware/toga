@@ -1,9 +1,50 @@
+import logging
 from pathlib import Path
 
-from android.graphics import Bitmap, BitmapFactory
-from java.io import ByteArrayOutputStream, FileOutputStream
+from android.graphics import Bitmap, BitmapFactory, Matrix
+from android.media import ExifInterface
+from java.io import (
+    ByteArrayInputStream,
+    ByteArrayOutputStream,
+    FileOutputStream,
+    IOException,
+)
 
 from toga.images import ImageLoadError
+
+# Mirror horizontally first, then rotate clockwise.
+_EXIF_TRANSFORMS = {
+    ExifInterface.ORIENTATION_FLIP_HORIZONTAL: (True, 0),
+    ExifInterface.ORIENTATION_ROTATE_180: (False, 180),
+    ExifInterface.ORIENTATION_FLIP_VERTICAL: (True, 180),
+    ExifInterface.ORIENTATION_TRANSPOSE: (True, 270),
+    ExifInterface.ORIENTATION_ROTATE_90: (False, 90),
+    ExifInterface.ORIENTATION_TRANSVERSE: (True, 90),
+    ExifInterface.ORIENTATION_ROTATE_270: (False, 270),
+}
+
+
+def _orient_bitmap(bitmap, data):
+    try:
+        exif = ExifInterface(ByteArrayInputStream(data))
+        orientation = exif.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
+        )
+    except IOException as exc:
+        logging.getLogger(__name__).warning("Unable to read EXIF orientation: %s", exc)
+        return bitmap
+
+    if orientation not in _EXIF_TRANSFORMS:
+        return bitmap
+
+    mirror, degrees = _EXIF_TRANSFORMS[orientation]
+    matrix = Matrix()
+    if mirror:
+        matrix.setScale(-1, 1)
+    matrix.postRotate(degrees)
+    return Bitmap.createBitmap(
+        bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, False
+    )
 
 
 class Image:
@@ -13,9 +54,10 @@ class Image:
         self.interface = interface
 
         if data:
-            self.native = BitmapFactory.decodeByteArray(data, 0, len(data))
-            if self.native is None:
+            bitmap = BitmapFactory.decodeByteArray(data, 0, len(data))
+            if bitmap is None:
                 raise ImageLoadError
+            self.native = _orient_bitmap(bitmap, data)
         else:
             self.native = raw
 
