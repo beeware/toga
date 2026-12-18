@@ -248,13 +248,18 @@ class PackLogic(BaseStyle):
         """The smallest size the node can have along an axis, if its intrinsic size on
         that axis is flexible.
 
-        This is normally the intrinsic size; a `min_width` replaces it as the minimum
-        width. Raises AttributeError if the intrinsic size is fixed.
+        This is normally the intrinsic size. A `min_width` replaces it if the node
+        supports overflow, and raises it if not. Raises AttributeError if the intrinsic
+        size is fixed.
         """
-        intrinsic = getattr(self._applicator.node.intrinsic, name).value
-        if name == "width" and self.min_width != NONE:
-            return self.min_width
-        return intrinsic
+        node = self._applicator.node
+        intrinsic = getattr(node.intrinsic, name).value
+        minimum = self.min_width if name == "width" else NONE
+        if minimum == NONE:
+            return intrinsic
+        if node._supports_overflow:
+            return minimum
+        return max(minimum, intrinsic)
 
     def _layout_node(
         self,
@@ -348,6 +353,12 @@ class PackLogic(BaseStyle):
             width = available_width
             height = available_height
             # self._debug(f"NO CHILDREN {min_width=} {width=} {min_height=} {height=}")
+
+        # A node is never narrower than its min_width, even if its content is, such as
+        # a row of narrow children.
+        if self.min_width != NONE:
+            width = max(width, self.min_width)
+            min_width = max(min_width, self.min_width)
 
         # If an explicit width/height was given, that specification
         # overrides the width/height evaluated by the layout of children
@@ -486,8 +497,8 @@ class PackLogic(BaseStyle):
                         #     f"- intrinsic non-flex {main_name} "
                         #     f"{getattr(child.intrinsic, main_name)=}"
                         # )
-                        # A child without flex is as big as its content, even if it
-                        # has a min_width.
+                        # A child without flex is never smaller than its content, even
+                        # if it has a smaller min_width.
                         child.style._layout_node_in_direction(
                             direction=self.direction,
                             alloc_main=(

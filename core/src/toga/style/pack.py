@@ -162,15 +162,20 @@ class Pack(PackLogic):
 
     **Default value:** `"none"`
 
-    With a value of `"none"`, a widget is never narrower than its content. An integer
-    value replaces the content's width as the widget's minimum, so the widget can be
-    narrower than its content. A widget that is narrower than its content truncates the
-    content that doesn't fit.
+    A widget is never narrower than its `min_width`. With a value of `"none"`, a widget
+    is never narrower than its content.
 
-    In a column, a widget with a `min_width` takes the width of the column, even if its
-    content is wider. In a row, a widget with a `min_width` and a `flex` value shares
-    the row's width with its siblings, even if its content is wider. A widget in a row
-    without a `flex` value is always as wide as its content.
+    Some widgets can also be narrower than their content. Labels, buttons and
+    selections end their text with "…". Text inputs, number inputs, multiline text
+    inputs, sliders, progress bars, tables, trees, detailed lists, web views, map
+    views, canvases and scroll containers scroll, or work at any width. For these
+    widgets, an integer value replaces the content's width as the widget's minimum. In
+    a column, such a widget takes the width of the column, even if its content is
+    wider. In a row, it shares the row's width with its siblings if it has a `flex`
+    value; without a `flex` value, it is as wide as its content.
+
+    Other widgets, such as boxes, are never narrower than their content, so a
+    `min_width` can only make them wider.
     """
     height: str | int = validated_property(NONE, integer=True, initial=NONE)
     """A specified fixed height for the box, in [CSS pixels][css-units].
