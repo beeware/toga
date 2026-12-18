@@ -50,6 +50,10 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.placeholder = value
 
+    def set_autofill(self, value):
+        # Textual has no hint for password managers, so autofill has no effect.
+        pass
+
     def get_value(self):
         return self.native.value
 

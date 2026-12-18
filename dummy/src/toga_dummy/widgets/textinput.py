@@ -17,6 +17,9 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self._set_value("placeholder", value)
 
+    def set_autofill(self, value):
+        self._set_value("autofill", value)
+
     def get_value(self):
         return self._get_value("value", "")
 

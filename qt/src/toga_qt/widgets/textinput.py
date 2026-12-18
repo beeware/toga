@@ -50,6 +50,10 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.setPlaceholderText(value)
 
+    def set_autofill(self, value):
+        # Qt has no hint for password managers, so autofill has no effect.
+        pass
+
     def set_text_align(self, value):
         self.native.setAlignment(qt_text_align(value, CENTER))
 

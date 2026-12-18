@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
 import toga
-from toga.constants import DECORATIVE
+from toga.constants import DECORATIVE, Autofill
 from toga.handlers import wrapped_handler
 
 from .base import StyleT, Widget
@@ -59,6 +59,7 @@ class TextInput(Widget):
         on_gain_focus: OnGainFocusHandler | None = None,
         on_lose_focus: OnLoseFocusHandler | None = None,
         validators: Iterable[Callable[[str], str | None]] | None = None,
+        autofill: Autofill | None = None,
         alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
@@ -80,6 +81,8 @@ class TextInput(Widget):
         :param on_lose_focus: A handler that will be invoked when the widget loses
             input focus.
         :param validators: A list of validators to run on the value of the input.
+        :param autofill: What the input holds, so the platform's password manager can
+            fill it. See [`autofill`][toga.TextInput.autofill].
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
@@ -89,6 +92,7 @@ class TextInput(Widget):
 
         self.placeholder = placeholder
         self.readonly = readonly
+        self.autofill = autofill
 
         # Set the actual value before on_change, because we do not want
         # on_change triggered by it However, we need to prime the handler
@@ -136,6 +140,23 @@ class TextInput(Widget):
     def placeholder(self, value: object) -> None:
         self._impl.set_placeholder("" if value is None else str(value))
         self.refresh()
+
+    @property
+    def autofill(self) -> Autofill | None:
+        """What the input holds, so the platform's password manager can fill it.
+
+        `None` (the default) gives no hint, and the platform guesses. On a sign-in form,
+        use [`Autofill.USERNAME`][toga.constants.Autofill.USERNAME] for the account
+        name, even if it's an email address, and
+        [`Autofill.CURRENT_PASSWORD`][toga.constants.Autofill.CURRENT_PASSWORD] for
+        the password.
+        """
+        return self._autofill
+
+    @autofill.setter
+    def autofill(self, value: Autofill | None) -> None:
+        self._autofill = value
+        self._impl.set_autofill(value)
 
     @property
     def value(self) -> str:

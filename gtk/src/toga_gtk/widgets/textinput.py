@@ -79,6 +79,10 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.set_placeholder_text(value)
 
+    def set_autofill(self, value):
+        # GTK has no hint for password managers, so autofill has no effect.
+        pass
+
     def set_text_align(self, value):
         xalign, _justify = gtk_text_align(value)
         self.native.set_alignment(

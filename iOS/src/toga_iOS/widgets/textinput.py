@@ -6,7 +6,7 @@ from rubicon.objc import (
 )
 from travertino.size import at_least
 
-from toga.constants import LEFT, RIGHT
+from toga.constants import LEFT, RIGHT, Autofill
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     NSLayoutAttributeCenterY,
@@ -19,9 +19,20 @@ from toga_iOS.libs import (
     UIControlEventEditingChanged,
     UILabel,
     UITextBorderStyle,
+    UITextContentTypeEmailAddress,
+    UITextContentTypeNewPassword,
+    UITextContentTypePassword,
+    UITextContentTypeUsername,
     UITextField,
 )
 from toga_iOS.widgets.base import DismissableWidget
+
+TEXT_CONTENT_TYPES = {
+    Autofill.USERNAME: UITextContentTypeUsername,
+    Autofill.EMAIL: UITextContentTypeEmailAddress,
+    Autofill.CURRENT_PASSWORD: UITextContentTypePassword,
+    Autofill.NEW_PASSWORD: UITextContentTypeNewPassword,
+}
 
 
 class TogaTextField(UITextField):
@@ -127,6 +138,9 @@ class TextInput(DismissableWidget):
 
     def set_placeholder(self, value):
         self.native.placeholder = value
+
+    def set_autofill(self, value):
+        self.native.textContentType = TEXT_CONTENT_TYPES.get(value)
 
     def get_value(self):
         return str(self.native.text)
