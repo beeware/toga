@@ -24,6 +24,13 @@ class TextInput(Widget):
     def dom_blur(self, event):
         self.interface.on_lose_focus()
 
+    def set_spell_checking(self, value):
+        self.native.spellcheck = value
+
+    def set_smart_quotes(self, value):
+        # Web Awesome has no separate smart quote substitution option.
+        pass
+
     def set_readonly(self, value):
         self.native.readOnly = value
 

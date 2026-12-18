@@ -90,5 +90,16 @@ class TextInputProbe(SimpleProbe):
             self.native.window.firstResponder.delegate == self.native
         )
 
+    def assert_spell_checking(self, value):
+        assert (
+            bool(self.native.currentEditor().isContinuousSpellCheckingEnabled())
+            is value
+        )
+
+    def assert_smart_quotes(self, value):
+        editor = self.native.currentEditor()
+        assert bool(editor.isAutomaticQuoteSubstitutionEnabled()) is value
+        assert bool(editor.isAutomaticDashSubstitutionEnabled()) is value
+
     def set_cursor_at_end(self):
         self.native.currentEditor().selectedRange = NSRange(len(self.value), 0)

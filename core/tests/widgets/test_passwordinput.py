@@ -1,7 +1,22 @@
 from unittest.mock import Mock
 
+import pytest
+
 import toga
 from toga_dummy.utils import assert_action_performed
+
+
+def test_spell_checking_disabled():
+    """Spell checking is always disabled for password inputs."""
+    widget = toga.PasswordInput()
+    assert widget.spell_checking is False
+
+    with pytest.raises(AttributeError):
+        widget.spell_checking = True
+
+    for value in (True, False):
+        with pytest.raises(TypeError):
+            toga.PasswordInput(spell_checking=value)
 
 
 def test_widget_created():

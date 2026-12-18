@@ -157,6 +157,8 @@ async def test_on_change_user_after_initial_value(main_window):
 )
 async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_input):
     """Verify automatic smart quote and dash substitution are disabled"""
+    widget.smart_quotes = False
+
     # This test simulates typing, so the widget must be focused.
     widget.focus()
     widget.value = ""
@@ -171,6 +173,59 @@ async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_i
         expected = test_input[:count]
         assert probe.value == expected
         assert widget.value == expected
+
+
+async def test_smart_quotes_initial(widget, probe):
+    """Smart quotes and dashes are enabled by default."""
+    widget.focus()
+    await probe.redraw("Widget focused")
+    assert widget.smart_quotes is True
+    if hasattr(probe, "assert_smart_quotes"):
+        probe.assert_smart_quotes(True)
+
+
+async def test_smart_quotes_toggle(widget, probe):
+    """Smart quotes and dashes can be disabled and re-enabled."""
+    widget.focus()
+    await probe.redraw("Widget focused")
+
+    widget.smart_quotes = False
+    await probe.redraw("Smart quotes disabled")
+    assert widget.smart_quotes is False
+    if hasattr(probe, "assert_smart_quotes"):
+        probe.assert_smart_quotes(False)
+
+    widget.smart_quotes = True
+    await probe.redraw("Smart quotes enabled")
+    assert widget.smart_quotes is True
+    if hasattr(probe, "assert_smart_quotes"):
+        probe.assert_smart_quotes(True)
+
+
+async def test_spell_checking_initial(widget, probe):
+    """Spell checking is enabled by default."""
+    widget.focus()
+    await probe.redraw("Widget focused")
+    assert widget.spell_checking is True
+    if hasattr(probe, "assert_spell_checking"):
+        probe.assert_spell_checking(True)
+
+
+async def test_spell_checking_toggle(widget, probe):
+    """Spell checking can be disabled and re-enabled at runtime."""
+    widget.focus()
+    await probe.redraw("Widget focused")
+    widget.spell_checking = False
+    await probe.redraw("Spell checking disabled")
+    assert widget.spell_checking is False
+    if hasattr(probe, "assert_spell_checking"):
+        probe.assert_spell_checking(False)
+
+    widget.spell_checking = True
+    await probe.redraw("Spell checking enabled")
+    assert widget.spell_checking is True
+    if hasattr(probe, "assert_spell_checking"):
+        probe.assert_spell_checking(True)
 
 
 async def test_on_change_focus(widget, probe, on_change, focused, placeholder, other):
@@ -388,3 +443,26 @@ async def test_edit_readonly_noop(widget, probe, app_probe, action, select, undo
 
     # Non-readonly performs an action.
     assert widget.value != initial_text
+
+
+async def test_suppressed_native_change(widget, probe, on_change):
+    """Native text configuration must not emit user-visible change events."""
+    impl = widget._impl
+    if not hasattr(impl, "_suppress_on_change"):
+        pytest.skip("Backend does not suppress native configuration callbacks")
+
+    impl._suppress_on_change = True
+    try:
+        if hasattr(impl, "_on_change"):
+            # Android routes TextWatcher notifications through _on_change.
+            impl._on_change()
+        elif hasattr(impl, "native_text"):
+            # Cocoa MultilineTextInput uses a custom NSTextView delegate.
+            impl.native_text.textDidChange_(None)
+        else:
+            # Cocoa TextInput receives notifications through its NSTextField delegate.
+            impl.native.textDidChange_(None)
+    finally:
+        impl._suppress_on_change = False
+
+    on_change.assert_not_called()
