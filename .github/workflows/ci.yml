@@ -256,7 +256,6 @@ jobs:
     name: Testbed (${{ matrix.backend }})
     needs: [ core-and-travertino ]
     runs-on: ${{ matrix.runs-on }}
-    env: ${{ matrix.env || fromJSON('{}') }}
     strategy:
       fail-fast: false
       matrix:
@@ -361,9 +360,6 @@ jobs:
           runs-on: "ubuntu-24.04"
           env:
             XDG_RUNTIME_DIR: "/tmp"
-            # Hosted runners have no GPU for WebKit's accelerated surfaces.
-            LIBGL_ALWAYS_SOFTWARE: "true"
-            WEBKIT_DMABUF_RENDERER_DISABLE_GBM: "1"
           # The package list should be build on the same base as unix-prerequisites.md,
           # and the BeeWare tutorial. Additional packages will be added for window
           # management, and features such as web views and geolocation that aren't part
@@ -387,7 +383,8 @@ jobs:
             DISPLAY=:99 MUTTER_DEBUG_DUMMY_MODE_SPECS=2048x1536 \
               mutter --nested --wayland --no-x11 --wayland-display toga &
             sleep 1
-          briefcase-run-prefix: "WAYLAND_DISPLAY=toga TOGA_GTK=4"
+          # Hosted runners have no GPU for WebKit's accelerated surfaces.
+          briefcase-run-prefix: "WAYLAND_DISPLAY=toga TOGA_GTK=4 LIBGL_ALWAYS_SOFTWARE=true WEBKIT_DMABUF_RENDERER_DISABLE_GBM=1"
           setup-python: false  # Use the system Python packages
           app-user-data-path: "$HOME/.local/share/testbed"
 
@@ -396,8 +393,6 @@ jobs:
           runs-on: "ubuntu-24.04"
           env:
             XDG_RUNTIME_DIR: "/tmp"
-            LIBGL_ALWAYS_SOFTWARE: "true"
-            WEBKIT_DMABUF_RENDERER_DISABLE_GBM: "1"
           # The package list should be build on the same base as unix-prerequisites.md,
           # and the BeeWare tutorial. Additional packages will be added for window
           # management, and features such as web views and geolocation that aren't part
@@ -421,7 +416,8 @@ jobs:
             DISPLAY=:99 MUTTER_DEBUG_DUMMY_MODE_SPECS=2048x1536 \
               mutter --nested --wayland --no-x11 --wayland-display toga &
             sleep 1
-          briefcase-run-prefix: "WAYLAND_DISPLAY=toga TOGA_GTK=4 TOGA_GTKLIB=Adw"
+          # Hosted runners have no GPU for WebKit's accelerated surfaces.
+          briefcase-run-prefix: "WAYLAND_DISPLAY=toga TOGA_GTK=4 TOGA_GTKLIB=Adw LIBGL_ALWAYS_SOFTWARE=true WEBKIT_DMABUF_RENDERER_DISABLE_GBM=1"
           setup-python: false  # Use the system Python packages
           app-user-data-path: "$HOME/.local/share/testbed"
 
