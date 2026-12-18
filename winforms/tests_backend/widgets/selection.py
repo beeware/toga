@@ -10,7 +10,7 @@ class SelectionProbe(SimpleProbe):
     closes_on_source_change = False
 
     def assert_resizes_on_content_change(self):
-        xfail("Selection doesn't resize on content changes on this backend")
+        pass
 
     @property
     def text_align(self):
