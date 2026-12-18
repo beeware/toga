@@ -114,6 +114,35 @@ async def test_menu_exit(monkeypatch, app, app_probe, mock_app_exit):
     mock_app_exit.assert_called_once_with()
 
 
+@pytest.mark.parametrize(
+    "error",
+    [RuntimeError("Startup failed"), SystemExit(3)],
+    ids=["exception", "sys.exit"],
+)
+async def test_startup_error(monkeypatch, app, error):
+    """If startup raises an exception (or exits), the app exits, preserving the
+    exception so it can be re-raised by main_loop()."""
+    if toga.backend != "toga_winforms":
+        pytest.xfail("This test is winforms backend specific")
+
+    # We can't actually exit during a test, so monkeypatch the backend's exit call.
+    impl_exit = Mock()
+    monkeypatch.setattr(app._impl, "exit", impl_exit)
+    # Restore the stored exception after the test, so the real app doesn't re-raise
+    # it when the test suite finishes.
+    monkeypatch.setattr(app._impl, "_exception", None)
+
+    # Make the core startup sequence raise the exception.
+    monkeypatch.setattr(app, "_startup", Mock(side_effect=error))
+
+    # Run the backend's startup, as the event loop would.
+    app._impl._startup()
+
+    # The exception was preserved, and the app was exited.
+    assert app._impl._exception is error
+    impl_exit.assert_called_once_with()
+
+
 async def test_menu_close_windows(monkeypatch, app, app_probe, mock_app_exit):
     """Windows can be closed by a menu item"""
     window1 = toga.Window("Test Window 1", position=(150, 150), size=(200, 200))
