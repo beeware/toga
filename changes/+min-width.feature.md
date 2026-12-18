@@ -1,0 +1,1 @@
+Widgets can now be narrower than their content, by using the `min_width` style property. Labels, buttons and selections that are narrower than their text end it with "…", except selections on Windows, which cut the text off.

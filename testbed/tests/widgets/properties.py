@@ -297,6 +297,18 @@ async def test_text_width_change(widget, probe):
     assert probe.width > orig_width
 
 
+async def test_min_width(widget, probe):
+    """A widget with a min_width can be narrower than its content."""
+    widget.parent.style.direction = COLUMN
+    widget.parent.style.width = 20
+    await probe.redraw("Widget should be wider than its column")
+    assert probe.width > 20
+
+    widget.style.min_width = 0
+    await probe.redraw("Widget should be as wide as its column, and truncated")
+    assert probe.width == probe.approx_width(20)
+
+
 async def test_font(widget, probe, verify_font_sizes):
     "The font size and family of a widget can be changed."
     # Capture the original size and font of the widget

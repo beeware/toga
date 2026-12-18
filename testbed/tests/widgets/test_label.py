@@ -15,6 +15,7 @@ from .properties import (  # noqa: F401
     test_focus_noop,
     test_font,
     test_font_attrs,
+    test_min_width,
     test_text,
     test_text_align,
     test_text_width_change,

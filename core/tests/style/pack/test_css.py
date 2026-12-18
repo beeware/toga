@@ -92,7 +92,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(width=NONE, flex=5),
-            "flex-direction: row; flex: 5.0 0 auto;",
+            "flex-direction: row; flex: 5.0 0 0;",
             id="width-none-flex",
         ),
         pytest.param(
@@ -117,7 +117,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(direction=ROW, width=NONE, flex=5),
-            "flex-direction: row; flex: 5.0 0 auto;",
+            "flex-direction: row; flex: 5.0 0 0;",
             id="width-row-none-flex",
         ),
         pytest.param(
@@ -127,13 +127,19 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(direction=COLUMN, width=42, flex=5),
-            "flex-direction: column; flex: 5.0 0 auto; width: 42px;",
+            "flex-direction: column; flex: 5.0 0 0; width: 42px;",
             id="width-column-explicit-flex",
         ),
         pytest.param(
             Pack(direction=COLUMN, width=0),
             "flex-direction: column; flex: 0.0 0 auto; width: 0px;",
             id="width-column-0",
+        ),
+        # Minimum width
+        pytest.param(
+            Pack(min_width=0),
+            "flex-direction: row; flex: 0.0 0 auto; min-width: 0px;",
+            id="min-width-0",
         ),
         pytest.param(
             Pack(direction=COLUMN, width=NONE),
@@ -142,7 +148,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(direction=COLUMN, width=NONE, flex=5),
-            "flex-direction: column; flex: 5.0 0 auto;",
+            "flex-direction: column; flex: 5.0 0 0;",
             id="width-column-none-flex",
         ),
         # Height
@@ -153,7 +159,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(height=42, flex=5),
-            "flex-direction: row; flex: 5.0 0 auto; height: 42px;",
+            "flex-direction: row; flex: 5.0 0 0; height: 42px;",
             id="height-explicit-flex",
         ),
         pytest.param(
@@ -168,7 +174,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(height=NONE, flex=5),
-            "flex-direction: row; flex: 5.0 0 auto;",
+            "flex-direction: row; flex: 5.0 0 0;",
             id="height-none-flex",
         ),
         pytest.param(
@@ -178,7 +184,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(direction=ROW, height=42, flex=5),
-            "flex-direction: row; flex: 5.0 0 auto; height: 42px;",
+            "flex-direction: row; flex: 5.0 0 0; height: 42px;",
             id="height-row-explicit",
         ),
         pytest.param(
@@ -193,7 +199,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(direction=ROW, height=NONE, flex=5),
-            "flex-direction: row; flex: 5.0 0 auto;",
+            "flex-direction: row; flex: 5.0 0 0;",
             id="height-row-none",
         ),
         pytest.param(
@@ -218,7 +224,7 @@ from toga.style.pack import (
         ),
         pytest.param(
             Pack(direction=COLUMN, height=NONE, flex=5),
-            "flex-direction: column; flex: 5.0 0 auto;",
+            "flex-direction: column; flex: 5.0 0 0;",
             id="height-column-none",
         ),
         # Alignment - default layout
