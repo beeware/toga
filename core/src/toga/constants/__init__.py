@@ -118,3 +118,46 @@ class WindowState(Enum):
 DECORATIVE = sentinel("DECORATIVE", repr="<toga.constants.DECORATIVE>")
 """A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
 decorative, hiding it from screen readers and other assistive technology."""
+
+
+##########################################################################
+# Alarms
+##########################################################################
+
+
+class NotificationLevel(Enum):
+    """How strongly a notification gets the user's attention.
+
+    Levels are ordered from least to most intrusive. If a platform can't show a
+    notification at the requested level, or the app doesn't have permission to, the
+    notification uses the highest level available.
+    """
+
+    PASSIVE = 0
+    """Silent; the notification goes straight to the notification list."""
+
+    NORMAL = 1
+    """A banner, with the default notification sound."""
+
+    TIME_SENSITIVE = 2
+    """Stays on screen, and gets through Focus or Do Not Disturb modes, where the
+    platform allows."""
+
+    ALARM = 3
+    """Full screen, with an alarm sound, where the platform allows."""
+
+
+class AlarmDelivery(Enum):
+    """How an alarm reached its handler."""
+
+    ON_TIME = 0
+    """The app was running, and able to run code, when the alarm came due."""
+
+    ACTIVATED = 1
+    """The app couldn't run code when the alarm came due, so the platform showed the
+    alarm's notification, and the user tapped it."""
+
+    MISSED = 2
+    """The alarm came due while the app wasn't able to run code, and the user didn't tap
+    its notification. The handler is called the next time the app starts, or comes to
+    the foreground."""

@@ -10,6 +10,7 @@ from android.util import TypedValue
 from android.view import Menu, MenuItem
 from androidx.activity import OnBackPressedDispatcherKt
 from androidx.core.content import ContextCompat
+from androidx.core.util import Consumer
 from java import dynamic_proxy
 from kotlin import Unit
 from kotlin.jvm.functions import Function1
@@ -29,6 +30,7 @@ from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
 from .screens import Screen as ScreenImpl
+from .services.alarms import ALARM_ID_EXTRA
 
 
 class TogaApp(dynamic_proxy(IPythonApp)):
@@ -51,6 +53,7 @@ class TogaApp(dynamic_proxy(IPythonApp)):
         self._impl.android_onStart()
 
     def onResume(self):  # pragma: no cover
+        self._impl.interface.alarms._became_active()
         self._impl.android_onResume()
 
     def onPause(self):  # pragma: no cover
@@ -59,7 +62,12 @@ class TogaApp(dynamic_proxy(IPythonApp)):
     def onStop(self):  # pragma: no cover
         self._impl.android_onStop()
 
-    def onDestroy(self):  # pragma: no cover
+    def onDestroy(self):
+        # If Android recreates the activity (for example, when dark mode is turned
+        # on), the app's main module runs again and creates a new app in the same
+        # process. Stop this app's alarm timer, so it can't deliver alarms the new
+        # app has since changed.
+        self._impl.interface.alarms._entered_background()
         self._impl.android_onDestroy()
 
     def onRestart(self):  # pragma: no cover
@@ -212,6 +220,15 @@ class BackPressedHandler(dynamic_proxy(Function1)):
         return Unit.INSTANCE
 
 
+class NewIntentListener(dynamic_proxy(Consumer)):
+    def __init__(self, impl):
+        super().__init__()
+        self.impl = impl
+
+    def accept(self, intent):
+        self.impl._handle_alarm_intent(intent)
+
+
 class App:
     # Android apps exit when the last window is closed
     CLOSE_ON_LAST_WINDOW = True
@@ -265,6 +282,18 @@ class App:
 
         # Call user code to populate the main window
         self.interface._startup()
+
+        # A tap on an alarm's notification opens MainActivity with the alarm's ID.
+        # If the app is running, the intent arrives through this listener;
+        # otherwise, it's the intent that launched the app.
+        self.native.addOnNewIntentListener(NewIntentListener(self))
+        self._handle_alarm_intent(self.native.getIntent())
+
+    def _handle_alarm_intent(self, intent):
+        if (id := intent.getStringExtra(ALARM_ID_EXTRA)) is not None:
+            # Don't deliver the same tap again if the activity is recreated.
+            intent.removeExtra(ALARM_ID_EXTRA)
+            self.interface.alarms._activated(id)
 
     def _uses_material2_theme(self):
         # Material 2 themes set `isMaterialTheme`; Material 3 themes inherit it, and
