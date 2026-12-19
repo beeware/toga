@@ -343,14 +343,12 @@ class DetailedList(Widget):
             self._active_row = None
 
     def gtk_on_primary_clicked(self, widget):
-        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
-            self.interface.window._impl.restore_previous_focus()
+        self.interface.window._impl.native.set_focus(None)
         self.interface.on_primary_action(row=self._active_row.row)
         self.hide_actions()
 
     def gtk_on_secondary_clicked(self, widget):
-        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
-            self.interface.window._impl.restore_previous_focus()
+        self.interface.window._impl.native.set_focus(None)
         self.interface.on_secondary_action(row=self._active_row.row)
         self.hide_actions()
 

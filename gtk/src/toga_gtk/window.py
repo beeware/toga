@@ -163,6 +163,7 @@ class Window:
         self._last_focussed = self._current_focussed
         focus_widget = window.get_focus()
         self._current_focussed = weakref.ref(focus_widget) if focus_widget else None
+        print(self._last_focussed, self._current_focussed)
 
     def gtk_window_state_event(self, widget, event):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
