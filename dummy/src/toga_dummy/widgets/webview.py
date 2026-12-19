@@ -42,9 +42,9 @@ class WebView(Widget):
         self._cookie_result = CookiesResult()
         return self._cookie_result
 
-    def evaluate_javascript(self, javascript, on_result=None):
+    def evaluate_javascript(self, javascript):
         self._action("evaluate_javascript", javascript=javascript)
-        self._js_result = JavaScriptResult(on_result)
+        self._js_result = JavaScriptResult()
         return self._js_result
 
     def simulate_page_loaded(self):

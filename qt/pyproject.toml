@@ -1,6 +1,6 @@
 [build-system]
 requires = [
-    "setuptools==84.0.0",
+    "setuptools==84.2.1",
     "setuptools_scm==10.3.4",
     "setuptools_dynamic_dependencies==1.0.0",
 ]
@@ -52,7 +52,6 @@ linux = "toga_qt"
 
 [project.entry-points."toga_core.backend.toga_qt"]
 App = "toga_qt.app:App"
-# DocumentApp = "toga_qt.app:DocumentApp"
 Command = "toga_qt.command:Command"
 Font = "toga_qt.fonts:Font"
 Icon = "toga_qt.icons:Icon"
@@ -112,10 +111,10 @@ dependencies = [
 
 [project.optional-dependencies]
 pyside6-essentials = [
-    "PySide6-Essentials == 6.11.2",
+    "PySide6-Essentials == 6.12.1",
 ]
 pyside6 = [
-    "PySide6 == 6.11.2",
+    "PySide6 == 6.12.1",
 ]
 system = [
     "system-pyside6 == 0.1.1",

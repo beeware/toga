@@ -4,13 +4,14 @@ from unittest.mock import Mock
 import pytest
 
 import toga
-from toga.sources import AccessorColumn, ListListener, TreeListener, TreeSource
+from toga.sources import AccessorColumn, TreeSource
 from toga.style.pack import Pack
 
-from ..conftest import skip_on_backends, skip_on_platforms
+from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .probe import get_probe
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color,
     test_background_color_reset,
     test_enable_noop,
@@ -20,8 +21,9 @@ from .properties import (  # noqa: F401
 )
 
 skip_on_backends(
+    "toga_android",
+    "toga_iOS",
     "toga_textual",
-    reason="Tree is not implemented on Textual.",
     allow_module_level=True,
 )
 
@@ -113,7 +115,6 @@ def source():
 
 @pytest.fixture
 async def widget(source, on_select_handler, on_activate_handler):
-    skip_on_platforms("iOS", "android")
     return toga.Tree(
         ["A", "B", "C"],
         data=source,
@@ -126,7 +127,6 @@ async def widget(source, on_select_handler, on_activate_handler):
 
 @pytest.fixture
 async def headerless_widget(source, on_select_handler):
-    skip_on_platforms("iOS", "android")
     return toga.Tree(
         columns=[
             AccessorColumn(None, "a"),
@@ -158,7 +158,6 @@ async def headerless_probe(main_window, headerless_widget):
 @pytest.fixture
 async def multiselect_widget(source, on_select_handler):
     # Although Android *has* a table implementation, it needs to be rebuilt.
-    skip_on_platforms("iOS", "android")
     return toga.Tree(
         ["A", "B", "C"],
         data=source,
@@ -185,7 +184,6 @@ async def multiselect_probe(main_window, multiselect_widget):
 test_cleanup = build_cleanup_test(
     toga.Tree,
     kwargs={"columns": ["A", "B", "C"]},
-    skip_platforms=("iOS", "android"),
 )
 
 
@@ -1012,58 +1010,7 @@ async def test_cell_widget(widget, probe):
         probe.assert_cell_content((0, 1), 2, "MISSING!")
 
 
-async def test_tree_listener(widget):
-    """Does the widget Implementation satisfy the ListListener and
-    TreeListener APIs"""
-    assert isinstance(widget._impl, ListListener)
-    assert isinstance(widget._impl, TreeListener)
-
-
-@pytest.mark.parametrize(
-    "method_name,args,expected_args",
-    [
-        ("clear", {}, {}),
-        ("change", {"item": "item"}, {"item": "item"}),
-        (
-            "insert",
-            {"index": 0, "item": "item"},
-            {"index": 0, "item": "item", "parent": None},
-        ),
-        (
-            "insert",
-            {"index": 0, "item": "item", "parent": "parent"},
-            {"index": 0, "item": "item", "parent": "parent"},
-        ),
-        (
-            "remove",
-            {"index": 0, "item": "item"},
-            {"index": 0, "item": "item", "parent": None},
-        ),
-        (
-            "remove",
-            {"index": 0, "item": "item", "parent": "parent"},
-            {"index": 0, "item": "item", "parent": "parent"},
-        ),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args, expected_args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**expected_args)
-
-
-async def test_peripheral_events(widget, probe, on_activate_handler):
+async def test_peripheral_events(widget, probe, other_probe, on_activate_handler):
     """Does the widget implement mouse and keyboard events correctly?"""
     # These tests are needed on the Windows platform and are implemented as
     # pytest.skip() on the platforms macOS, GTK and QT.
@@ -1110,6 +1057,15 @@ async def test_peripheral_events(widget, probe, on_activate_handler):
     # Simulate a normal item selection click.
     await probe.redraw("Tree is collapsed and awaiting an item selection mouse click")
     await probe.single_click((0,), toggle=False, on_item=True)
+    assert widget.selection == widget.data[0]
+
+    # Test hover on state-change arrow while row is selected and focused
+    await probe.redraw("Row 0 is selected and awaiting hover of state-change arrow")
+    await probe.assert_item_mouse_hover((0,))
+
+    # Test drawing when row is selected and unfocused
+    await other_probe.ensure_focus()
+    await probe.redraw("Row 0 is selected but Tree is not focused", delay=0.1)
     assert widget.selection == widget.data[0]
 
     # Simulate a normal item selection click on a different item.

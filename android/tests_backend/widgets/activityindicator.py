@@ -1,11 +1,13 @@
 from android.view import View
-from android.widget import ProgressBar
+from java import jclass
 
 from .base import SimpleProbe
 
 
 class ActivityIndicatorProbe(SimpleProbe):
-    native_class = ProgressBar
+    native_class = jclass(
+        "com.google.android.material.progressindicator.CircularProgressIndicator"
+    )
 
     def assert_spinner_is_hidden(self, value):
         is_visible = self.native.getVisibility() == View.VISIBLE

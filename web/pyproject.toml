@@ -1,6 +1,6 @@
 [build-system]
 requires = [
-    "setuptools==84.0.0",
+    "setuptools==84.2.1",
     "setuptools_scm==10.3.4",
     "setuptools_dynamic_dependencies==1.0.0",
 ]
@@ -61,7 +61,6 @@ web = "toga_web"
 
 [project.entry-points."toga_core.backend.toga_web"]
 App = "toga_web.app:App"
-# DocumentApp = "toga_web.app:DocumentApp"
 Command = "toga_web.command:Command"
 Font = "toga_web.fonts:Font"
 Icon = "toga_web.icons:Icon"

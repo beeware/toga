@@ -1,16 +1,16 @@
 import re
 from datetime import time
 
-from android import R
-from android.widget import TimePicker
+from android.view import View
+from com.google.android.material import R as MaterialR
 
-from .base import find_view_by_type
 from .dateinput import DateTimeInputProbe
 
 
 class TimeInputProbe(DateTimeInputProbe):
     supports_limits = False
     supports_seconds = False
+    _ok_button_id = MaterialR.id.material_timepicker_ok_button
 
     @property
     def value(self):
@@ -19,22 +19,18 @@ class TimeInputProbe(DateTimeInputProbe):
         return time.fromisoformat(text)
 
     async def _check_dialog_value(self):
-        dialog_value = time(
-            self._picker.getCurrentHour(), self._picker.getCurrentMinute()
+        assert time(self._dialog.getHour(), self._dialog.getMinute()) == self.value
+
+        # The AM/PM buttons are hidden in 24-hour mode.
+        am_pm = self._dialog.getDialog().findViewById(
+            MaterialR.id.material_clock_period_toggle
         )
-        assert dialog_value == self.value
+        assert am_pm.getVisibility() == View.GONE
 
     async def _change_dialog_value(self, delta):
-        new_minute = self._picker.getCurrentMinute() + delta
+        new_minute = self._dialog.getMinute() + delta
         if not (0 <= new_minute <= 59):
             raise ValueError("Cannot cross minute boundaries")
 
-        self._dialog.updateTime(self._picker.getCurrentHour(), new_minute)
+        self._dialog.setMinute(new_minute)
         await self.redraw(f"Change value by {delta} minutes")
-
-    @property
-    def _picker(self):
-        picker = find_view_by_type(self._dialog.findViewById(R.id.content), TimePicker)
-        assert picker is not None
-        assert picker.is24HourView()
-        return picker

@@ -18,6 +18,10 @@ class DetailedListProbe(SimpleProbe):
         assert isinstance(self.native_detailedlist, Gtk.ListBox)
 
     @property
+    def alt_label(self):
+        return self._alt_label(self.native_detailedlist)
+
+    @property
     def row_count(self):
         return len(self.impl.store)
 

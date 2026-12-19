@@ -1,3 +1,4 @@
+import pytest
 from System.Drawing import FontFamily, SystemFonts
 
 from toga.fonts import (
@@ -23,6 +24,9 @@ class FontMixin:
 
     def preinstalled_font(self):
         return "Times New Roman"
+
+    def change_text_size(self, scale):
+        pytest.xfail("Text size changes aren't handled on Winforms")
 
     @property
     def font(self):

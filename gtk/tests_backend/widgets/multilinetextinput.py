@@ -23,6 +23,10 @@ class MultilineTextInputProbe(SimpleProbe):
         self._keypress_target = self.native_textview
 
     @property
+    def alt_label(self):
+        return self._alt_label(self.native_textview)
+
+    @property
     def value(self):
         buffer = self.impl.placeholder if self.placeholder_visible else self.impl.buffer
         return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True)

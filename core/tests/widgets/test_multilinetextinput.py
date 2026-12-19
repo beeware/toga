@@ -31,6 +31,7 @@ def test_create_with_values():
         placeholder="A placeholder",
         readonly=True,
         on_change=on_change,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -42,6 +43,7 @@ def test_create_with_values():
     assert widget.placeholder == "A placeholder"
     assert widget.value == "Some text"
     assert widget._on_change._raw == on_change
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
     # Change handler hasn't been invoked

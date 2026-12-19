@@ -155,7 +155,10 @@ class DetailedListDelegate(QStyledItemDelegate):
     def paint(self, painter: QPainter, options, index):
         style = options.widget.style()
         self.initStyleOption(options, index)
-        if not options.state & QStyle.StateFlag.State_Selected:
+        if index.row() == self.impl._menu_row:
+            # Draw the focus frame around the row that the context menu is for.
+            options.state |= QStyle.StateFlag.State_HasFocus
+        elif not options.state & QStyle.StateFlag.State_Selected:
             options.state &= ~QStyle.StateFlag.State_HasFocus
         painter.save()
 
@@ -172,9 +175,10 @@ class DetailedListDelegate(QStyledItemDelegate):
         )
 
         # Draw title and subtitle
-        title_metrics = QFontMetrics(options.font)
-        subtitle_font = QFont(options.font)
-        subtitle_font.setPointSizeF(subtitle_font.pointSizeF() * 0.89)
+        title_font = QFont(options.font)
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.20)
+        title_metrics = QFontMetrics(title_font)
+        subtitle_font = options.font
         subtitle_metrics = QFontMetrics(subtitle_font)
 
         text_rect = style.subElementRect(
@@ -183,6 +187,7 @@ class DetailedListDelegate(QStyledItemDelegate):
 
         x_offset = text_rect.x()
         y = options.rect.top()
+        painter.setFont(title_font)
         painter.drawText(x_offset, y + title_metrics.ascent(), title)
         y += title_metrics.lineSpacing()
         painter.setFont(subtitle_font)
@@ -293,9 +298,10 @@ class DetailedListDelegate(QStyledItemDelegate):
             index.data(Qt.ItemDataRole.UserRole)
         )
 
-        title_metrics = QFontMetrics(options.font)
-        subtitle_font = QFont(options.font)
-        subtitle_font.setPointSizeF(subtitle_font.pointSizeF() * 0.89)
+        title_font = QFont(options.font)
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.20)
+        title_metrics = QFontMetrics(title_font)
+        subtitle_font = options.font
         subtitle_metrics = QFontMetrics(subtitle_font)
 
         min_height = max(
@@ -375,6 +381,12 @@ class ButtonListView(QListView):
         super().leaveEvent(event)
 
     def _handle_click(self, event):
+        if event.button() == Qt.MouseButton.RightButton:
+            # QListView selects a row on any click, but a right click should only show
+            # the context menu.
+            self._pressed_button = None
+            return True
+
         index = self.indexAt(event.position().toPoint())
         if not index.isValid():  # pragma: no cover
             self._pressed_button = None
@@ -480,7 +492,9 @@ class DetailedList(Widget):
         self.secondary_action_enabled = False
         self.refresh_enabled = False
 
-        # Set up context menu
+        # Set up context menu. _menu_row is the row that the menu is for while the menu
+        # is open, or -1 if the menu isn't open, or isn't for a row.
+        self._menu_row = -1
         self.native.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.native.customContextMenuRequested.connect(self.qt_context_menu)
         self._menu = QMenu(self.native)
@@ -497,15 +511,15 @@ class DetailedList(Widget):
     def _get_context_menu(self):
         self._menu.clear()
         actions = []
-        # Primary and secondary actions only show when an item is selected
-        if self.native.selectedIndexes():  # pragma: no branch
+        # Primary and secondary actions only show when an item was clicked
+        if self._menu_row >= 0:  # pragma: no branch
             if self.primary_action_enabled:
                 primary_action = QAction(
                     self.interface._primary_action, parent=self._menu
                 )
                 primary_action.triggered.connect(self.qt_primary_action)
                 actions.append(primary_action)
-            if self.secondary_action_enabled and self.native.selectedIndexes():
+            if self.secondary_action_enabled:
                 secondary_action = QAction(
                     self.interface._secondary_action, parent=self._menu
                 )
@@ -522,17 +536,21 @@ class DetailedList(Widget):
         self.interface.on_select()
 
     def qt_context_menu(self, pos):
+        self._menu_row = self.native.indexAt(pos).row()
         self._get_context_menu()
         if not self._menu.isEmpty():  # pragma: no branch
+            self.native.viewport().repaint()
             self._menu.exec(self.native.mapToGlobal(pos))
+        self._menu_row = -1
+        self.native.viewport().update()
 
     def qt_primary_action(self, checked=False, row=None):
-        row = row if row is not None else self.get_selection()
+        row = row if row is not None else self._menu_row
         row_data = self.interface.data[row]
         self.interface.on_primary_action(row=row_data)
 
     def qt_secondary_action(self, checked=False, row=None):
-        row = row if row is not None else self.get_selection()
+        row = row if row is not None else self._menu_row
         row_data = self.interface.data[row]
         self.interface.on_secondary_action(row=row_data)
 
@@ -544,66 +562,14 @@ class DetailedList(Widget):
 
     # Listener Protocol implementation
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self.native_model.insert_item(index)
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
 
     def source_change(self, *, item):
         self.native_model.item_changed(item)
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
-
     def source_remove(self, *, index, item):
         self.native_model.remove_item(index)
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self.native_model.reset_source()

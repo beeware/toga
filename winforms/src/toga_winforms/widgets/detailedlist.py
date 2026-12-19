@@ -3,19 +3,21 @@ from ctypes import POINTER, byref, cast, sizeof
 from ctypes.wintypes import HDC, HFONT, HWND, LPARAM, POINT, RECT, SIZE, UINT, WPARAM
 
 import System.Windows.Forms as WinForms
-from System.Drawing import ColorTranslator, Size, SystemColors
+from System.Drawing import ColorTranslator, Font as WinFont, Size, SystemColors
 
 from toga.handlers import WeakrefCallable
 
+from ..app import in_dark_mode
 from ..libs import gdi32, user32 as u32, win32constants as wc, win32structures as ws
 from ..libs.comctl32 import (
     DefSubclassProc,
-    ImageList_Draw,
+    ImageList_DrawEx,
     InitCommonControlsEx,
     RemoveWindowSubclass,
     SetWindowSubclass,
 )
 from ..libs.fonts import FontDeviceContext
+from ..libs.uxtheme import SetWindowTheme
 from ..libs.win32misc import hiword, is_submessage, loword
 from ..menus import ContextMenu
 from .base import Widget
@@ -79,6 +81,7 @@ class DetailedList(Widget):
 
         self._selected_index: int = -1
         self._focused_index: int = -1
+        self._menu_index: int = -1
         self._rbuttondown_lparam: int | None = None
 
         # Disable all actions and refresh by default.
@@ -102,7 +105,7 @@ class DetailedList(Widget):
         # learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowexw
         lvs = wc.LVS_OWNERDATA | wc.LVS_SINGLESEL | wc.LVS_SHOWSELALWAYS | wc.LVS_REPORT
         self._hwnd = u32.CreateWindowExW(
-            wc.LVS_EX_DOUBLEBUFFER,
+            0,
             wc.WC_LISTVIEW,
             None,
             wc.WS_CHILD | wc.WS_VISIBLE | lvs,
@@ -115,6 +118,23 @@ class DetailedList(Widget):
             None,
             None,
         )
+
+        # Double buffering prevents flicker when tiles are redrawn. Note that this is an
+        # extended List-View style, not an extended window style.
+        u32.SendMessageW(
+            self._hwnd,
+            wc.LVM_SETEXTENDEDLISTVIEWSTYLE,
+            wc.LVS_EX_DOUBLEBUFFER,
+            wc.LVS_EX_DOUBLEBUFFER,
+        )
+
+        # The List-View isn't a WinForms control, so WinForms dark mode doesn't theme
+        # it. Use the theme of the WinForms ListView in dark mode, which gives the
+        # scrollbar dark colors.
+        if in_dark_mode():  # pragma: no-cover-if-netfx
+            SetWindowTheme(HWND(self._hwnd), "DarkMode_Explorer", None)
+        else:  # pragma: no-cover-if-netcore
+            pass
 
         # Change the view style to tile.
         # learn.microsoft.com/en-us/windows/win32/controls/use-tile-views
@@ -164,19 +184,31 @@ class DetailedList(Widget):
 
     @property
     def _tile_height(self) -> int:
-        return (self._font_height + self._tile_padding) * 2
+        return self._font_height + self._title_font_height + 2 * self._text_padding_y
 
     @property
-    def _tile_padding(self) -> int:
-        return sum(divmod(self._font_height, 2))
+    def _text_padding_x(self) -> int:
+        return round(self._font_height / 4)
 
     @property
-    def _tile_padding_small(self) -> int:
-        return sum(divmod(self._font_height, 4))
+    def _text_padding_y(self) -> int:
+        return round(self._font_height / 10)
+
+    @property
+    def _icon_padding_x(self) -> int:
+        return round(self._font_height / 2)
+
+    @property
+    def _icon_padding_y(self) -> int:
+        return round(self._font_height / 5)
 
     @property
     def _font_height(self) -> int:
         return self.native.FontHeight
+
+    @property
+    def _title_font_height(self) -> int:
+        return self._title_font.Height
 
     @property
     def _icon(self) -> int:
@@ -209,9 +241,9 @@ class DetailedList(Widget):
             self._tile_height,
         )
         lvtileviewinfo.rcLabelMargin = RECT(
-            self._tile_padding,
+            self._text_padding_x,
             0,
-            self._tile_padding,
+            self._text_padding_x,
             0,
         )
 
@@ -219,33 +251,41 @@ class DetailedList(Widget):
 
     @property
     def _mouse_down_x(self) -> int:
-        return self._tile_padding + self._font_height
+        return self._icon_padding_x + self._font_height
 
     def _drawing_icon_xy(self, x: int, y: int) -> tuple[int, int]:
-        return (x + self._tile_padding_small, y + self._tile_padding)
+        return (x + self._icon_padding_x, y + self._icon_padding_y)
 
     def _drawing_select_rect(self, x: int, y: int) -> RECT:
-        return RECT(
-            x + self._tile_padding_small + self._icon + self._tile_padding,
-            y + self._tile_padding,
-            x + self._tile_width() - self._tile_padding_small,
-            y + self._tile_padding + 2 * self._font_height,
-        )
+        if in_dark_mode():  # pragma: no-cover-if-netfx
+            return RECT(
+                x,
+                y,
+                x + self._tile_width(),
+                y + self._tile_height,
+            )
+        else:  # pragma: no-cover-if-netcore
+            return RECT(
+                x + self._icon_padding_x + self._icon + self._text_padding_x,
+                y + self._text_padding_y,
+                x + self._tile_width() - self._text_padding_x,
+                y + self._text_padding_y + self._title_font_height + self._font_height,
+            )
 
     def _drawing_title_rect(self, x: int, y: int) -> RECT:
         return RECT(
-            x + self._tile_padding_small + self._icon + self._tile_padding,
-            y + self._tile_padding,
-            x + self._tile_width() - self._tile_padding_small,
-            y + self._tile_padding + self._font_height,
+            x + self._icon_padding_x + self._icon + self._text_padding_x,
+            y + self._text_padding_y,
+            x + self._tile_width() - self._text_padding_x,
+            y + self._text_padding_y + self._title_font_height,
         )
 
     def _drawing_subtitle_rect(self, x: int, y: int) -> RECT:
         return RECT(
-            x + self._tile_padding_small + self._icon + self._tile_padding,
-            y + self._tile_padding + self._font_height,
-            x + self._tile_width() - self._tile_padding_small,
-            y + self._tile_padding + 2 * self._font_height,
+            x + self._icon_padding_x + self._icon + self._text_padding_x,
+            y + self._text_padding_y + self._title_font_height,
+            x + self._tile_width() - self._text_padding_x,
+            y + self._text_padding_y + self._title_font_height + self._font_height,
         )
 
     ####################################################################################
@@ -262,6 +302,12 @@ class DetailedList(Widget):
 
     def winforms_font_changed(self, sender, e):
         """Matches the font of the Win32 List-View UI to the WinForms Panel."""
+        # Create a title font that is 20% larger than the default font
+        font = self.native.Font
+        self._title_font = WinFont(
+            font.FontFamily, font.Size * 1.2, font.Style, font.Unit
+        )
+
         # Update the tile size.
         tile_view_info = self._tile_view_info(self._width, self._height)
         u32.SendMessageW(self._hwnd, wc.LVM_SETTILEVIEWINFO, 0, byref(tile_view_info))
@@ -362,6 +408,12 @@ class DetailedList(Widget):
         elif uMsg == wc.WM_SIZE:
             self._wm_size(loword(lParam), hiword(lParam))
 
+        # The context menu has closed, so remove the border from the tile it was for.
+        elif uMsg == wc.WM_EXITMENULOOP:
+            if self._menu_index >= 0:
+                self._invalidate_tile(self._menu_index)
+                self._menu_index = -1
+
         # Call the original window procedure
         return DefSubclassProc(HWND(hWnd), UINT(uMsg), WPARAM(wParam), LPARAM(lParam))
 
@@ -426,6 +478,7 @@ class DetailedList(Widget):
 
             hdc = HDC(nmlvcd.nmcd.hdc)
             hfont = HFONT(int(self.native.Font.ToHfont().ToString()))
+            hfont_title = HFONT(int(self._title_font.ToHfont().ToString()))
             rect = RECT.from_buffer_copy(nmlvcd.nmcd.rc)
             item = self._retrieve_virtual_item(index)
 
@@ -435,33 +488,79 @@ class DetailedList(Widget):
 
             y = rect.top + divmod(self._tile_height - rect.bottom + rect.top, 2)[0]
 
+            # Keep the selection and the menu border inside the item bounds, since those
+            # are the bounds that are redrawn when either of them changes.
+            select_rect = self._drawing_select_rect(x=0, y=y)
+            select_rect.top = max(select_rect.top, rect.top)
+            select_rect.bottom = min(select_rect.bottom, rect.bottom)
+
             if is_selected:
-                # Unfocused colors are undocumented.
-                select_back = wc.COLOR_HIGHLIGHT if has_focus else wc.COLOR_BTNFACE
-                select_text = wc.COLOR_HIGHLIGHTTEXT if has_focus else wc.COLOR_BTNTEXT
-                gdi32.SetTextColor(hdc, u32.GetSysColor(select_text))
+                if has_focus:
+                    back_color = SystemColors.Highlight
+                else:
+                    back_color = SystemColors.Control
 
-                # See documentation for "+1".
-                rect = self._drawing_select_rect(x=0, y=y)
-                u32.FillRect(hdc, byref(rect), select_back + 1)
+                if in_dark_mode():  # pragma: no-cover-if-netfx
+                    text_color = self.native.ForeColor
+                    icon_flag = wc.ILD_NORMAL
+                else:  # pragma: no-cover-if-netcore
+                    if has_focus:
+                        text_color = SystemColors.HighlightText
+                        icon_flag = wc.ILD_SELECTED
+                    else:
+                        text_color = SystemColors.ControlText
+                        icon_flag = wc.ILD_FOCUS
+
+                prev_color = gdi32.SetTextColor(
+                    hdc,
+                    ColorTranslator.ToWin32(text_color),
+                )
+
+                brush = gdi32.CreateSolidBrush(ColorTranslator.ToWin32(back_color))
+                try:
+                    u32.FillRect(hdc, byref(select_rect), brush)
+                finally:
+                    gdi32.DeleteObject(brush)
             else:
-                gdi32.SetTextColor(hdc, self._fore_color)
+                prev_color = gdi32.SetTextColor(hdc, self._fore_color)
+                icon_flag = wc.ILD_NORMAL
 
-            with FontDeviceContext(hdc, hfont):
-                rect = self._drawing_title_rect(x=0, y=y)
-                u32.DrawTextW(hdc, item[0], -1, byref(rect), text_format)
+            if index == self._menu_index:
+                # Draw a border around the tile that the context menu is for.
+                brush = gdi32.CreateSolidBrush(
+                    ColorTranslator.ToWin32(SystemColors.Highlight)
+                )
+                try:
+                    u32.FrameRect(hdc, byref(select_rect), brush)
+                finally:
+                    gdi32.DeleteObject(brush)
 
-                rect = self._drawing_subtitle_rect(x=0, y=y)
-                u32.DrawTextW(hdc, item[1], -1, byref(rect), text_format)
+            try:
+                with FontDeviceContext(hdc, hfont_title):
+                    rect = self._drawing_title_rect(x=0, y=y)
+                    u32.DrawTextW(hdc, item[0], -1, byref(rect), text_format)
 
+                with FontDeviceContext(hdc, hfont):
+                    rect = self._drawing_subtitle_rect(x=0, y=y)
+                    u32.DrawTextW(hdc, item[1], -1, byref(rect), text_format)
+            finally:
+                gdi32.SetTextColor(hdc, prev_color)
+
+            # The List-View sets the background color of the image list to its own
+            # background color, so draw the icon transparently (CLR_NONE) to keep the
+            # selection color behind it.
             icon_xy = self._drawing_icon_xy(x=0, y=y)
-            ImageList_Draw(
+            ImageList_DrawEx(
                 HWND(int(self._image_list.Handle.ToString())),
                 item[2],
                 hdc,
                 icon_xy[0],
                 icon_xy[1],
-                wc.ILD_SELECTED if is_selected else wc.ILD_NORMAL,
+                0,
+                0,
+                wc.CLR_NONE,
+                wc.CLR_DEFAULT,
+                icon_flag,
             )
 
             # Returning CDRF_SKIPDEFAULT means that the control will not draw the item.
@@ -545,11 +644,22 @@ class DetailedList(Widget):
 
     def _wm_r_button_down(self, lParam: int) -> int:
         self._rbuttondown_lparam = lParam
-        return self._wm_l_button_down(lParam)
+
+        # Right clicking an item shows its actions without selecting it. Right clicking
+        # where there are no items clears the selection, the same as a left click.
+        if self._item_hit_test(hiword(lParam)) < 0:
+            return self._wm_l_button_down(lParam)
+
+        u32.SetFocus(self._hwnd)
+        return 0
 
     def _wm_r_button_up(self, lParam: int) -> int:
         # This is a simple implementation of a mouse "click" event.
         if self._rbuttondown_lparam == lParam and u32.GetFocus() == self._hwnd:
+            if self.primary_action_enabled or self.secondary_action_enabled:
+                self._menu_index = self._item_hit_test(hiword(lParam))
+                self._invalidate_tile(self._menu_index)
+
             self.native.OnMouseClick(
                 WinForms.MouseEventArgs(
                     WinForms.MouseButtons.Right,
@@ -810,32 +920,8 @@ class DetailedList(Widget):
     # Methods called by the DetailedListSource
     ####################################################################################
 
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self._update_data()
-
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
 
     def source_change(self, *, item):
         index = self._data.index(item)
@@ -843,34 +929,8 @@ class DetailedList(Widget):
         u32.UpdateWindow(self._hwnd)
         self._update_data()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
-
     def source_remove(self, *, index, item):
         self._update_data()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self._update_data()

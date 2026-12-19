@@ -81,7 +81,6 @@ class StackTraceDialog(BaseDialog):
 class SaveFileDialog(BaseDialog):
     def __init__(
         self,
-        interface,
         title,
         filename,
         initial_directory,
@@ -96,11 +95,10 @@ class SaveFileDialog(BaseDialog):
 class OpenFileDialog(BaseDialog):
     def __init__(
         self,
-        interface,
         title,
         initial_directory,
         file_types,
-        multiselect,
+        multiple_select,
     ):
         super().__init__()
 
@@ -111,10 +109,9 @@ class OpenFileDialog(BaseDialog):
 class SelectFolderDialog(BaseDialog):
     def __init__(
         self,
-        interface,
         title,
         initial_directory,
-        multiselect,
+        multiple_select,
     ):
         super().__init__()
 

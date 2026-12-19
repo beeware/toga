@@ -4,6 +4,7 @@ from System import EventArgs, Object
 from System.Drawing import SystemColors
 from System.Windows.Forms import MouseButtons, MouseEventArgs
 
+from toga.constants import DECORATIVE
 from toga.style.pack import JUSTIFY, LEFT
 
 from ..probe import BaseProbe
@@ -13,6 +14,7 @@ from .properties import toga_color
 class SimpleProbe(BaseProbe):
     invalid_size_while_hidden = False
     supports_tab_index = True
+    allows_readonly_focus = True
 
     def __init__(self, widget):
         self.app = widget.app
@@ -44,6 +46,12 @@ class SimpleProbe(BaseProbe):
     @property
     def enabled(self):
         return self.native.Enabled
+
+    @property
+    def alt_label(self):
+        if self.widget.alt_label is DECORATIVE:
+            pytest.xfail("Winforms can't hide a widget from assistive technology")
+        return self.native.AccessibleName
 
     @property
     def color(self):
@@ -94,6 +102,11 @@ class SimpleProbe(BaseProbe):
     @property
     def is_hidden(self):
         return not self.native.Visible
+
+    async def ensure_focus(self, message=None):
+        self.widget.focus()
+        await self.redraw("Widget has been given focus" if message is None else message)
+        assert self.has_focus
 
     @property
     def has_focus(self):

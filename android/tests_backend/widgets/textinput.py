@@ -6,16 +6,30 @@ from android.view.inputmethod import EditorInfo
 from java import jclass
 
 from .label import LabelProbe
+from .properties import toga_color
 
 
 class TextInputProbe(LabelProbe):
-    native_class = jclass("android.widget.EditText")
-    default_font_size = 18
+    native_class = jclass("com.google.android.material.textfield.TextInputEditText")
+    default_font_size = 16
+    minimum_required_height = 56
     redo_available = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._input_connection = self.native.onCreateInputConnection(EditorInfo())
+
+    def assert_container(self, container):
+        assert self.widget._impl.container is container._impl.container
+        assert (
+            self.native_toplevel.getParent() is container._impl.container.native_content
+        )
+        # TextInputLayout puts the field inside an inner frame.
+        assert self.native.getParent().getParent() is self.native_toplevel
+
+    @property
+    def background_color(self):
+        return toga_color(self.native_toplevel.getBoxBackgroundColor())
 
     @property
     def value(self):

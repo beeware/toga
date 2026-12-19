@@ -3,6 +3,15 @@
 # Activation Context
 INVALID_HANDLE_VALUE = -1
 
+# App Mode (undocumented SetPreferredAppMode)
+# https://github.com/ysc3839/win32-darkmode
+APPMODE_DEFAULT = 0
+APPMODE_FORCEDARK = 2
+
+# Background Mode
+TRANSPARENT = 1
+OPAQUE = 2
+
 # Custom Draw Draw Stage
 CDDS_PREPAINT = 0x00000001
 CDDS_ITEMPREPAINT = 0x00010000 | 0x00000001
@@ -46,7 +55,10 @@ GWL_EXSTYLE = -20
 ICC_LISTVIEW_CLASSES = 0x00000001
 
 # Image List Draw
+CLR_DEFAULT = 0xFF000000
+CLR_NONE = 0xFFFFFFFF
 ILD_NORMAL = 0x0000
+ILD_FOCUS = 0x0002
 ILD_SELECTED = 0x0004
 
 # Key Event Flag
@@ -155,6 +167,7 @@ VK_RIGHT = 0x27
 WC_LISTVIEW = "SysListView32"
 
 # Window Message
+WM_EXITMENULOOP = 0x0212
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
 WM_KILLFOCUS = 0x0008

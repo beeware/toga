@@ -34,6 +34,7 @@ def test_progressbar_create_with_values():
         max=42.0,
         value=37.0,
         running=True,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -48,6 +49,7 @@ def test_progressbar_create_with_values():
     assert progressbar.value == pytest.approx(37.0)
     assert progressbar.is_determinate
     assert progressbar.is_running
+    assert progressbar.alt_label == "A description"
     assert progressbar.style.width == 256
 
 

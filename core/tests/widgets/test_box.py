@@ -6,6 +6,7 @@ from toga_dummy.utils import (
     assert_action_not_performed,
     assert_action_performed,
     assert_action_performed_with,
+    assert_attribute_not_set,
 )
 
 
@@ -65,6 +66,21 @@ def test_focus_noop():
 
     box.focus()
     assert_action_not_performed(box, "focus")
+
+
+def test_alt_label_no_op():
+    """Box doesn't support alt labels."""
+    box = toga.Box()
+
+    # No alt label by default
+    assert box.alt_label is None
+
+    # Try to set an alt label
+    box.alt_label = "A description"
+
+    # Still no alt label, and the backend was never told.
+    assert box.alt_label is None
+    assert_attribute_not_set(box, "alt_label")
 
 
 @pytest.mark.parametrize("direction", ["row", "column"])

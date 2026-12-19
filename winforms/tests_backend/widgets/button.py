@@ -26,3 +26,6 @@ class ButtonProbe(SimpleProbe):
             )
         else:
             pytest.fail("Icon does not exist")
+
+    def assert_disabled_colors(self):
+        pytest.skip("Disabled button colors are not verified on Winforms")

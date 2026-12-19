@@ -36,6 +36,7 @@ CMD
 codebase
 codepoint
 CommandSet
+context's
 coroutine
 cryptographically
 CSS
@@ -48,6 +49,7 @@ DetailedLists
 dev
 dialogs
 Diataxis
+distribution's
 Django
 DLL
 DLLs
@@ -68,11 +70,13 @@ fosstodon
 FreeBSD
 freedesktop
 GBulb
+GdkPixbuf
 GeoClue
 geolocation
 getter
 GIO
 GLib
+Glycin
 GMail
 GObject
 Gradle
@@ -102,6 +106,7 @@ libadwaita
 libhelium
 lifecycle
 linters
+list's
 ListSource
 macOS
 MainWindow
@@ -189,6 +194,8 @@ subdirectories
 subdirectory
 submodule
 subpackage
+subprocess
+subprocesses
 substring
 substrings
 Sur
@@ -205,6 +212,7 @@ TextView
 TimeInput
 tldr
 Todo
+Toga's
 toolbar
 toolbars
 Toolbars
@@ -228,6 +236,7 @@ unminimized
 unselectable
 validator
 validators
+value's
 ValueSource
 ValueSources
 Ventura

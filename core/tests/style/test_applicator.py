@@ -2,7 +2,6 @@ import pytest
 
 from toga.colors import REBECCAPURPLE
 from toga.fonts import FANTASY
-from toga.style import TogaApplicator
 from toga.style.pack import (
     BOLD,
     CENTER,
@@ -159,12 +158,6 @@ def test_set_background_color(child, widget):
     widget.applicator.set_background_color(REBECCAPURPLE)
 
     assert_action_performed_with(widget, "set background color", color=REBECCAPURPLE)
-
-
-def test_deprecated_widget_argument(widget):
-    """The widget argument to TogaApplicator is deprecated."""
-    with pytest.warns(DeprecationWarning):
-        TogaApplicator(widget)
 
 
 def test_widget_alias_to_node(widget):

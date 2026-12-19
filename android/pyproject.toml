@@ -1,6 +1,6 @@
 [build-system]
 requires = [
-    "setuptools==84.0.0",
+    "setuptools==84.2.1",
     "setuptools_scm==10.3.4",
     "setuptools_dynamic_dependencies==1.0.0",
 ]
@@ -59,7 +59,6 @@ android = "toga_android"
 
 [project.entry-points."toga_core.backend.toga_android"]
 App = "toga_android.app:App"
-# DocumentApp = "toga_dummy.app:DocumentApp"
 Command = "toga_android.command:Command"
 Font = "toga_android.fonts:Font"
 Icon = "toga_android.icons:Icon"

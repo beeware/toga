@@ -16,6 +16,7 @@ from rubicon.objc import (
     objc_id,
     objc_method,
     objc_property,
+    send_super,
 )
 from travertino.size import at_least
 
@@ -60,10 +61,6 @@ class Context:
         self.native = uikit.UIGraphicsGetCurrentContext()
         self.states = [State()]
         self.set_line_width(1.0)
-
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
 
         # Store the original matrix so we can restore to it if needed.
         self.original_matrix = core_graphics.CGContextGetCTM(self.native)
@@ -343,6 +340,12 @@ class TogaCanvas(UIView):
         self.interface.root_state._draw(Context(self.impl))
 
     @objc_method
+    def layoutSubviews(self) -> None:
+        send_super(__class__, self, "layoutSubviews")
+        size = self.bounds.size
+        self.interface.on_resize(width=size.width, height=size.height)
+
+    @objc_method
     def touchesBegan_withEvent_(self, touches, event) -> None:
         position = touches.allObjects()[0].locationInView(self)
         self.interface.on_press(position.x, position.y)
@@ -367,12 +370,13 @@ class Canvas(Widget):
         # Add the layout constraints
         self.add_constraints()
 
-    def set_bounds(self, x, y, width, height):
-        super().set_bounds(x, y, width, height)
-        self.interface.on_resize(width=width, height=height)
-
     def redraw(self):
         self.native.setNeedsDisplay()
+
+    def set_alt_label(self, value):
+        super().set_alt_label(value)
+        # VoiceOver skips a plain view unless it's made an accessibility element.
+        self.native.isAccessibilityElement = isinstance(value, str)
 
     def set_background_color(self, color):
         if color == TRANSPARENT or color is None:

@@ -5,6 +5,7 @@ from toga_dummy.utils import (
     assert_action_not_performed,
     assert_action_performed,
     assert_action_performed_with,
+    assert_attribute_not_set,
 )
 
 
@@ -82,7 +83,12 @@ def test_widget_created_with_values(content1, content2):
     ],
 )
 def test_assign_unassign_window_app_on_content(
-    app, window, content1, content2, include_left, include_right
+    app,
+    window,
+    content1,
+    content2,
+    include_left,
+    include_right,
 ):
     splitcontainer = toga.SplitContainer()
 
@@ -253,6 +259,19 @@ def test_focus_noop(splitcontainer):
     assert_action_not_performed(splitcontainer, "focus")
 
 
+def test_alt_label_no_op(splitcontainer):
+    """SplitContainer doesn't support alt labels."""
+    # No alt label by default
+    assert splitcontainer.alt_label is None
+
+    # Try to set an alt label
+    splitcontainer.alt_label = "A description"
+
+    # Still no alt label, and the backend was never told.
+    assert splitcontainer.alt_label is None
+    assert_attribute_not_set(splitcontainer, "alt_label")
+
+
 @pytest.mark.parametrize(
     "include_left, include_right",
     [
@@ -410,6 +429,32 @@ def test_set_content_invalid(splitcontainer, content, message):
 
     with pytest.raises(ValueError, match=message):
         splitcontainer.content = content
+
+
+def test_set_content_invalid_keeps_previous_content(
+    app,
+    window,
+    splitcontainer,
+    content1,
+    content2,
+):
+    """A failed content assignment must not orphan the widgets currently shown."""
+    # Assign the split container to the app and window
+    splitcontainer.app = app
+    splitcontainer.window = window
+
+    # Content is attached to the app
+    assert content1.id in app.widgets
+    assert content2.id in app.widgets
+
+    # Make an invalid assignment of new content
+    with pytest.raises(ValueError):
+        splitcontainer.content = [content1]
+
+    # The previous content is still attached and intact
+    assert content1.id in app.widgets
+    assert content2.id in app.widgets
+    assert splitcontainer.content == [content1, content2]
 
 
 def test_direction(splitcontainer):

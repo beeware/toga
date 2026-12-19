@@ -9,6 +9,7 @@ from toga_dummy.utils import (
     assert_action_not_performed,
     assert_action_performed,
     assert_action_performed_with,
+    assert_attribute_not_set,
 )
 
 
@@ -330,6 +331,19 @@ def test_focus_noop(optioncontainer):
 
     optioncontainer.focus()
     assert_action_not_performed(optioncontainer, "focus")
+
+
+def test_alt_label_no_op(optioncontainer):
+    """OptionContainer doesn't support alt labels."""
+    # No alt label by default
+    assert optioncontainer.alt_label is None
+
+    # Try to set an alt label
+    optioncontainer.alt_label = "A description"
+
+    # Still no alt label, and the backend was never told.
+    assert optioncontainer.alt_label is None
+    assert_attribute_not_set(optioncontainer, "alt_label")
 
 
 @pytest.mark.parametrize("bare_item", [True, False])

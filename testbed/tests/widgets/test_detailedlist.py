@@ -3,11 +3,12 @@ from unittest.mock import Mock
 import pytest
 
 import toga
-from toga.sources import ListListener, ListSource
+from toga.sources import ListSource
 from toga.style.pack import Pack
 
 from .conftest import build_cleanup_test, skip_on_backends
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color as check_background_color,
     test_background_color_reset as check_background_color_reset,
     test_color as check_color,
@@ -90,7 +91,6 @@ async def test_background_color(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -103,7 +103,6 @@ async def test_background_color_reset(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -116,7 +115,6 @@ async def test_color(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -129,7 +127,6 @@ async def test_color_reset(widget, probe):
         "toga_android",
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_web",
@@ -161,16 +158,18 @@ async def test_scroll(widget, probe):
     assert probe.scroll_position == pytest.approx(probe.max_scroll_position, abs=15)
 
     # Scroll to the middle of the detailedList
-    widget.scroll_to_row(50)
+    widget.scroll_to_row(len(widget.data) // 2)
     await probe.wait_for_scroll_completion()
     await probe.redraw("DetailedList scrolled to mid row")
     if probe.supports_refresh:
         assert not probe.refresh_available()
 
-    # Row 50 should be visible. It could be at the top of the screen, or the bottom of
-    # the screen; we don't really care which - as long as it's roughly in the middle of
-    # the scroll range, call it a win.
-    assert probe.scroll_position == pytest.approx(probe.scroll_limit / 2, abs=400)
+    # The middle row should be visible. It could be at the top of the screen,
+    # or the bottom of the screen; we don't really care which - as long as it's
+    # roughly in the middle of the scroll range, call it a win.
+    assert probe.scroll_position == pytest.approx(
+        probe.scroll_limit / 2, abs=probe.height
+    )
 
     # Scroll to the top of the detailedList
     widget.scroll_to_top()
@@ -183,7 +182,7 @@ async def test_scroll(widget, probe):
     assert probe.scroll_position <= 0
 
 
-async def test_select(widget, probe, source, on_select_handler):
+async def test_select(widget, probe, source, on_select_handler, other_probe):
     """Rows can be selected"""
     # Initial selection is empty
     assert widget.selection is None
@@ -206,6 +205,15 @@ async def test_select(widget, probe, source, on_select_handler):
     assert widget.selection == source[2]
     on_select_handler.assert_called_with(widget)
     on_select_handler.reset_mock()
+
+    # The selected row is still drawn when the DetailedList loses focus
+    await other_probe.ensure_focus()
+    await probe.redraw("Row is selected but DetailedList is not focused", delay=0.1)
+    assert widget.selection == source[2]
+
+    await probe.select_row(2)
+    await probe.redraw("Row is selected and DetailedList regained focus")
+    assert widget.selection == source[2]
 
 
 async def test_deselect(widget, probe):
@@ -362,6 +370,7 @@ async def test_refresh(widget, probe):
 async def test_actions(
     widget,
     probe,
+    on_select_handler,
     on_primary_action_handler,
     on_secondary_action_handler,
 ):
@@ -378,6 +387,10 @@ async def test_actions(
     await probe.redraw("A secondary action was performed on row 4")
     on_secondary_action_handler.assert_called_once_with(widget, row=widget.data[4])
     on_secondary_action_handler.reset_mock()
+
+    # Showing a row's actions doesn't select it.
+    assert widget.selection is None
+    on_select_handler.assert_not_called()
 
     await probe.redraw("Before perform")
 
@@ -406,34 +419,3 @@ async def test_actions(
     await probe.redraw("A primary action was performed on row 6")
     on_primary_action_handler.assert_called_once_with(widget, row=widget.data[6])
     on_primary_action_handler.reset_mock()
-
-
-async def test_list_listener(widget):
-    """Does the widget implement the ListListener API"""
-    assert isinstance(widget._impl, ListListener)
-
-
-@pytest.mark.parametrize(
-    "method_name,args",
-    [
-        ("clear", {}),
-        ("change", {"item": "item"}),
-        ("insert", {"index": 0, "item": "item"}),
-        ("remove", {"index": 0, "item": "item"}),
-    ],
-)
-async def test_deprecated_methods(widget, method_name, args):
-    """Does the widget warn about the old ListListener API"""
-    impl = widget._impl
-    mock_method = Mock()
-    setattr(impl, f"source_{method_name}", mock_method)
-    method = getattr(impl, method_name)
-    warning_pattern = (
-        f"The {method_name}\\(\\) method is deprecated. "
-        f"Use source_{method_name}\\(\\) instead."
-    )
-
-    with pytest.warns(DeprecationWarning, match=warning_pattern):
-        method(**args)
-
-    mock_method.assert_called_once_with(**args)

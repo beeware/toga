@@ -8,6 +8,7 @@ from toga.style import Pack
 from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color,
     test_background_color_reset,
     test_background_color_transparent,
@@ -122,7 +123,7 @@ async def test_scroll_after_text_change(widget, probe):
     assert probe.vertical_scroll_position == pytest.approx(0, abs=1)
 
     # Run a lot of text modifications followed by a scroll
-    for i in range(50):
+    for i in range(100):
         widget.value += f"Line {i}\n"
         widget.scroll_to_bottom()
 
@@ -149,9 +150,7 @@ async def test_mouse_scrolling(widget, probe, other, other_probe):
     assert probe.vertical_scroll_position == pytest.approx(0, abs=1)
 
     # simulate down scrolling with focused widget
-    widget.focus()
-    await probe.redraw("The widget should be given focus")
-    assert probe.has_focus
+    await probe.ensure_focus()
     probe.simulate_mouse_wheel(-120)
     await probe.wait_for_scroll_completion()
     await asyncio.sleep(1)
@@ -159,9 +158,8 @@ async def test_mouse_scrolling(widget, probe, other, other_probe):
 
     # simulate down scrolling with unfocused widget
     # the widget should still scroll because it is not inside a ScrollBar
-    other.focus()
-    await other_probe.redraw("A separate widget should be given focus")
-    assert other_probe.has_focus
+    await other_probe.ensure_focus("Other widget has been given focus")
+
     probe.simulate_mouse_wheel(-120)
     await probe.wait_for_scroll_completion()
     await asyncio.sleep(1)

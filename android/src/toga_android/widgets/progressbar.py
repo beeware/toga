@@ -1,10 +1,18 @@
 from decimal import ROUND_UP
 
-from android import R
 from android.view import View
-from android.widget import ProgressBar as A_ProgressBar
+from android.widget import RelativeLayout
 
-from .base import Widget
+from .base import ContainedWidget
+
+try:
+    from com.google.android.material.progressindicator import (
+        LinearProgressIndicator,
+    )
+except ImportError:  # pragma: no cover
+    # If you've got an older project that doesn't include the Material library,
+    # this import will fail. We can't validate that in CI, so it's marked no cover
+    LinearProgressIndicator = None
 
 # Implementation notes
 # ====================
@@ -30,14 +38,24 @@ from .base import Widget
 #   functional progress fidelity.
 
 
-class ProgressBar(Widget):
+class ProgressBar(ContainedWidget):
     TOGA_SCALE = 1000
 
-    def create(self):
-        progressbar = A_ProgressBar(
-            self._native_activity, None, R.attr.progressBarStyleHorizontal
+    def __init__(self, interface):
+        super().__init__(interface)
+        # The native progress bar always has the same height, so center it vertically
+        # in the space the layout gives the widget.
+        layout_params = RelativeLayout.LayoutParams(
+            RelativeLayout.LayoutParams.MATCH_PARENT,
+            RelativeLayout.LayoutParams.WRAP_CONTENT,
         )
-        self.native = progressbar
+        layout_params.addRule(RelativeLayout.CENTER_VERTICAL)
+        self.native.setLayoutParams(layout_params)
+
+    def create(self):
+        self.require_material(LinearProgressIndicator, "LinearProgressIndicator")
+
+        self.native = LinearProgressIndicator(self._native_activity)
 
         self._running = False
 

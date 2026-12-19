@@ -77,6 +77,9 @@ class App:
     def get_dark_mode_state(self):
         return js.window.matchMedia("(prefers-color-scheme: dark)").matches
 
+    def get_high_contrast_state(self):
+        return js.window.matchMedia("(prefers-contrast: more)").matches
+
     ######################################################################
     # App capabilities
     ######################################################################

@@ -166,22 +166,7 @@ class Node:
             self._root.refresh(viewport)
         else:
             if self.applicator:
-                ######################################################################
-                # 2024-12: Backwards compatibility for Toga <= 0.4.8
-                ######################################################################
-                # Accommodate the earlier signature of layout(), which included the node
-                # as a parameter.
-                try:
-                    self.style.layout(viewport)
-                except TypeError as error:
-                    if "layout() missing 1 required positional argument:" in str(error):
-                        self.style.layout(self, viewport)
-                    else:
-                        raise
-                ######################################################################
-                # End backwards compatibility
-                ######################################################################
-
+                self.style.layout(viewport)
                 self.applicator.set_bounds()
 
     def _set_root(self, node, root):

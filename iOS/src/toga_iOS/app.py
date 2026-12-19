@@ -1,8 +1,10 @@
-from rubicon.objc import objc_method, objc_property
+from rubicon.objc import SEL, objc_method, objc_property
 from rubicon.objc.eventloop import RubiconEventLoop, iOSLifecycle
 
 import toga
 from toga_iOS.libs import (
+    NSNotificationCenter,
+    UIContentSizeCategoryDidChangeNotification,
     UIResponder,
     UISceneConfiguration,
     UIScreen,
@@ -63,18 +65,52 @@ class PythonAppDelegate(UIResponder):
         return configuration
 
     @objc_method
+    def application_willFinishLaunchingWithOptions_(
+        self, application, launchOptions
+    ) -> bool:
+        return App.app.uikit_application_willFinishLaunchingWithOptions(
+            application, launchOptions
+        )
+
+    @objc_method
     def application_didFinishLaunchingWithOptions_(
         self, application, launchOptions
     ) -> bool:
-        print("App finished launching.")
-        App.app.native = application
-        App.app.create()
-        App.app.interface.current_window.on_show()
-        return True
+        return App.app.uikit_application_didFinishLaunchingWithOptions(
+            application, launchOptions
+        )
+
+    @objc_method
+    def contentSizeCategoryDidChange_(self, notification) -> None:
+        App.app.update_fonts()
+
+    @objc_method
+    def applicationDidReceiveMemoryWarning_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationDidReceiveMemoryWarning(application)
+
+    @objc_method
+    def applicationSignificantTimeChange_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationSignificantTimeChange(application)
+
+    @objc_method
+    def applicationProtectedDataWillBecomeUnavailable_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationProtectedDataWillBecomeUnavailable(application)
+
+    @objc_method
+    def applicationProtectedDataDidBecomeAvailable_(
+        self, application
+    ) -> None:  # pragma: no cover
+        App.app.uikit_applicationProtectedDataDidBecomeAvailable(application)
 
     @objc_method
     def applicationWillTerminate_(self, application) -> None:
-        print("App about to Terminate.")
+        App.app.uikit_applicationWillTerminate(application)
 
 
 class App:
@@ -101,6 +137,56 @@ class App:
     def create(self):
         """Calls the startup method on the interface."""
         self.interface._startup()
+
+    ######################################################################
+    # Platform-specific app lifecycle hooks
+    ######################################################################
+
+    def uikit_application_willFinishLaunchingWithOptions(
+        self, application, launchOptions
+    ) -> bool:
+        """Invoked by `application:willFinishLaunchingWithOptions:`.
+
+        Returns `True` by default. The return value is passed back to iOS.
+        """
+        return True
+
+    def uikit_application_didFinishLaunchingWithOptions(
+        self, application, launchOptions
+    ) -> bool:
+        """Invoked by `application:didFinishLaunchingWithOptions:`.
+
+        By default, this creates the app and shows the main window. An override
+        must call the base implementation and return its result.
+        """
+        self.native = application
+        # Follow changes to the user's preferred text size.
+        NSNotificationCenter.defaultCenter.addObserver(
+            application.delegate,
+            selector=SEL("contentSizeCategoryDidChange:"),
+            name=UIContentSizeCategoryDidChangeNotification,
+            object=None,
+        )
+        self.create()
+        self.interface.current_window.on_show()
+        return True
+
+    def uikit_applicationDidReceiveMemoryWarning(self, application):
+        """Invoked by `applicationDidReceiveMemoryWarning:`. No-op by default."""
+
+    def uikit_applicationSignificantTimeChange(self, application):
+        """Invoked by `applicationSignificantTimeChange:`. No-op by default."""
+
+    def uikit_applicationProtectedDataWillBecomeUnavailable(self, application):
+        """Invoked by `applicationProtectedDataWillBecomeUnavailable:`. No-op by
+        default."""
+
+    def uikit_applicationProtectedDataDidBecomeAvailable(self, application):
+        """Invoked by `applicationProtectedDataDidBecomeAvailable:`. No-op by
+        default."""
+
+    def uikit_applicationWillTerminate(self, application):
+        """Invoked by `applicationWillTerminate:`. No-op by default."""
 
     ######################################################################
     # Commands and menus
@@ -147,12 +233,27 @@ class App:
     # App state
     ######################################################################
 
+    def update_fonts(self):
+        # The user has changed their preferred text size. The cached fonts were scaled
+        # for the old size, so discard them, then reapply every widget's font so that
+        # it's rebuilt at the new size and the layout is refreshed.
+        toga.Font._clear_cache()
+        for widget in self.interface.widgets:
+            widget.style.apply("font_size")
+
     def get_dark_mode_state(self):
         # UIUserInterfaceStyle is an enum with the following values:
         # 0: Unspecified
         # 1: Light
         # 2: Dark
         return UIScreen.mainScreen.traitCollection.userInterfaceStyle == 2
+
+    def get_high_contrast_state(self):
+        # UIAccessibilityContrast is an enum with the following values:
+        # -1: Unspecified
+        # 0: Normal
+        # 1: High (the "Increase Contrast" accessibility setting)
+        return UIScreen.mainScreen.traitCollection.accessibilityContrast == 1
 
     ######################################################################
     # App capabilities

@@ -1,6 +1,7 @@
 from rubicon.objc import NSPoint
 
 from toga.colors import TRANSPARENT
+from toga.constants import DECORATIVE
 from toga_cocoa.keys import (
     NSEventModifierFlagCommand,
     NSEventModifierFlagControl,
@@ -16,6 +17,7 @@ from .properties import toga_color
 class SimpleProbe(BaseProbe, FontMixin):
     invalid_size_while_hidden = False
     supports_tab_index = False
+    allows_readonly_focus = False
 
     def __init__(self, widget):
         super().__init__()
@@ -53,6 +55,17 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def enabled(self):
         return self.native.isEnabled
+
+    @property
+    def alt_label(self):
+        return self._alt_label(self.native)
+
+    def _alt_label(self, native):
+        target = getattr(native, "cell", None) or native
+        if not target.isAccessibilityElement():
+            return DECORATIVE
+        label = target.accessibilityLabel
+        return None if label is None else str(label)
 
     @property
     def hidden(self):
@@ -110,6 +123,11 @@ class SimpleProbe(BaseProbe, FontMixin):
     @property
     def is_hidden(self):
         return self.native.isHidden()
+
+    async def ensure_focus(self, message=None):
+        self.widget.focus()
+        await self.redraw("Widget has been given focus" if message is None else message)
+        assert self.has_focus
 
     @property
     def has_focus(self):

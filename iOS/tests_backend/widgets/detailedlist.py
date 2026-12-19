@@ -11,6 +11,7 @@ from toga_iOS.libs import (
 )
 
 from .base import SimpleProbe, UIControlEventValueChanged
+from .properties import toga_color
 
 UIDevice = ObjCClass("UIDevice")
 
@@ -65,6 +66,13 @@ class DetailedListProbe(SimpleProbe):
     @property
     def scroll_position(self):
         return int(self.native.contentOffset.y)
+
+    @property
+    def color(self):
+        cell = self.native.delegate.tableView_cellForRowAtIndexPath_(
+            self.native, NSIndexPath.indexPathForRow(0, inSection=0)
+        )
+        return toga_color(cell.textLabel.textColor)
 
     async def wait_for_scroll_completion(self):
         position = self.scroll_position
