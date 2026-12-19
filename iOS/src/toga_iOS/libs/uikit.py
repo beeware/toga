@@ -476,6 +476,13 @@ class UITextBorderStyle(Enum):
 # UITextInputTraits.h
 
 
+class UITextAutocapitalizationType(Enum):
+    None_ = 0
+    Words = 1
+    Sentences = 2
+    AllCharacters = 3
+
+
 class UIKeyboardType(Enum):
     Default = 0
     ASCIICapable = 1

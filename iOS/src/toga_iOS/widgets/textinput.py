@@ -1,8 +1,11 @@
 from rubicon.objc import (
     SEL,
     CGSize,
+    NSInteger,
+    objc_id,
     objc_method,
     objc_property,
+    send_message,
 )
 from travertino.size import at_least
 
@@ -18,6 +21,7 @@ from toga_iOS.libs import (
     UIColor,
     UIControlEventEditingChanged,
     UILabel,
+    UITextAutocapitalizationType,
     UITextBorderStyle,
     UITextContentTypeEmailAddress,
     UITextContentTypeNewPassword,
@@ -140,7 +144,29 @@ class TextInput(DismissableWidget):
         self.native.placeholder = value
 
     def set_autofill(self, value):
-        self.native.textContentType = TEXT_CONTENT_TYPES.get(value)
+        # Rubicon can't set UITextField's text input traits as properties, so they're
+        # set with messages. See Rubicon #96.
+        send_message(
+            self.native,
+            "setTextContentType:",
+            TEXT_CONTENT_TYPES.get(value),
+            restype=None,
+            argtypes=[objc_id],
+        )
+        # iOS capitalizes the first letter by default, which account names, email
+        # addresses and passwords don't want.
+        autocapitalization = (
+            UITextAutocapitalizationType.Sentences
+            if value is None
+            else UITextAutocapitalizationType.None_
+        )
+        send_message(
+            self.native,
+            "setAutocapitalizationType:",
+            autocapitalization.value,
+            restype=None,
+            argtypes=[NSInteger],
+        )
 
     def get_value(self):
         return str(self.native.text)
