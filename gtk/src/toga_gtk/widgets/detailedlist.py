@@ -219,6 +219,8 @@ class DetailedList(Widget):
             self.native_action_buttons.pack_start(action_buttons_hbox, True, False, 0)
             self.native_action_buttons.show_all()
         else:  # pragma: no-cover-if-gtk3
+            # self.native_primary_action_button.set_focusable(False)
+            # self.native_secondary_action_button.set_focusable(False)
             action_buttons_hbox.set_halign(Gtk.Align.CENTER)
             action_buttons_hbox.set_spacing(20)
             action_buttons_hbox.append(self.native_primary_action_button)
@@ -388,10 +390,14 @@ class DetailedList(Widget):
             self._active_row = None
 
     def gtk_on_primary_clicked(self, widget):
+        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
+            self.interface.window._impl.restore_previous_focus()
         self.interface.on_primary_action(row=self._active_row.row)
         self.hide_actions()
 
     def gtk_on_secondary_clicked(self, widget):
+        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
+            self.interface.window._impl.restore_previous_focus()
         self.interface.on_secondary_action(row=self._active_row.row)
         self.hide_actions()
 

@@ -12,6 +12,8 @@ from .container import TogaContainer
 from .libs import GTK_VERSION, IS_WAYLAND, Adw, Gdk, GLib, Gtk
 
 if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
+    import weakref
+
     from toga.handlers import WeakrefCallable
 
     from .libs import hook_up_vfunc_implementation
@@ -64,6 +66,14 @@ class Window:
                 WeakrefCallable(self.gtk_do_size_allocate),
             )
 
+        # Last focussed widget is read by other widgets that needs to cancel out
+        # the effect of focussing a native widget.
+        self._last_focussed = None
+        self._current_focussed = None
+        if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+            self.native.connect("set-focus", self.gtk_focus_changed_event)
+        else:
+            self.native.connect("notify::focus-widget", self.gtk_focus_changed_event)
         self._window_state_flags = None
         self._in_presentation = False
         # Pending Window state transition variable:
@@ -148,6 +158,11 @@ class Window:
 
     def gtk_hide(self, widget):
         self.interface.on_hide()
+
+    def gtk_focus_changed_event(self, window, *_args):
+        self._last_focussed = self._current_focussed
+        focus_widget = window.get_focus()
+        self._current_focussed = weakref.ref(focus_widget) if focus_widget else None
 
     def gtk_window_state_event(self, widget, event):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
@@ -494,6 +509,21 @@ class Window:
                 raise ValueError(f"Unable to generate screenshot of {self}")
         else:  # pragma: no-cover-if-gtk3
             self.interface.factory.not_implemented("Window.get_image_data()")
+
+    ######################################################################
+    # Auxiliary
+    ######################################################################
+
+    def restore_previous_focus(self):
+        lf_obj = self._last_focussed() if self._last_focussed is not None else None
+        is_attached = (
+            lf_obj.get_root() if GTK_VERSION >= (4, 0, 0) else lf_obj.get_toplevel()
+        ) is self.native
+        self.native.set_focus(
+            lf_obj
+            if lf_obj and lf_obj.get_mapped() and lf_obj.is_sensitive() and is_attached
+            else None
+        )
 
 
 class MainWindow(Window):
