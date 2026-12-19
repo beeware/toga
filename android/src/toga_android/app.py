@@ -62,7 +62,12 @@ class TogaApp(dynamic_proxy(IPythonApp)):
     def onStop(self):  # pragma: no cover
         self._impl.android_onStop()
 
-    def onDestroy(self):  # pragma: no cover
+    def onDestroy(self):
+        # If Android recreates the activity (for example, when dark mode is turned
+        # on), the app's main module runs again and creates a new app in the same
+        # process. Stop this app's alarm timer, so it can't deliver alarms the new
+        # app has since changed.
+        self._impl.interface.alarms._entered_background()
         self._impl.android_onDestroy()
 
     def onRestart(self):  # pragma: no cover

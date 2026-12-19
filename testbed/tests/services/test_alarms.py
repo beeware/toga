@@ -142,6 +142,19 @@ async def test_fired(app, alarms_probe):
     assert calls == [(alarm.id, AlarmDelivery.ON_TIME)]
 
 
+async def test_activity_destroyed(app, alarms_probe):
+    """When Android destroys the app's activity, the in-app timer stops, so the old
+    app can't deliver alarms after a recreated activity has started a new app."""
+    if toga.platform.current_platform != "android":
+        pytest.skip("Activities are specific to Android")
+
+    app.alarms.schedule(timedelta(hours=1))
+    assert app.alarms._timer is not None
+
+    app._impl._listener.onDestroy()
+    assert app.alarms._timer is None
+
+
 async def test_foreground_notification(app, alarms_probe):
     """A notification is shown even when the app is in the foreground."""
     assert alarms_probe.foreground_presentation() == {"banner", "list", "sound"}
