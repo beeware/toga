@@ -50,6 +50,14 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.setPlaceholderText(value)
 
+    def set_autocorrect(self, value):
+        # Not implemented yet: Qt's input method hints could provide this.
+        pass
+
+    def set_autocapitalize(self, value):
+        # Not implemented yet: Qt's input method hints could provide this.
+        pass
+
     def set_text_align(self, value):
         self.native.setAlignment(qt_text_align(value, CENTER))
 

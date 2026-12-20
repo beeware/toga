@@ -1,7 +1,11 @@
 import pytest
-from rubicon.objc import SEL, send_message
+from rubicon.objc import SEL, NSInteger, send_message
 
-from toga_iOS.libs import UITextField
+from toga_iOS.libs import (
+    UITextAutocapitalizationType,
+    UITextAutocorrectionType,
+    UITextField,
+)
 
 from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
@@ -28,6 +32,21 @@ class TextInputProbe(SimpleProbe):
         return send_message(
             self.native, SEL("isSecureTextEntry"), restype=bool, argtypes=[]
         )
+
+    @property
+    def autocorrect(self):
+        # Text input traits aren't exposed to Rubicon either (see value_hidden).
+        autocorrection = send_message(
+            self.native, SEL("autocorrectionType"), restype=NSInteger, argtypes=[]
+        )
+        return autocorrection != UITextAutocorrectionType.No.value
+
+    @property
+    def autocapitalize(self):
+        autocapitalization = send_message(
+            self.native, SEL("autocapitalizationType"), restype=NSInteger, argtypes=[]
+        )
+        return autocapitalization != UITextAutocapitalizationType.None_.value
 
     @property
     def placeholder_visible(self):

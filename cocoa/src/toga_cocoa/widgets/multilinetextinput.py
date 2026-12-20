@@ -74,6 +74,14 @@ class MultilineTextInput(Widget):
     def set_alt_label(self, value):
         self._set_alt_label(self.native_text, value)
 
+    def set_autocorrect(self, value):
+        # macOS applies the user's system-wide text settings, so this has no effect.
+        pass
+
+    def set_autocapitalize(self, value):
+        # macOS applies the user's system-wide text settings, so this has no effect.
+        pass
+
     def get_readonly(self):
         return not self.native_text.isEditable()
 
