@@ -14,11 +14,21 @@ class TogaTabBarController(UITabBarController):
     impl = objc_property(object, weak=True)
 
     @objc_method
-    def tabBar_didSelectItem_(self, tabBar, item) -> None:
-        # An item that actually on the tab bar has been selected
-        self.performSelector(SEL("refreshContent"), withObject=None, afterDelay=0)
-        # Notify of the change in selection.
-        self.interface.on_select()
+    def tabBarController_didSelectViewController_(
+        self,
+        tabBarController,
+        viewController,
+    ) -> None:
+        # An item that is actually on the tab bar has been selected. We can't use
+        # tabBar:didSelectItem: to detect this, because it's invoked before
+        # selectedViewController is updated, so current_tab would be out of date.
+        #
+        # Ignore the "more" item, as it isn't a tab of content. If selecting it displays
+        # a content view, navigationController:willShowViewController: will notify.
+        if self.tabBar.selectedItem != self.moreNavigationController.tabBarItem:
+            self.performSelector(SEL("refreshContent"), withObject=None, afterDelay=0)
+            # Notify of the change in selection.
+            self.interface.on_select()
 
     @objc_method
     def navigationController_willShowViewController_animated_(
@@ -170,9 +180,9 @@ class OptionContainer(Widget):
                 # Setting the view controller doesn't trigger the didSelect event
                 # for regular (non-"more") tabs.
                 if (not self.uses_more) or (self.native_controller.selectedIndex <= 4):
-                    self.native_controller.tabBar_didSelectItem_(
-                        self.native_controller.tabBar,
-                        current_tab_index,
+                    self.native_controller.tabBarController_didSelectViewController_(
+                        self.native_controller,
+                        controller,
                     )
 
     def rehint(self):
