@@ -39,6 +39,7 @@ from travertino.properties.aliased import Condition, aliased_property
 from travertino.properties.shorthand import composite_property, directional_property
 from travertino.properties.validated import list_property, validated_property
 
+from toga.colors import ColorSet
 from toga.fonts import (
     FONT_STYLES,
     FONT_VARIANTS,
@@ -52,6 +53,15 @@ from .layout import PackLogic
 NOT_PROVIDED = object()
 
 PACK = "pack"
+
+
+class _color_property(validated_property):
+    """A validated color property that also accepts a ColorSet."""
+
+    def validate(self, value):
+        if isinstance(value, ColorSet):
+            return value
+        return super().validate(value)
 
 
 @dataclass(kw_only=True, repr=False)
@@ -220,19 +230,23 @@ class Pack(PackLogic):
     If 4 integers are provided, they will be used as the top, right, bottom and left
     margin, respectively.
     """
-    color: ColorT | str | None = validated_property(color=True)
+    color: ColorT | ColorSet | str | None = _color_property(color=True)
     """The foreground color for the object being rendered.
 
-    **Allowed values:** a [color][toga.colors.ColorT] or `None`
+    **Allowed values:** a [color][toga.colors.ColorT], a
+    [`ColorSet`][toga.colors.ColorSet], or `None`
 
     **Default value:** `None`; will use the system default
 
     Some objects may not use the value.
     """
-    background_color: ColorT | str | None = validated_property(TRANSPARENT, color=True)
+    background_color: ColorT | ColorSet | str | None = _color_property(
+        TRANSPARENT, color=True
+    )
     """The background color for the object being rendered.
 
-    **Allowed values:** a [color][toga.colors.ColorT], `"transparent"`, or `None`
+    **Allowed values:** a [color][toga.colors.ColorT], a
+    [`ColorSet`][toga.colors.ColorSet], `"transparent"`, or `None`
 
     **Default value:** `None`; will use the system default
 

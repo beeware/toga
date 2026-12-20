@@ -37,7 +37,7 @@ class Button(Widget):
         # inside its shadow DOM, so the host's inherited `color` doesn't reach the
         # button label. Forward it as a CSS variable so the shadow DOM picks it up.
         css = self.interface.style.__css__()
-        if color := self.interface.style.color:
+        if color := self.interface.style._resolve_color(self.interface.style.color):
             css += f" --wa-color-on-quiet: {color};"
         self.native.style = css
 

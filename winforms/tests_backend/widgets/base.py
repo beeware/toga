@@ -62,6 +62,7 @@ class SimpleProbe(BaseProbe):
 
     @property
     def background_color(self):
+        style = self.widget.style
         return (
             toga_color(self.native.BackColor),
             toga_color(self.widget.parent._impl.native.BackColor),
@@ -69,7 +70,7 @@ class SimpleProbe(BaseProbe):
                 # self.impl.interface.style.background_color can be None or TRANSPARENT
                 # and so there will be no alpha value on them. In such cases return 0
                 # as the original alpha value.
-                getattr(self.widget.style.background_color, "a", 0)
+                getattr(style._resolve_color(style.background_color), "a", 0)
             ),
         )
 

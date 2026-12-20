@@ -4,8 +4,11 @@ from rubicon.objc import (
     NSRect,
     NSSize,
     objc_id,
+    objc_method,
+    send_super,
 )
 
+import toga
 from toga.constants import WindowState
 from toga.types import Position, Size
 from toga_iOS.container import NavigationContainer, RootContainer
@@ -24,12 +27,27 @@ from toga_iOS.libs import (
 from .screens import Screen as ScreenImpl
 
 
+class TogaWindow(UIWindow):
+    @objc_method
+    def traitCollectionDidChange_(self, previousTraitCollection) -> None:
+        send_super(
+            __class__,
+            self,
+            "traitCollectionDidChange:",
+            previousTraitCollection,
+            argtypes=[objc_id],
+        )
+        # Dark mode and Increase Contrast are both traits, so re-apply color sets
+        # whenever the window's traits change.
+        toga.App.app._appearance_changed()
+
+
 class Window:
     def __init__(self, interface, title, position, size):
         self.interface = interface
         self.interface._impl = self
 
-        self.native = UIWindow.alloc().initWithFrame(UIScreen.mainScreen.bounds)
+        self.native = TogaWindow.alloc().initWithFrame(UIScreen.mainScreen.bounds)
 
         # Set up a container for the window's content
         self.create_container()

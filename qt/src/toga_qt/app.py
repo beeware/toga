@@ -69,10 +69,24 @@ class App:
         # Connect the native signal to an asyncio Event in order
         # for the main event loop to finish running upon app exit
         self.native.aboutToQuit.connect(self.app_close_event.set)
+
+        # Follow changes to dark mode and high contrast, so that color sets can be
+        # re-applied.
+        style_hints = QGuiApplication.styleHints()
+        style_hints.colorSchemeChanged.connect(self.qt_appearance_changed)
+        # QStyleHints.accessibility() was added in Qt 6.10.
+        if hasattr(style_hints, "accessibility"):  # pragma: no branch
+            style_hints.accessibility().contrastPreferenceChanged.connect(
+                self.qt_appearance_changed
+            )
+
         # Qt does not have a native "applicaction started" signal;
         # however, tasks scheduled on the event loop will only start
         # as soon as the application is running.
         self.loop.call_soon_threadsafe(self.interface._startup)
+
+    def qt_appearance_changed(self, *args):
+        self.interface._appearance_changed()
 
     ######################################################################
     # Commands and menus
