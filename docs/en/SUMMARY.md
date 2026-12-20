@@ -5,6 +5,7 @@
 - [Tutorials](tutorial/index.md)
     - tutorial/*
 - [How-to guides](how-to/index.md)
+    - [Sending push messages from your server](how-to/send-push-messages.md)
     - [Contributing to Toga](how-to/contribute/index.md)
         - [First-time contributors](how-to/contribute/first-time-contributors.md)
         - What can I do?
@@ -74,6 +75,8 @@
             - reference/api/resources/*
         - Hardware
             - reference/api/hardware/*
+        - Services
+            - reference/api/services/*
     - [Supported platforms](reference/platforms/index.md)
         - [macOS](reference/platforms/macOS.md)
         - [Windows](reference/platforms/windows.md)

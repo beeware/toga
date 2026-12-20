@@ -16,6 +16,7 @@
     "Data representation",
     "Resources",
     "Hardware",
+    "Services",
 ] %}
 
 ## {{ category }} { .api-reference }

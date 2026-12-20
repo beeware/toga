@@ -7,6 +7,7 @@ amongst
 AndroidX
 api
 APIs
+APNs
 App
 AppKit
 AppleTV
@@ -64,6 +65,7 @@ elementaryOS
 elementaryOS's
 Embedder
 FastAPI
+FCM
 Flatpak
 Flexbox
 fosstodon
@@ -89,6 +91,7 @@ HIG
 HSL
 HSLA
 HTTPS
+httpx
 ICNS
 ICO
 IDEs
@@ -100,6 +103,8 @@ instantiation
 iOS
 iPadOS
 iterable
+JSON
+JWT
 KDE
 KWin
 libadwaita
@@ -149,6 +154,7 @@ Pygame
 PyGObject
 PyGObject's
 PyInstaller
+PyJWT
 PyPI
 pyPlayground
 PyScript
@@ -206,6 +212,7 @@ taRpnCalcTG
 tauOS
 tauOS's
 testbed
+TestFlight
 TestPyPI
 TextInput
 TextView
