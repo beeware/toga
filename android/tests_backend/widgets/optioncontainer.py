@@ -50,3 +50,10 @@ class OptionContainerProbe(SimpleProbe):
 
         assert menu_items[index].getTitle() == title
         assert menu_items[index].isEnabled() == enabled
+
+        # The tab bar doesn't add padding for the system bars. Android only sends insets
+        # to existing views when the insets change, so send them explicitly.
+        self.native_navigationview.dispatchApplyWindowInsets(
+            self.native_navigationview.getRootWindowInsets()
+        )
+        assert self.native_navigationview.getPaddingBottom() == 0

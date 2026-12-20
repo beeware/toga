@@ -96,6 +96,9 @@ class OptionContainer(Widget, Container):
         self.native_navigationview.setLabelVisibilityMode(
             BottomNavigationView.LABEL_VISIBILITY_LABELED
         )
+        # The view adds padding for the system bars, but the window's content is already
+        # clear of them.
+        self.native_navigationview.setOnApplyWindowInsetsListener(None)
         self.max_items = self.native_navigationview.getMaxItemCount()
 
         self.native.addView(
