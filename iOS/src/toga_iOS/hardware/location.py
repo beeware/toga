@@ -81,7 +81,7 @@ class Location:
             # manufacture this condition in testing.
             raise RuntimeError(
                 "Application metadata does not declare that "
-                "the app will use the location."
+                "the app will use location services."
             )
 
         # Tracking of futures associated with specific requests.
@@ -118,7 +118,7 @@ class Location:
             future.set_exception(
                 RuntimeError(
                     "Application metadata does not declare that "
-                    "the app will use the location."
+                    "the app will use location services."
                 )
             )
 
