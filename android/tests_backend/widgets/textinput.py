@@ -68,8 +68,8 @@ class TextInputProbe(LabelProbe):
         # Check if TYPE_TEXT_FLAG_NO_SUGGESTIONS is set in the input type
         input_type = self.native.getInputType()
         if input_type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS:
-            # TYPE_TEXT_FLAG_NO_SUGGESTIONS is set
-            if focusable:
+            # TYPE_TEXT_FLAG_NO_SUGGESTIONS is set. Turning off autocorrect sets it too.
+            if focusable and self.impl._autocorrect:
                 raise ValueError(
                     "TYPE_TEXT_FLAG_NO_SUGGESTIONS is not set on the input."
                 )
