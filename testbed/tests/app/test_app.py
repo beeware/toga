@@ -317,7 +317,8 @@ async def test_color_set_follows_appearance(
     monkeypatch.setattr(app._impl, "get_dark_mode_state", lambda: False)
     monkeypatch.setattr(app._impl, "get_high_contrast_state", lambda: False)
     box = toga.Box(background_color=ColorSet(RED, dark=BLUE))
-    main_window.content = box
+    # Winforms' probe needs the box to have a parent.
+    main_window.content = toga.Box(children=[box])
     box_probe = get_probe(box)
     await main_window_probe.redraw("Box has the default color")
     assert_background_color(box_probe.background_color, Color.parse(RED))

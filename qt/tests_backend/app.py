@@ -33,6 +33,9 @@ class AppProbe(BaseProbe):
         self.native = self.app._impl.native
         self.impl = self.app._impl
         assert isinstance(QApplication.instance(), QApplication)
+        # KWin supports this but not mutter which is used in CI.
+        if IS_WAYLAND:
+            self.supports_current_window_assignment = False
 
     def change_appearance(self):
         # Send the signals Qt sends when the user changes dark mode and high contrast.
@@ -42,9 +45,6 @@ class AppProbe(BaseProbe):
             style_hints.accessibility().contrastPreferenceChanged.emit(
                 Qt.ContrastPreference.HighContrast
             )
-        # KWin supports this but not mutter which is used in CI.
-        if IS_WAYLAND:
-            self.supports_current_window_assignment = False
 
     @property
     def config_path(self):
