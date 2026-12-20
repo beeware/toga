@@ -9,6 +9,11 @@ class SwitchProbe(SimpleProbe):
     native_class = NSButton
 
     @property
+    def width(self):
+        # The frame includes the check box's insets; Toga lays out the alignment rect.
+        return self.native.alignmentRectForFrame(self.native.frame).size.width
+
+    @property
     def text(self):
         return str(self.native.title)
 

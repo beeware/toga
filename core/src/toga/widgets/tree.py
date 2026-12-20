@@ -33,6 +33,8 @@ class OnActivateHandler(Protocol):
 
 
 class Tree(Widget):
+    _supports_overflow = True
+
     def __init__(
         self,
         columns: Iterable[str | ColumnT[Value]] | None = None,

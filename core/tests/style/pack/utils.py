@@ -6,9 +6,10 @@ from toga.style.applicator import TogaApplicator
 
 
 class ExampleNode(Node):
-    def __init__(self, name, style, size=None, children=None):
+    def __init__(self, name, style, size=None, children=None, overflow=False):
         self._impl = Mock()
         self._children = None
+        self._supports_overflow = overflow
 
         super().__init__(style=style, children=children, applicator=TogaApplicator())
 

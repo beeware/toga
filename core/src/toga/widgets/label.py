@@ -8,6 +8,8 @@ from .base import StyleT, Widget
 
 
 class Label(Widget):
+    _supports_overflow = True
+
     def __init__(
         self,
         text: str,

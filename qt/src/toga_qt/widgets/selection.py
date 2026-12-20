@@ -1,15 +1,41 @@
 from contextlib import contextmanager
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QComboBox
+from PySide6.QtWidgets import (
+    QComboBox,
+    QStyle,
+    QStyleOptionComboBox,
+    QStylePainter,
+)
 from travertino.size import at_least
 
 from .base import Widget
 
 
+class TogaComboBox(QComboBox):
+    def paintEvent(self, event):
+        # Draw the combo box as Qt does, but if it's narrower than its text, end the
+        # text with "…".
+        painter = QStylePainter(self)
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+        rect = self.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox,
+            option,
+            QStyle.SubControl.SC_ComboBoxEditField,
+            self,
+        )
+        option.currentText = self.fontMetrics().elidedText(
+            option.currentText, Qt.TextElideMode.ElideRight, rect.width()
+        )
+        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
+
+
 class Selection(Widget):
     def create(self):
-        self.native = QComboBox()
+        self.native = TogaComboBox()
         self.native.currentIndexChanged.connect(self.qt_on_current_index_changed)
         self._item_id_count = 0
         self._last_selected_item_id = 0

@@ -80,13 +80,15 @@ The mapping that can be used to establish the reference implementation is:
 |-------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | `direction: <str>`      | `flex-direction: <str>`                                                                                                              |
 | `display: pack`         | `display: flex`                                                                                                                      |
-| `flex: <int>`           | If `direction == "row"` and `width` is set, or `direction == "column"` and `height` is set, ignore. Otherwise, `flex: <int> 0 auto`. |
+| `flex: <int>`           | If `direction == "row"` and `width` is set, or `direction == "column"` and `height` is set, ignore. Otherwise, `flex: <int> 0 0` if the value is greater than 0, and `flex: 0 0 auto` if it's 0. |
 | `font_size: <int>`      | `font-size: <int>pt`                                                                                                                 |
 | `height: <value>`       | `height: <value>px` if value is an integer; `height: auto` if value is `"none"`.                                                     |
 | `margin_top: <int>`     | `margin-top: <int>px`                                                                                                                |
 | `margin_bottom: <int>`  | `margin-bottom: <int>px`                                                                                                             |
 | `margin_left: <int>`    | `margin-left: <int>px`                                                                                                               |
 | `margin_right: <int>`   | `margin-right: <int>px`                                                                                                              |
+| `min_height: <value>`   | `min-height: <value>px` if value is an integer; `min-height: auto` if value is `"none"`.                                               |
+| `min_width: <value>`    | `min-width: <value>px` if value is an integer; `min-width: auto` if value is `"none"`.                                               |
 | `text_direction: <str>` | `direction: <str>`                                                                                                                   |
 | `width: <value>`        | `width: <value>px` if value is an integer; `width: auto` if value is `"none"`.                                                       |
 

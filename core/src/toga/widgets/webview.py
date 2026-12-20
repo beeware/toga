@@ -40,6 +40,8 @@ class OnNavigationStartingHandler(Protocol):
 
 
 class WebView(Widget):
+    _supports_overflow = True
+
     def __init__(
         self,
         id: str | None = None,

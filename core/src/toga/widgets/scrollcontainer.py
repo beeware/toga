@@ -22,6 +22,7 @@ class OnScrollHandler(Protocol):
 
 class ScrollContainer(Widget):
     _USE_DEBUG_BACKGROUND = True
+    _supports_overflow = True
 
     def __init__(
         self,

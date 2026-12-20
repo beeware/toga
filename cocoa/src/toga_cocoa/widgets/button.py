@@ -8,6 +8,7 @@ from toga_cocoa.colors import native_color
 from toga_cocoa.libs import (
     NSBezelStyle,
     NSButton,
+    NSLineBreakMode,
     NSMomentaryPushInButton,
 )
 
@@ -32,6 +33,9 @@ class Button(Widget):
         self._icon = None
 
         self.native.buttonType = NSMomentaryPushInButton
+        # If the button is narrower than its text, end the text with "…", rather than
+        # removing the middle.
+        self.native.lineBreakMode = NSLineBreakMode.byTruncatingTail
 
         self.native.target = self.native
         self.native.action = SEL("onPress:")
