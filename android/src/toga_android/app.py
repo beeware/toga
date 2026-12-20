@@ -8,7 +8,9 @@ from android.media import RingtoneManager
 from android.os import Build
 from android.util import TypedValue
 from android.view import Menu, MenuItem
+from android.widget import TextView
 from androidx.activity import OnBackPressedDispatcherKt
+from androidx.appcompat import R as AppCompatR
 from androidx.core.content import ContextCompat
 from java import dynamic_proxy
 from kotlin import Unit
@@ -25,6 +27,7 @@ except ImportError:  # pragma: no cover
 import toga
 from toga.command import Group, Separator
 from toga.dialogs import InfoDialog
+from toga_android.fonts import px_to_sp
 from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
@@ -266,6 +269,21 @@ class App:
         # Call user code to populate the main window
         self.interface._startup()
 
+        # AppCompat sizes the app bar's title when the title is first set, and doesn't
+        # resize it when the font scale changes. It doesn't expose the title's TextView,
+        # but that's the app bar's only TextView, so keep it, with its size in SP.
+        app_bar = self.native.findViewById(AppCompatR.id.action_bar)
+        app_bar_views = (
+            [app_bar.getChildAt(index) for index in range(app_bar.getChildCount())]
+            if app_bar
+            else []
+        )
+        self._title_text_sizes = [
+            (view, px_to_sp(view.getTextSize()))
+            for view in app_bar_views
+            if isinstance(view, TextView)
+        ]
+
     def _uses_material2_theme(self):
         # Material 2 themes set `isMaterialTheme`; Material 3 themes inherit it, and
         # also set `isMaterial3Theme`.
@@ -332,7 +350,8 @@ class App:
 
     def android_onConfigurationChanged(self, new_config):
         """Invoked by `onConfigurationChanged()`. By default, if the system font scale
-        has changed, this reapplies every widget's font at the new scale."""
+        has changed, this reapplies every widget's font, and the size of the app bar's
+        title, at the new scale."""
         # The testbed can only simulate font scale changes, not other configuration
         # changes such as rotation, so it can't cover the case where this is false.
         if new_config.fontScale != self._font_scale:  # pragma: no branch
@@ -341,6 +360,8 @@ class App:
             # widget's font; this also refreshes the layout.
             for widget in self.interface.widgets:
                 widget.style.apply("font_size")
+            for view, size in self._title_text_sizes:
+                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
 
     def android_handleOnBackPressed(self):
         """Invoked by `handleOnBackPressed()` on `back_callback`, when the user
