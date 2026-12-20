@@ -15,6 +15,10 @@ from toga_iOS.libs import (
     UITextView,
 )
 from toga_iOS.widgets.base import DismissableWidget
+from toga_iOS.widgets.textinput import (
+    set_autocapitalization_type,
+    set_autocorrection_type,
+)
 
 
 class TogaMultilineTextView(UITextView, protocols=[UIKeyInput]):
@@ -103,6 +107,12 @@ class MultilineTextInput(DismissableWidget):
 
     def set_placeholder(self, value):
         self.placeholder_label.text = value
+
+    def set_autocorrect(self, value):
+        set_autocorrection_type(self.native, value)
+
+    def set_autocapitalize(self, value):
+        set_autocapitalization_type(self.native, value)
 
     def get_readonly(self):
         return not self.native.isEditable()

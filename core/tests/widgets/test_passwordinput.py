@@ -1,7 +1,7 @@
 from unittest.mock import Mock
 
 import toga
-from toga_dummy.utils import assert_action_performed
+from toga_dummy.utils import assert_action_performed, attribute_value
 
 
 def test_widget_created():
@@ -39,6 +39,8 @@ def test_create_with_values():
         on_gain_focus=on_gain_focus,
         on_lose_focus=on_lose_focus,
         validators=[validator1, validator2],
+        autocorrect=True,
+        autocapitalize=True,
         alt_label="A description",
         # A style property
         width=256,
@@ -55,6 +57,11 @@ def test_create_with_values():
     assert widget._on_gain_focus._raw == on_gain_focus
     assert widget._on_lose_focus._raw == on_lose_focus
     assert widget.validators == [validator1, validator2]
+    # A password is never corrected or capitalized.
+    assert not widget.autocorrect
+    assert attribute_value(widget, "autocorrect") is False
+    assert not widget.autocapitalize
+    assert attribute_value(widget, "autocapitalize") is False
     assert widget.alt_label == "A description"
     assert widget.style.width == 256
 

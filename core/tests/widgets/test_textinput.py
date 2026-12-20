@@ -37,6 +37,10 @@ def test_widget_created():
     assert widget._on_gain_focus._raw is None
     assert widget._on_lose_focus._raw is None
     assert widget.validators == []
+    assert widget.autocorrect
+    assert attribute_value(widget, "autocorrect") is True
+    assert widget.autocapitalize
+    assert attribute_value(widget, "autocapitalize") is True
 
 
 def test_create_with_values():
@@ -58,6 +62,8 @@ def test_create_with_values():
         on_gain_focus=on_gain_focus,
         on_lose_focus=on_lose_focus,
         validators=[validator1, validator2],
+        autocorrect=False,
+        autocapitalize=False,
         alt_label="A description",
         # A style property
         width=256,
@@ -74,6 +80,10 @@ def test_create_with_values():
     assert widget._on_gain_focus._raw == on_gain_focus
     assert widget._on_lose_focus._raw == on_lose_focus
     assert widget.validators == [validator1, validator2]
+    assert not widget.autocorrect
+    assert attribute_value(widget, "autocorrect") is False
+    assert not widget.autocapitalize
+    assert attribute_value(widget, "autocapitalize") is False
     assert widget.alt_label == "A description"
     assert widget.style.width == 256
 

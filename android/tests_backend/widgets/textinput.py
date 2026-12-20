@@ -40,6 +40,17 @@ class TextInputProbe(LabelProbe):
         return bool(self.native.getInputType() & InputType.TYPE_TEXT_VARIATION_PASSWORD)
 
     @property
+    def autocorrect(self):
+        input_type = self.native.getInputType()
+        return bool(input_type & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT) and not (
+            input_type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        )
+
+    @property
+    def autocapitalize(self):
+        return bool(self.native.getInputType() & InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+
+    @property
     def placeholder_visible(self):
         return not self.text
 
