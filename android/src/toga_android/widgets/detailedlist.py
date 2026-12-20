@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from android import R
 from android.content import DialogInterface
 from android.graphics import Color, Rect
+from android.text import TextUtils
 from android.view import Gravity, View
 from android.widget import ImageView, LinearLayout, RelativeLayout, ScrollView, TextView
 from java import dynamic_proxy
@@ -176,7 +177,8 @@ class DetailedList(Widget):
         text_container.setOrientation(LinearLayout.VERTICAL)
         text_container.setWeightSum(2.0)
 
-        # Create top & bottom text; add them to layout.
+        # Create top & bottom text; add them to layout. Each is a single line, ending
+        # in an ellipsis if it's too long to fit.
         def get_string(value):
             if value is None:
                 value = self.interface.missing_value
@@ -190,6 +192,9 @@ class DetailedList(Widget):
         bottom_text.setText(get_string(subtitle))
         bottom_text.setTextSize(16.0)
         bottom_text.setTextColor(self.get_theme_color(R.attr.textColorSecondary))
+        for text_view in (top_text, bottom_text):
+            text_view.setMaxLines(1)
+            text_view.setEllipsize(TextUtils.TruncateAt.END)
         top_text_params = LinearLayout.LayoutParams(
             RelativeLayout.LayoutParams.WRAP_CONTENT,
             RelativeLayout.LayoutParams.MATCH_PARENT,
