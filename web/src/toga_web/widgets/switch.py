@@ -34,6 +34,6 @@ class Switch(Widget):
         # so the host's inherited `color` property doesn't reach the label text.
         # Forward it explicitly as a CSS variable so the shadow DOM picks it up.
         css = self.interface.style.__css__()
-        if color := self.interface.style.color:
+        if color := self.interface.style._resolve_color(self.interface.style.color):
             css += f" --wa-form-control-value-color: {color};"
         self.native.style = css
