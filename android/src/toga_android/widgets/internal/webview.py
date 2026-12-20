@@ -68,18 +68,20 @@ class TogaWebClient(static_proxy(WebViewClient)):
             return self.cache_assetLoader.shouldInterceptRequest(request.getUrl())
 
 
-class TogaCachePathHandler(dynamic_proxy(WebViewAssetLoader.PathHandler)):
-    def __init__(self, webclient):
-        super().__init__()
-        self.webclient = webclient
+if WebViewAssetLoader is not None:  # pragma: no branch
 
-    @Override(WebResourceResponse, [jstring])
-    # This method is called in a separate thread and therefore not recognized
-    # by the coverage test
-    def handle(self, path):  # pragma no cover
-        filepath = toga.App.app.paths.cache / path
-        if filepath.exists():
-            return WebResourceResponse(
-                "text/html", "utf-8", FileInputStream(str(filepath))
-            )
-        return None
+    class TogaCachePathHandler(dynamic_proxy(WebViewAssetLoader.PathHandler)):
+        def __init__(self, webclient):
+            super().__init__()
+            self.webclient = webclient
+
+        @Override(WebResourceResponse, [jstring])
+        # This method is called in a separate thread and therefore not recognized
+        # by the coverage test
+        def handle(self, path):  # pragma no cover
+            filepath = toga.App.app.paths.cache / path
+            if filepath.exists():
+                return WebResourceResponse(
+                    "text/html", "utf-8", FileInputStream(str(filepath))
+                )
+            return None
