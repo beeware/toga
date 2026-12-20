@@ -39,7 +39,6 @@ core_graphics.CGEventSetIntegerValueField.restype = None
 class DetailedListProbe(SimpleProbe):
     native_class = NSScrollView
     supports_actions = True
-    row_selected_on_action = True
     supports_refresh = True
 
     def __init__(self, widget):

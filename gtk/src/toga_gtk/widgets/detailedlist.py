@@ -121,6 +121,11 @@ class DetailedList(Widget):
             self.native_detailedlist.connect(
                 "row-selected", WeakrefCallable(self.gtk_on_row_selected)
             )
+            # Clicking the row that is already selected doesn't emit row-selected, but
+            # it should still hide the actions on any other row.
+            self.native_detailedlist.connect(
+                "row-activated", WeakrefCallable(self.hide_actions)
+            )
         else:  # pragma: no-cover-if-gtk3
             pass
 
@@ -340,11 +345,10 @@ class DetailedList(Widget):
         self.hide_actions()
 
         if self.actions_enabled:
-            self.native_detailedlist.select_row(item_impl)
             self._active_row = item_impl
             self._active_row.show_actions(self.native_action_buttons)
 
-    def hide_actions(self):
+    def hide_actions(self, *args):
         if self._active_row is not None:
             self._active_row.hide_actions()
             self._active_row = None
