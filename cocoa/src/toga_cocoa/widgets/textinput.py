@@ -1,7 +1,7 @@
 from travertino.size import at_least
 
 from toga.colors import TRANSPARENT
-from toga.constants import LEFT, RIGHT
+from toga.constants import LEFT, RIGHT, Autofill
 from toga_cocoa.colors import native_color
 from toga_cocoa.libs import (
     SEL,
@@ -22,6 +22,15 @@ from toga_cocoa.libs import (
 )
 
 from .base import Widget
+
+# The values of AppKit's NSTextContentType constants. Using the strings avoids looking
+# up the email and new password constants, which don't exist before macOS 14.
+CONTENT_TYPES = {
+    Autofill.USERNAME: "username",
+    Autofill.EMAIL: "email",
+    Autofill.CURRENT_PASSWORD: "password",
+    Autofill.NEW_PASSWORD: "new-password",
+}
 
 
 class TogaTextFieldProxy:
@@ -183,6 +192,9 @@ class TextInput(Widget):
 
     def set_placeholder(self, value):
         self.native.cell.placeholderString = value
+
+    def set_autofill(self, value):
+        self.native.contentType = CONTENT_TYPES.get(value)
 
     def set_text_align(self, value):
         with self.focus_safe():

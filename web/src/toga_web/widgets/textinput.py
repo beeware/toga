@@ -1,6 +1,14 @@
+from toga.constants import Autofill
 from toga_web.libs import create_proxy
 
 from .base import Widget
+
+AUTOCOMPLETE = {
+    Autofill.USERNAME: "username",
+    Autofill.EMAIL: "email",
+    Autofill.CURRENT_PASSWORD: "current-password",
+    Autofill.NEW_PASSWORD: "new-password",
+}
 
 
 class TextInput(Widget):
@@ -32,6 +40,12 @@ class TextInput(Widget):
 
     def set_placeholder(self, value):
         self.native.placeholder = value
+
+    def set_autofill(self, value):
+        if value is None:
+            self.native.removeAttribute("autocomplete")
+        else:
+            self.native.setAttribute("autocomplete", AUTOCOMPLETE[value])
 
     def get_value(self):
         return self.native.value

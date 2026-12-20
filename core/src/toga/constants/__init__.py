@@ -111,6 +111,32 @@ class WindowState(Enum):
 
 
 ##########################################################################
+# Text input
+##########################################################################
+
+
+class Autofill(Enum):
+    """What a text input holds, so the platform's password manager can fill it.
+
+    See [`TextInput.autofill`][toga.TextInput.autofill].
+    """
+
+    USERNAME = auto()
+    """The name of the user's account. Use this on a sign-in form even if the account
+    name is an email address."""
+
+    EMAIL = auto()
+    """An email address that isn't an account name, such as the address on a contact
+    form."""
+
+    CURRENT_PASSWORD = auto()
+    """The account's existing password, on a sign-in form."""
+
+    NEW_PASSWORD = auto()
+    """A new password for the account, on a sign-up or change-password form."""
+
+
+##########################################################################
 # Accessibility
 ##########################################################################
 

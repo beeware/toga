@@ -1,12 +1,15 @@
 from rubicon.objc import (
     SEL,
     CGSize,
+    NSInteger,
+    objc_id,
     objc_method,
     objc_property,
+    send_message,
 )
 from travertino.size import at_least
 
-from toga.constants import LEFT, RIGHT
+from toga.constants import LEFT, RIGHT, Autofill
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     NSLayoutAttributeCenterY,
@@ -18,10 +21,22 @@ from toga_iOS.libs import (
     UIColor,
     UIControlEventEditingChanged,
     UILabel,
+    UITextAutocapitalizationType,
     UITextBorderStyle,
+    UITextContentTypeEmailAddress,
+    UITextContentTypeNewPassword,
+    UITextContentTypePassword,
+    UITextContentTypeUsername,
     UITextField,
 )
 from toga_iOS.widgets.base import DismissableWidget
+
+TEXT_CONTENT_TYPES = {
+    Autofill.USERNAME: UITextContentTypeUsername,
+    Autofill.EMAIL: UITextContentTypeEmailAddress,
+    Autofill.CURRENT_PASSWORD: UITextContentTypePassword,
+    Autofill.NEW_PASSWORD: UITextContentTypeNewPassword,
+}
 
 
 class TogaTextField(UITextField):
@@ -127,6 +142,31 @@ class TextInput(DismissableWidget):
 
     def set_placeholder(self, value):
         self.native.placeholder = value
+
+    def set_autofill(self, value):
+        # Rubicon can't set UITextField's text input traits as properties, so they're
+        # set with messages. See Rubicon #96.
+        send_message(
+            self.native,
+            "setTextContentType:",
+            TEXT_CONTENT_TYPES.get(value),
+            restype=None,
+            argtypes=[objc_id],
+        )
+        # iOS capitalizes the first letter by default, which account names, email
+        # addresses and passwords don't want.
+        autocapitalization = (
+            UITextAutocapitalizationType.Sentences
+            if value is None
+            else UITextAutocapitalizationType.None_
+        )
+        send_message(
+            self.native,
+            "setAutocapitalizationType:",
+            autocapitalization.value,
+            restype=None,
+            argtypes=[NSInteger],
+        )
 
     def get_value(self):
         return str(self.native.text)
