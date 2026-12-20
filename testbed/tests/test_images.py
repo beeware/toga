@@ -2,11 +2,12 @@ import io
 import os
 import re
 import shutil
+from contextlib import nullcontext
 from importlib import import_module
 from pathlib import Path
 
 import pytest
-from PIL import Image as PIL_Image, ImageDraw as PIL_ImageDraw
+from PIL import ExifTags, Image as PIL_Image, ImageDraw as PIL_ImageDraw, ImageOps
 
 import toga
 
@@ -104,6 +105,43 @@ async def test_buffer_image(app):
 
     assert image.width == 110
     assert image.height == 30
+
+
+@pytest.mark.parametrize("orientation", range(1, 9))
+async def test_exif_orientation(app, orientation):
+    """An image is displayed in the orientation specified by its EXIF metadata."""
+
+    # A single white corner distinguishes reflections as well as rotations.
+    source = PIL_Image.new("L", (200, 100))
+    source.paste(255, (0, 0, 48, 48))
+    exif = source.getexif()
+    exif[ExifTags.Base.Orientation] = orientation
+    buffer = io.BytesIO()
+    source.save(buffer, "JPEG", exif=exif.tobytes())
+
+    image = toga.Image(buffer.getvalue())
+    actual = image_probe(app, image).get_oriented_image()
+    expected = ImageOps.exif_transpose(source)
+    assert image.size == expected.size
+
+    # Compare black and white pixels without JPEG compression noise.
+    mask = actual.convert("1", dither=PIL_Image.Dither.NONE)
+    assert mask.tobytes() == expected.convert("1").tobytes()
+
+
+async def test_unreadable_exif(app):
+    """Unreadable metadata doesn't prevent a valid image from loading."""
+    source = PIL_Image.new("RGB", (200, 100), "white")
+    buffer = io.BytesIO()
+    source.save(buffer, "JPEG", exif=b"Exif\x00\x00broken")
+
+    # Some backends read the metadata separately from the image.
+    probe = import_module("tests_backend.images").ImageProbe
+    with getattr(probe, "simulate_exif_error", nullcontext)():
+        image = toga.Image(buffer.getvalue())
+
+    assert image.size == source.size
+    assert image.as_format(PIL_Image.Image).convert("RGB").tobytes() == source.tobytes()
 
 
 async def test_pil_raw_and_data_image(app):
