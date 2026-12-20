@@ -81,7 +81,6 @@ async def test_wrap(widget, probe):
     skip_on_backends(
         "toga_cocoa",
         "toga_gtk",
-        "toga_iOS",
         "toga_qt",
         "toga_textual",
         "toga_winforms",
