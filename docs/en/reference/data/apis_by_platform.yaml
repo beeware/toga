@@ -355,3 +355,15 @@ Hardware:
     beta:
       - web
       - textual
+
+
+Services:
+  Alarms:
+    description: Scheduled moments when the app shows a notification or runs code.
+    unsupported:
+      - cocoa
+      - gtk
+      - qt
+      - winforms
+      - web
+      - textual

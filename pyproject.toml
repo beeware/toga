@@ -82,6 +82,7 @@ ignore = [
 "iOS/src/toga_iOS/__init__.py" = ["N999"]
 "iOS/src/toga_iOS/hardware/__init__.py" = ["N999"]
 "iOS/src/toga_iOS/resources/__init__.py" = ["N999"]
+"iOS/src/toga_iOS/services/__init__.py" = ["N999"]
 "iOS/src/toga_iOS/widgets/__init__.py" = ["N999"]
 # Ignores needed to pass the Ruff 0.16 update.
 "core/src/toga/sources/base.py" = ["PLC0105"]
