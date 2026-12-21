@@ -106,6 +106,17 @@ public class TogaAlarmKit: NSObject {
         }
     }
 
+    /// Stop every alarm that's ringing.
+    @objc public static func stopRinging() {
+        guard #available(iOS 26.0, *) else { return }
+        enqueue {
+            let manager = AlarmManager.shared
+            for alarm in (try? manager.alarms) ?? [] where alarm.state == .alerting {
+                try? manager.stop(id: alarm.id)
+            }
+        }
+    }
+
     @available(iOS 26.0, *)
     private static func configuration(
         alarmID: String, uuid: String, title: String, time: Double

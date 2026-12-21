@@ -144,7 +144,7 @@ class NotificationLevel(Enum):
     platform allows."""
 
     ALARM = 3
-    """Full screen, with an alarm sound, where the platform allows."""
+    """Full screen, ringing until the user answers, where the platform allows."""
 
 
 class AlarmDelivery(Enum):

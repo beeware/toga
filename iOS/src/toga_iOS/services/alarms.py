@@ -124,6 +124,10 @@ class Alarms:
         self._registered.discard(id)
         self.top_up()
 
+    def stop_ringing(self):
+        if self.alarm_kit is not None:
+            self.alarm_kit.stopRinging()
+
     def top_up(self):
         """Register the alarms that have notifications with iOS.
 

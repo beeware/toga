@@ -28,7 +28,8 @@ import com.chaquo.python.Python;
  * that the alarm has come due.
  *
  * Notification levels are the names of Toga's NotificationLevel values: PASSIVE,
- * NORMAL, TIME_SENSITIVE and ALARM.
+ * NORMAL, TIME_SENSITIVE and ALARM. An ALARM notification that AlarmRinger shows uses
+ * RINGING instead, because AlarmRinger makes the sound.
  */
 public class AlarmReceiver extends BroadcastReceiver {
     private static final String TAG = "AlarmReceiver";
@@ -37,9 +38,15 @@ public class AlarmReceiver extends BroadcastReceiver {
     // notification is tapped. Toga's Android backend uses the same name.
     public static final String ALARM_ID = "org.beeware.android.ALARM_ID";
 
-    private static final String EXTRA_ID = "id";
-    private static final String EXTRA_TITLE = "title";
-    private static final String EXTRA_BODY = "body";
+    // Whether the user opened MainActivity by tapping the notification of an alarm
+    // that's ringing. Toga's Android backend uses the same name.
+    public static final String ANSWERED = "org.beeware.android.ANSWERED";
+
+    static final String RINGING = "RINGING";
+
+    static final String EXTRA_ID = "id";
+    static final String EXTRA_TITLE = "title";
+    static final String EXTRA_BODY = "body";
     private static final String EXTRA_LEVEL = "level";
 
     @Override
@@ -47,13 +54,14 @@ public class AlarmReceiver extends BroadcastReceiver {
         String id = intent.getStringExtra(EXTRA_ID);
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (title != null) {
-            postNotification(
-                context,
-                id,
-                title,
-                intent.getStringExtra(EXTRA_BODY),
-                intent.getStringExtra(EXTRA_LEVEL)
-            );
+            String body = intent.getStringExtra(EXTRA_BODY);
+            String level = intent.getStringExtra(EXTRA_LEVEL);
+            if (
+                !"ALARM".equals(level)
+                || !AlarmRinger.start(context, id, title, body)
+            ) {
+                postNotification(context, id, title, body, level);
+            }
         }
 
         // If the app is running, deliver the alarm now. Toga's own timer stops while
@@ -123,6 +131,16 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
     }
 
+    /** The user has opened the app by tapping the notification of a ringing alarm. */
+    public static void answer(Context context, String id) {
+        context.startService(AlarmRinger.answerIntent(context, id));
+    }
+
+    /** Stop any alarms that are ringing, and remove their notifications. */
+    public static void stopRinging(Context context) {
+        AlarmRinger.stop(context);
+    }
+
     static boolean canScheduleExactAlarms(Context context) {
         return Build.VERSION.SDK_INT < 31
             || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
@@ -144,24 +162,22 @@ public class AlarmReceiver extends BroadcastReceiver {
     static void postNotification(
         Context context, String id, String title, String body, String level
     ) {
-        // A tap opens MainActivity with the alarm's ID. If the app is running, the
-        // existing activity receives the intent through onNewIntent.
-        Intent tap = new Intent(context, MainActivity.class);
-        tap.setData(alarmUri(id));
-        tap.putExtra(ALARM_ID, id);
-        tap.setFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK
-            | Intent.FLAG_ACTIVITY_SINGLE_TOP
-            | Intent.FLAG_ACTIVITY_CLEAR_TOP
-        );
-        PendingIntent tapIntent = PendingIntent.getActivity(
-            context,
-            0,
-            tap,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        try {
+            NotificationManagerCompat.from(context).notify(
+                id, 0, notification(context, id, title, body, level)
+            );
+        } catch (SecurityException e) {
+            // The app doesn't have permission to post notifications.
+            Log.w(TAG, "Can't post the notification for alarm " + id, e);
+        }
+    }
 
-        boolean alarm = "ALARM".equals(level);
+    /** Build an alarm's notification. */
+    static Notification notification(
+        Context context, String id, String title, String body, String level
+    ) {
+        boolean ringing = RINGING.equals(level);
+        boolean alarm = ringing || "ALARM".equals(level);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
             context, channel(context, level)
         )
@@ -170,30 +186,64 @@ public class AlarmReceiver extends BroadcastReceiver {
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(body)
-            .setContentIntent(tapIntent)
+            .setContentIntent(openIntent(context, id, ringing))
             .setAutoCancel(true)
             .setPriority(priority(level));
         if (alarm) {
             builder
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setFullScreenIntent(tapIntent, true);
+                // Android opens this by itself, so it doesn't mean the user answered.
+                .setFullScreenIntent(openIntent(context, id, false), true);
+        }
+        if (ringing) {
+            PendingIntent answer = PendingIntent.getService(
+                context,
+                0,
+                AlarmRinger.answerIntent(context, id),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            builder
+                .setForegroundServiceBehavior(
+                    NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
+                )
+                .setDeleteIntent(answer)
+                .addAction(0, "Stop", answer);
         }
         Notification notification = builder.build();
-        if (alarm) {
+        if (alarm && !ringing) {
             // Repeat the sound until the user responds.
             notification.flags |= Notification.FLAG_INSISTENT;
         }
+        return notification;
+    }
 
-        try {
-            NotificationManagerCompat.from(context).notify(id, 0, notification);
-        } catch (SecurityException e) {
-            // The app doesn't have permission to post notifications.
-            Log.w(TAG, "Can't post the notification for alarm " + id, e);
-        }
+    /**
+     * An intent that opens MainActivity with an alarm's ID. If the app is running, the
+     * existing activity receives the intent through onNewIntent.
+     */
+    private static PendingIntent openIntent(
+        Context context, String id, boolean answered
+    ) {
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.setData(alarmUri(id));
+        intent.putExtra(ALARM_ID, id);
+        intent.putExtra(ANSWERED, answered);
+        intent.setFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK
+            | Intent.FLAG_ACTIVITY_SINGLE_TOP
+            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+        );
+        // Extras don't make a PendingIntent unique, but its request code does.
+        return PendingIntent.getActivity(
+            context,
+            answered ? 1 : 0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
     }
 
     /** The data URI that makes an alarm's intents unique to it. */
-    private static Uri alarmUri(String id) {
+    static Uri alarmUri(String id) {
         return Uri.fromParts("toga-alarm", id, null);
     }
 
@@ -209,14 +259,14 @@ public class AlarmReceiver extends BroadcastReceiver {
             return NotificationCompat.PRIORITY_LOW;
         } else if ("TIME_SENSITIVE".equals(level)) {
             return NotificationCompat.PRIORITY_HIGH;
-        } else if ("ALARM".equals(level)) {
+        } else if ("ALARM".equals(level) || RINGING.equals(level)) {
             return NotificationCompat.PRIORITY_MAX;
         }
         return NotificationCompat.PRIORITY_DEFAULT;
     }
 
     /** Return the ID of the notification channel for a level, creating it if needed. */
-    private static String channel(Context context, String level) {
+    static String channel(Context context, String level) {
         if (level == null) {
             level = "NORMAL";
         }
@@ -247,6 +297,12 @@ public class AlarmReceiver extends BroadcastReceiver {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                 );
+            } else if (RINGING.equals(level)) {
+                // AlarmRinger makes the sound.
+                channel = new NotificationChannel(
+                    id, "Alarms", NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setSound(null, null);
             } else {
                 channel = new NotificationChannel(
                     id, "Notifications", NotificationManager.IMPORTANCE_DEFAULT

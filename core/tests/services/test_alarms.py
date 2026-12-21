@@ -261,6 +261,12 @@ def test_cancel_and_clear(app, alarms):
         alarms["third"]
 
 
+def test_stop_ringing(app, alarms):
+    """The app can stop alarms that are ringing."""
+    alarms.stop_ringing()
+    assert_action_performed(alarms, "stop ringing")
+
+
 def test_timer(app, alarms, clock):
     """The in-app timer checks the clock at least once a minute."""
 

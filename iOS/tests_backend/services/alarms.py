@@ -185,6 +185,9 @@ class AlarmsProbe(AppProbe):
         )
         completed.assert_called_once_with()
 
+    def assert_ringing_stopped(self):
+        self.alarm_kit.stopRinging.assert_called_once_with()
+
     def fire(self, id):
         pytest.skip("iOS doesn't report alarms coming due while the app is running")
 

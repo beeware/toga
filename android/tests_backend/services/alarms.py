@@ -7,7 +7,11 @@ from org.beeware.android import AlarmReceiver
 
 import toga_android.services.alarms
 from toga_android.app import NewIntentListener
-from toga_android.services.alarms import ALARM_ID_EXTRA, POST_NOTIFICATIONS
+from toga_android.services.alarms import (
+    ALARM_ID_EXTRA,
+    ANSWERED_EXTRA,
+    POST_NOTIFICATIONS,
+)
 
 from ..hardware.hardware import HardwareProbe
 
@@ -85,9 +89,16 @@ class AlarmsProbe(HardwareProbe):
     def tap(self, id):
         intent = Intent()
         intent.putExtra(ALARM_ID_EXTRA, id)
+        ringing = self.registered()[id]["level"] == "ALARM"
+        intent.putExtra(ANSWERED_EXTRA, ringing)
         NewIntentListener(self.app._impl).accept(intent)
         # The tap is only delivered once.
         assert intent.getStringExtra(ALARM_ID_EXTRA) is None
+        # Answering an alarm stops it ringing.
+        assert self.receiver.answer.called == ringing
+
+    def assert_ringing_stopped(self):
+        self.receiver.stopRinging.assert_called_once_with(self.app.alarms._impl.context)
 
     def fire(self, id):
         # Deliver the alarm the way AlarmManager does. An alarm without a title has

@@ -135,6 +135,12 @@ async def test_tap(app, alarms_probe, monkeypatch, level):
     assert calls == [(alarm.id, AlarmDelivery.ACTIVATED)]
 
 
+async def test_stop_ringing(app, alarms_probe):
+    """The app can stop alarms that are ringing."""
+    app.alarms.stop_ringing()
+    alarms_probe.assert_ringing_stopped()
+
+
 async def test_reuse_id(app, alarms_probe):
     """A new alarm can use the ID of an alarm that has already been delivered."""
     alarms_probe.grant_permission()
@@ -178,6 +184,8 @@ async def test_cannot_ring(app, alarms_probe, reason):
             alarms_probe.registered().get(alarm.id, {}).get("level") == "TIME_SENSITIVE"
         ),
     )
+    # There's nothing to stop, but the app can still ask.
+    app.alarms.stop_ringing()
 
     app.alarms.cancel(alarm)
     assert alarm.id not in alarms_probe.registered()

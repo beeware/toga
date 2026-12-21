@@ -2,6 +2,11 @@
 <receiver
     android:name="org.beeware.android.AlarmReceiver"
     android:exported="false" />
+<!-- Rings until the user answers an alarm. -->
+<service
+    android:name="org.beeware.android.AlarmRinger"
+    android:exported="false"
+    android:foregroundServiceType="systemExempted" />
 <!-- Restores scheduled alarms after a restart or an app update. -->
 <receiver
     android:name="org.beeware.android.BootReceiver"

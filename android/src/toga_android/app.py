@@ -30,7 +30,7 @@ from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
 from .screens import Screen as ScreenImpl
-from .services.alarms import ALARM_ID_EXTRA
+from .services.alarms import ALARM_ID_EXTRA, ANSWERED_EXTRA
 
 
 class TogaApp(dynamic_proxy(IPythonApp)):
@@ -294,6 +294,8 @@ class App:
         if (id := intent.getStringExtra(ALARM_ID_EXTRA)) is not None:
             # Don't deliver the same tap again if the activity is recreated.
             intent.removeExtra(ALARM_ID_EXTRA)
+            if intent.getBooleanExtra(ANSWERED_EXTRA, False):
+                self.interface.alarms._impl.answer(id)
             self.interface.alarms._activated(id)
 
     def _uses_material2_theme(self):
