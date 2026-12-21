@@ -580,6 +580,7 @@ async def test_change_content(
     widget.content.remove("New 2")
     await probe.wait_for_tab("Tab 2 has been removed")
     assert len(widget.content) == 3
+    assert_tab_text(widget.current_tab, "New tab")
 
     # Add tab 2 back in at the end with a new title
     widget.content.append("New Tab 2", content2)
@@ -600,3 +601,12 @@ async def test_change_content(
     # on_select has been invoked
     on_select_handler.assert_called_once_with(widget)
     on_select_handler.reset_mock()
+
+    # Insert a tab before the current tab
+    widget.content.insert(0, "Tab 0", toga.Box())
+    await probe.wait_for_tab("Tab 0 has been added; New Tab 2 is still selected")
+
+    assert_tab_text(widget.current_tab, "New Tab 2")
+
+    # on_select hasn't been invoked
+    on_select_handler.assert_not_called()
