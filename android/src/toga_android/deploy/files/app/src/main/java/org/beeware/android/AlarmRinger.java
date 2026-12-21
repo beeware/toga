@@ -148,8 +148,12 @@ public class AlarmRinger extends Service {
 
         String title = intent.getStringExtra(AlarmReceiver.EXTRA_TITLE);
         String body = intent.getStringExtra(AlarmReceiver.EXTRA_BODY);
-        // If another alarm is ringing, leave its notification where it is.
-        stopForeground(STOP_FOREGROUND_DETACH);
+        if (current != 0 && current != notification) {
+            // Another alarm is ringing, so leave its notification where it is. Don't do
+            // this otherwise: if Android restarted this service after stopping the app,
+            // the service would lose its permission to ring from the background.
+            stopForeground(STOP_FOREGROUND_DETACH);
+        }
         try {
             startForeground(
                 notification,
@@ -159,7 +163,8 @@ public class AlarmRinger extends Service {
             );
         } catch (IllegalStateException e) {
             // Android stopped the app while it was ringing, then restarted this
-            // service, but won't let it ring from the background.
+            // service, but won't let it ring from the background. This happens if more
+            // than one alarm was ringing.
             Log.w(TAG, "Can't ring alarm " + id + " again", e);
             manager.cancel(notification);
             AlarmReceiver.postNotification(this, id, title, body, "ALARM");
