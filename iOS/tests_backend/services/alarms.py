@@ -7,6 +7,7 @@ from rubicon.objc import (
     NSInteger,
     NSObject,
     NSUInteger,
+    at,
     objc_block,
     objc_id,
     objc_property,
@@ -43,7 +44,7 @@ class TogaTestNotificationResponse(NSObject):
 
 
 class AlarmsProbe(AppProbe):
-    supports_alarm_level = False
+    supports_alarm_level = True
     registers_plain_alarms = False
     max_pending = 64
     removes_orphans = True
@@ -51,9 +52,10 @@ class AlarmsProbe(AppProbe):
     def __init__(self, monkeypatch, app_probe):
         super().__init__(app_probe.app)
 
-        # The current permission, and the user's answer if they're asked.
+        # The current permissions, and the user's answers if they're asked.
         self._status = UNAuthorizationStatus.NotDetermined
         self._answer = False
+        self._alarm_answer = False
 
         self.center = Mock()
         self.center.getNotificationSettingsWithCompletionHandler.side_effect = (
@@ -68,6 +70,15 @@ class AlarmsProbe(AppProbe):
             Mock(**{"currentNotificationCenter.return_value": self.center}),
         )
 
+        # Stands in for the Swift class that wraps AlarmKit.
+        self.alarm_kit = Mock()
+        self.alarm_kit.isAuthorized.return_value = False
+        self.alarm_kit.requestAuthorization.side_effect = self._request_alarm
+        self.alarm_kit.syncAlarms.side_effect = self._sync_alarms
+        self._ringing = {}
+        self._refuse_alarms = False
+        monkeypatch.setattr(iOS, "TogaAlarmKit", self.alarm_kit)
+
     def _get_settings(self, completionHandler):
         settings = TogaTestNotificationSettings.alloc().init()
         settings.authorizationStatus = self._status
@@ -81,6 +92,24 @@ class AlarmsProbe(AppProbe):
         )
         completionHandler.func(self._answer, None)
 
+    def _request_alarm(self, completion):
+        self.alarm_kit.isAuthorized.return_value = self._alarm_answer
+        completion.func(self._alarm_answer)
+
+    def _sync_alarms(self, alarms, refused):
+        self._ringing = {}
+        for alarm in alarms:
+            if self._refuse_alarms:
+                refused.func(at(alarm["uuid"]).ptr, at("limit reached").ptr)
+            else:
+                title, _, body = alarm["title"].partition("\n")
+                self._ringing[alarm["id"]] = {
+                    "time": alarm["time"],
+                    "title": title,
+                    "body": body or None,
+                    "level": "ALARM",
+                }
+
     def grant_permission(self):
         self._status = UNAuthorizationStatus.Authorized
 
@@ -88,13 +117,19 @@ class AlarmsProbe(AppProbe):
         self._answer = True
 
     def grant_alarm_permission(self):
-        pass
+        self.alarm_kit.isAuthorized.return_value = True
 
     def allow_alarm_permission(self):
-        pass
+        self._alarm_answer = True
+
+    def remove_alarm_level(self):
+        self.alarm_kit.isAvailable.return_value = False
+
+    def refuse_alarms(self):
+        self._refuse_alarms = True
 
     def registered(self):
-        """The alarms registered with the notification center, by ID."""
+        """The alarms registered with the notification center or AlarmKit, by ID."""
         registered = {}
         for name, args, _ in self.center.method_calls:
             if name == "addNotificationRequest":
@@ -120,9 +155,16 @@ class AlarmsProbe(AppProbe):
             elif name == "removePendingNotificationRequestsWithIdentifiers":
                 for id in args[0]:
                     registered.pop(str(id), None)
-        return registered
+        # An alarm must not both ring and show a notification.
+        assert not registered.keys() & self._ringing.keys()
+        return registered | self._ringing
 
     def tap(self, id):
+        if self.registered()[id]["level"] == "ALARM":
+            # Tap the Open button on a ringing alarm.
+            self.alarm_kit.setOpenHandler.call_args.args[0].func(at(id).ptr)
+            return
+
         response = TogaTestNotificationResponse.alloc().init()
         response.notification = response
         response.request = response

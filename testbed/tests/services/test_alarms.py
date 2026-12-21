@@ -110,12 +110,16 @@ async def test_request_alarm_permission(app, alarms_probe, allow):
     assert app.alarms.has_alarm_permission == granted
 
 
-async def test_tap(app, alarms_probe, monkeypatch):
+@pytest.mark.parametrize("level", [NotificationLevel.NORMAL, NotificationLevel.ALARM])
+async def test_tap(app, alarms_probe, monkeypatch, level):
     """A tap on the notification of an alarm that came due while the app couldn't
     run code delivers the alarm as activated."""
     alarms_probe.grant_permission()
+    alarms_probe.grant_alarm_permission()
     alarm = app.alarms.schedule(
-        timedelta(seconds=1), on_alarm=handler, notification=toga.Notification("Tea")
+        timedelta(seconds=1),
+        on_alarm=handler,
+        notification=toga.Notification("Tea", level=level),
     )
 
     # The app goes to the background, and the alarm comes due. Move the clock,
@@ -129,6 +133,54 @@ async def test_tap(app, alarms_probe, monkeypatch):
     await alarms_probe.redraw("Alarm has been delivered", wait_for=lambda: calls)
 
     assert calls == [(alarm.id, AlarmDelivery.ACTIVATED)]
+
+
+async def test_reuse_id(app, alarms_probe):
+    """A new alarm can use the ID of an alarm that has already been delivered."""
+    alarms_probe.grant_permission()
+    tea = toga.Notification("Tea")
+    app.alarms.schedule(
+        timedelta(seconds=1), id="tea", on_alarm=handler, notification=tea
+    )
+    await alarms_probe.redraw(
+        "Alarm has been delivered", delay=3, wait_for=lambda: calls
+    )
+
+    alarm = app.alarms.schedule(timedelta(hours=1), id="tea", notification=tea)
+
+    assert alarms_probe.registered()["tea"]["time"] == pytest.approx(
+        alarm.time.timestamp(), abs=1
+    )
+
+
+@pytest.mark.parametrize("reason", ["unsupported", "denied", "refused"])
+async def test_cannot_ring(app, alarms_probe, reason):
+    """If iOS can't ring an alarm, the alarm is shown as a notification instead."""
+    if toga.platform.current_platform != "iOS":
+        pytest.skip("Ringing alarms with AlarmKit is specific to iOS")
+    alarms_probe.grant_permission()
+    if reason == "unsupported":
+        alarms_probe.remove_alarm_level()
+    elif reason == "refused":
+        alarms_probe.grant_alarm_permission()
+        alarms_probe.refuse_alarms()
+    # Otherwise, the user denies permission when they're asked.
+
+    alarm = app.alarms.schedule(
+        timedelta(hours=1),
+        notification=toga.Notification(
+            "Tea", "Your tea is ready.", level=NotificationLevel.ALARM
+        ),
+    )
+    await alarms_probe.redraw(
+        "Alarm has been registered as a notification",
+        wait_for=lambda: (
+            alarms_probe.registered().get(alarm.id, {}).get("level") == "TIME_SENSITIVE"
+        ),
+    )
+
+    app.alarms.cancel(alarm)
+    assert alarm.id not in alarms_probe.registered()
 
 
 async def test_fired(app, alarms_probe):

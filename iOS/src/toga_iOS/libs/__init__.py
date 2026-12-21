@@ -1,3 +1,4 @@
+from .alarm_kit import *  # NOQA
 from .av_foundation import *  # NOQA
 from .core_graphics import *  # NOQA
 from .core_location import *  # NOQA

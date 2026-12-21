@@ -1,4 +1,6 @@
+import sys
 import threading
+import uuid
 from datetime import UTC, datetime
 
 from rubicon.objc import (
@@ -41,6 +43,8 @@ INTERRUPTION_LEVELS = {
     NotificationLevel.PASSIVE: UNNotificationInterruptionLevel.Passive,
     NotificationLevel.NORMAL: UNNotificationInterruptionLevel.Active,
     NotificationLevel.TIME_SENSITIVE: UNNotificationInterruptionLevel.TimeSensitive,
+    # Alarms are only shown as notifications if AlarmKit can't ring them.
+    NotificationLevel.ALARM: UNNotificationInterruptionLevel.TimeSensitive,
 }
 
 
@@ -64,21 +68,55 @@ class TogaNotificationDelegate(NSObject, protocols=[UNUserNotificationCenterDele
         ObjCBlock(completionHandler, None)()
 
 
+def ringing_alarm(alarm):
+    """Describe an alarm to TogaAlarmKit."""
+    # AlarmKit only shows a title, so put the body on the line below it.
+    notification = alarm.notification
+    title = "\n".join(filter(None, [notification.title, notification.body]))
+    time = alarm.time.timestamp()
+    return {
+        "id": alarm.id,
+        # The UUID depends on all the details, so an alarm that reuses the ID of one
+        # that's ringing doesn't replace it.
+        "uuid": str(
+            uuid.uuid5(uuid.NAMESPACE_OID, f"{alarm.id}\n{time}\n{title}")
+        ).upper(),
+        "title": title,
+        "time": time,
+    }
+
+
 class Alarms:
-    max_level = NotificationLevel.TIME_SENSITIVE
+    max_level = NotificationLevel.ALARM
 
     def __init__(self, interface):
         self.interface = interface
         self.native = iOS.UNUserNotificationCenter.currentNotificationCenter()
-        # The IDs of the alarms this process has registered with iOS.
+        # The IDs of the alarms this process has registered with iOS as notifications.
         self._registered = set()
+
+        # AlarmKit rings alarms at the ALARM level. It needs iOS 26, and an app that
+        # declares NSAlarmKitUsageDescription.
+        self.alarm_kit = iOS.TogaAlarmKit
+        if self.alarm_kit is None or not self.alarm_kit.isAvailable():
+            self.alarm_kit = None
+        else:
+            self.alarm_kit.setOpenHandler(Block(self._opened, None, objc_id))
+        # The UUIDs of the alarms that AlarmKit wouldn't schedule.
+        self._refused = set()
 
         if interface._recovered:
             # The saved alarms couldn't be read, so any pending notifications belong
             # to alarms that Toga no longer knows about.
             self.native.removeAllPendingNotificationRequests()
 
+    def _opened(self, id):
+        """The user tapped the Open button on a ringing alarm."""
+        self.interface._activated(str(ObjCInstance(id)))
+
     def schedule(self, alarm):
+        # The ID may have belonged to an alarm that has already come due.
+        self._registered.discard(alarm.id)
         self.top_up()
 
     def cancel(self, id):
@@ -87,13 +125,20 @@ class Alarms:
         self.top_up()
 
     def top_up(self):
-        """Register the soonest alarms that have notifications, up to iOS's limit."""
+        """Register the alarms that have notifications with iOS.
+
+        Alarms that can ring are scheduled with AlarmKit. The rest are notifications;
+        the soonest are registered, up to iOS's limit.
+        """
         now = datetime.now(UTC)
-        wanted = [
+        upcoming = [
             alarm
             for alarm in self.interface
             if alarm.notification is not None and alarm.time > now
-        ][:MAX_PENDING]
+        ]
+
+        ringing = self._ring(upcoming)
+        wanted = [alarm for alarm in upcoming if alarm.id not in ringing][:MAX_PENDING]
         wanted_ids = {alarm.id for alarm in wanted}
 
         for alarm in wanted:
@@ -101,9 +146,43 @@ class Alarms:
                 self.native.addNotificationRequest(
                     self._request(alarm), withCompletionHandler=None
                 )
-        if dropped := self._registered - wanted_ids:
+        # An alarm that can ring now may have been registered as a notification earlier.
+        if dropped := (self._registered | ringing) - wanted_ids:
             self.native.removePendingNotificationRequestsWithIdentifiers(list(dropped))
         self._registered = wanted_ids
+
+    def _ring(self, upcoming):
+        """Schedule the alarms that can ring with AlarmKit, and return their IDs."""
+        if self.alarm_kit is None:
+            return set()
+
+        ringing = [
+            ringing_alarm(alarm)
+            for alarm in upcoming
+            if alarm.notification.level == NotificationLevel.ALARM
+        ]
+        if ringing and not self.interface.has_alarm_permission:
+            ringing = []
+        ringing = [alarm for alarm in ringing if alarm["uuid"] not in self._refused]
+
+        loop = self.interface.app.loop
+
+        # AlarmKit calls this on another thread.
+        def refused(uuid: objc_id, error: objc_id) -> None:
+            loop.call_soon_threadsafe(
+                self._refuse, str(ObjCInstance(uuid)), str(ObjCInstance(error))
+            )
+
+        self.alarm_kit.syncAlarms(
+            ringing, refused=Block(refused, None, objc_id, objc_id)
+        )
+        return {alarm["id"] for alarm in ringing}
+
+    def _refuse(self, uuid, error):
+        """AlarmKit wouldn't schedule an alarm, so show it as a notification instead."""
+        print(f"WARNING: iOS can't ring an alarm ({error}).", file=sys.stderr)
+        self._refused.add(uuid)
+        self.top_up()
 
     def _request(self, alarm):
         """Build the notification request for an alarm."""
@@ -171,8 +250,17 @@ class Alarms:
         )
 
     def has_alarm_permission(self):
-        # iOS can't show notifications at the ALARM level.
-        return False
+        return self.alarm_kit is not None and self.alarm_kit.isAuthorized()
 
     def request_alarm_permission(self, result):
-        result.set_result(False)
+        if self.alarm_kit is None:
+            result.set_result(False)
+            return
+
+        loop = self.interface.app.loop
+
+        # AlarmKit calls this on another thread.
+        def permission_complete(granted: bool) -> None:
+            loop.call_soon_threadsafe(result.set_result, bool(granted))
+
+        self.alarm_kit.requestAuthorization(Block(permission_complete, None, bool))
