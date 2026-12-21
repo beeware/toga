@@ -1,10 +1,13 @@
 import asyncio
 
 from PySide6.QtCore import QEvent, QModelIndex, QPoint, Qt
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QMouseEvent, QPalette
 from PySide6.QtWidgets import QListView
+from toga_qt.colors import toga_color
+from toga_qt.widgets.detailedlist import TEXT_COLORS_ROLE
 
 import toga
+from toga.colors import TRANSPARENT
 
 from .base import SimpleProbe
 
@@ -23,6 +26,23 @@ class DetailedListProbe(SimpleProbe):
     @property
     def row_count(self):
         return self.native.model().rowCount()
+
+    @property
+    def color(self):
+        return toga_color(self.native.palette().color(QPalette.ColorRole.Text))
+
+    @property
+    def background_color(self):
+        return toga_color(self.native.palette().color(QPalette.ColorRole.Base))
+
+    def row_colors(self, row):
+        index = self._row_to_index(row)
+        background = index.data(Qt.ItemDataRole.BackgroundRole)
+        colors = [TRANSPARENT if background is None else toga_color(background)]
+        for color, background in index.data(TEXT_COLORS_ROLE):
+            colors.append(self.color if color is None else toga_color(color))
+            colors.append(TRANSPARENT if background is None else toga_color(background))
+        return colors
 
     def assert_cell_content(self, row, title, subtitle, icon=None):
         index = self._row_to_index(row)

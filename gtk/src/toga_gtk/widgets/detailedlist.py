@@ -3,7 +3,15 @@ import html
 from travertino.size import at_least
 
 from toga.handlers import WeakrefCallable
-from toga_gtk.libs import GTK_VERSION, Gdk, Gio, Gtk, Pango
+from toga_gtk.libs import (
+    GTK_VERSION,
+    Gdk,
+    Gio,
+    Gtk,
+    Pango,
+    get_background_color_css,
+    get_color_css,
+)
 
 from .base import Widget
 
@@ -41,6 +49,13 @@ class DetailedListRow(Gtk.ListBoxRow):
 
             self.content.pack_end(self.text, True, True, 5)
 
+            # Each row has its own style provider, so it's discarded with the row.
+            self.style_provider = Gtk.CssProvider()
+            self.get_style_context().add_provider(
+                self.style_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+            self.connect("state-flags-changed", WeakrefCallable(self.update_text))
+
             # Update the content for the row.
             self.update(dl, row)
 
@@ -55,17 +70,19 @@ class DetailedListRow(Gtk.ListBoxRow):
         """Update the contents of the rendered row, using data from `row`,
         and accessors from the detailedList"""
 
-        # Set the title and subtitle as a block of HTML text.
-        markup = "".join(
-            [
-                html.escape(dl._title(self.row)),
-                "\n",
-                "<small>",
-                html.escape(dl._subtitle(self.row)),
-                "</small>",
-            ]
-        )
-        self.text.set_markup(markup)
+        # Set the title and subtitle as a block of HTML text. A selected row has the
+        # theme's colors, rather than its own.
+        title = html.escape(dl._title(self.row))
+        subtitle = f"<small>{html.escape(dl._subtitle(self.row))}</small>"
+        self.selected_markup = f"{title}\n{subtitle}"
+        title = self._add_colors(title, *dl._colors(self.row, "title"))
+        subtitle = self._add_colors(subtitle, *dl._colors(self.row, "subtitle"))
+        self.markup = f"{title}\n{subtitle}"
+        self.update_text()
+
+        css = get_background_color_css(dl._colors(self.row)[1]) or {}
+        styles = " ".join(f"{key}: {value};" for key, value in css.items())
+        self.style_provider.load_from_data(f"row:not(:selected) {{{styles}}}".encode())
 
         # Update the icon
         if self.icon:
@@ -77,6 +94,24 @@ class DetailedListRow(Gtk.ListBoxRow):
             self.content.pack_start(self.icon, False, False, 6)
         else:
             self.icon = None
+
+    def _add_colors(self, markup, color, background_color):
+        attributes = ""
+        for name, alpha_name, value in [
+            ("foreground", "fgalpha", color),
+            ("background", "bgalpha", background_color),
+        ]:
+            if value:
+                r, g, b = (round(c) for c in (value.rgb.r, value.rgb.g, value.rgb.b))
+                # Pango doesn't accept an alpha of 0.
+                alpha = max(round(value.a * 0xFFFF), 1)
+                attributes += f' {name}="#{r:02x}{g:02x}{b:02x}" {alpha_name}="{alpha}"'
+        return f"<span{attributes}>{markup}</span>" if attributes else markup
+
+    def update_text(self, *args):
+        markup = self.selected_markup if self.is_selected() else self.markup
+        if self.text.get_label() != markup:
+            self.text.set_markup(markup)
 
     def show_actions(self, action_buttons):
         self.stack.add_named(action_buttons, "actions")
@@ -95,6 +130,8 @@ class DetailedList(Widget):
         # Main functional widget is a ListBox.
         self.native_detailedlist = Gtk.ListBox()
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+            self.native_detailedlist.set_name(f"toga-{self.interface.id}-list")
+            self.native_detailedlist.get_style_context().add_class("toga")
             self.native_detailedlist.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.native_detailedlist.connect(
                 "row-selected", WeakrefCallable(self.gtk_on_row_selected)
@@ -266,6 +303,16 @@ class DetailedList(Widget):
                 - self.native.get_allocation().height / 2,
                 0,
             )
+        )
+
+    def set_color(self, color):
+        self.apply_css("color", get_color_css(color), native=self.native_detailedlist)
+
+    def set_background_color(self, color):
+        self.apply_css(
+            "background_color",
+            get_background_color_css(color),
+            native=self.native_detailedlist,
         )
 
     def set_refresh_enabled(self, enabled):

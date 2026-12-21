@@ -3,16 +3,18 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.colors import BLACK, BLUE, GREEN, RED, TRANSPARENT, WHITE, YELLOW, Color
 from toga.sources import ListSource
 from toga.style.pack import Pack
 
+from ..assertions import assert_color
 from .conftest import build_cleanup_test, skip_on_backends
 from .properties import (  # noqa: F401
     test_alt_label,
-    test_background_color as check_background_color,
-    test_background_color_reset as check_background_color_reset,
-    test_color as check_color,
-    test_color_reset as check_color_reset,
+    test_background_color,
+    test_background_color_reset,
+    test_color,
+    test_color_reset,
     test_enable_noop,
     test_flex_widget_size,
     test_focus_noop,
@@ -76,6 +78,14 @@ async def widget(
         data=source,
         accessors=("a", "b", "c"),
         missing_value="MISSING!",
+        row_styles={
+            "warning": Pack(color=BLACK, background_color=YELLOW),
+            "danger": {
+                None: Pack(background_color=BLUE),
+                "title": Pack(color=WHITE),
+                "subtitle": Pack(color=YELLOW, background_color=RED),
+            },
+        },
         on_select=on_select_handler,
         on_refresh=on_refresh_handler,
         primary_action="Twist",
@@ -84,54 +94,6 @@ async def widget(
         on_secondary_action=on_secondary_action_handler,
         style=Pack(flex=1),
     )
-
-
-async def test_background_color(widget, probe):
-    skip_on_backends(
-        "toga_android",
-        "toga_cocoa",
-        "toga_gtk",
-        "toga_qt",
-        "toga_textual",
-        "toga_web",
-    )
-    await check_background_color(widget, probe)
-
-
-async def test_background_color_reset(widget, probe):
-    skip_on_backends(
-        "toga_android",
-        "toga_cocoa",
-        "toga_gtk",
-        "toga_qt",
-        "toga_textual",
-        "toga_web",
-    )
-    await check_background_color_reset(widget, probe)
-
-
-async def test_color(widget, probe):
-    skip_on_backends(
-        "toga_android",
-        "toga_cocoa",
-        "toga_gtk",
-        "toga_qt",
-        "toga_textual",
-        "toga_web",
-    )
-    await check_color(widget, probe)
-
-
-async def test_color_reset(widget, probe):
-    skip_on_backends(
-        "toga_android",
-        "toga_cocoa",
-        "toga_gtk",
-        "toga_qt",
-        "toga_textual",
-        "toga_web",
-    )
-    await check_color_reset(widget, probe)
 
 
 test_cleanup = build_cleanup_test(toga.DetailedList)
@@ -338,6 +300,41 @@ async def test_row_changes(widget, probe):
     widget.data.clear()
     await probe.redraw("Data has been cleared")
     assert probe.row_count == 0
+
+
+async def test_row_styles(widget, probe):
+    """Rows are styled by the classes in their data."""
+
+    def assert_row_colors(row, *expected):
+        # The row background, then the color and background of the title and subtitle
+        for actual, color in zip(probe.row_colors(row), expected, strict=True):
+            assert_color(actual, color if color == TRANSPARENT else Color.parse(color))
+
+    warning = (YELLOW, BLACK, TRANSPARENT, BLACK, TRANSPARENT)
+    danger = (BLUE, WHITE, TRANSPARENT, YELLOW, RED)
+
+    # The list's own color applies to any row that doesn't override it.
+    widget.style.color = GREEN
+    widget.data = [
+        {"a": "No style", "b": "Plain"},
+        {"a": "Row style", "b": "Black on yellow", "classes": "warning"},
+        {"a": "Element styles", "b": "Yellow on red", "classes": "danger"},
+    ]
+    await probe.redraw("Second and third rows should be styled")
+    assert_row_colors(0, TRANSPARENT, GREEN, TRANSPARENT, GREEN, TRANSPARENT)
+    assert_row_colors(1, *warning)
+    assert_row_colors(2, *danger)
+
+    # The row's style is restored after it has been selected.
+    await probe.select_row(2)
+    await probe.redraw("Third row should be selected")
+    await probe.deselect_all()
+    await probe.redraw("Third row should be styled, and not selected")
+    assert_row_colors(2, *danger)
+
+    widget.data[0].classes = "danger"
+    await probe.redraw("First row should have the same style as the third row")
+    assert_row_colors(0, *danger)
 
 
 async def test_refresh(widget, probe):

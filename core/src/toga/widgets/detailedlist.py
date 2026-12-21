@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any, Literal, Protocol
 
 import toga
+from toga.colors import TRANSPARENT, Color
 from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 from toga.sources import ListSource, ListSourceT, Row, Source
+from toga.style import Pack
 
 from .base import StyleT, Widget
 
@@ -57,6 +59,9 @@ class DetailedList(Widget):
         data: ListSourceT | Iterable | None = None,
         accessors: tuple[str, str, str] = ("title", "subtitle", "icon"),
         missing_value: str = "",
+        row_styles: (
+            Mapping[str | None, StyleT | Mapping[str | None, StyleT]] | None
+        ) = None,
         primary_action: str | None = "Delete",
         on_primary_action: OnPrimaryActionHandler | None = None,
         secondary_action: str | None = "Action",
@@ -77,6 +82,8 @@ class DetailedList(Widget):
             the form (title, subtitle, icon).
         :param missing_value: The text that will be shown when a row doesn't provide a
             value for its title or subtitle.
+        :param row_styles: The styles to apply to rows, based on the classes in each
+            row's data. See [Styling rows][detailedlist-row-styles].
         :param on_select: Initial [`on_select`][toga.DetailedList.on_select] handler.
         :param primary_action: The name for the primary action.
         :param on_primary_action: Initial
@@ -94,6 +101,7 @@ class DetailedList(Widget):
         # created.
         self._accessors = accessors
         self._missing_value = missing_value
+        self._set_row_styles(row_styles or {})
         self._primary_action = primary_action
         self._secondary_action = secondary_action
         self.on_select = None
@@ -210,6 +218,40 @@ class DetailedList(Widget):
         """The icon to display for a row, or None if the row doesn't provide an Icon."""
         icon = getattr(row, self.accessors[2], None)
         return icon if isinstance(icon, toga.Icon) else None
+
+    def _set_row_styles(self, row_styles: Mapping) -> None:
+        # The styles for every row come first, so that any class can override them.
+        self._row_styles = {None: {}}
+        for name, styles in row_styles.items():
+            if not isinstance(styles, Mapping):
+                styles = {None: styles}
+            for element in styles:
+                if element not in {None, "title", "subtitle"}:
+                    raise ValueError(
+                        f"Unknown row element {element!r}; "
+                        f"must be None, 'title' or 'subtitle'"
+                    )
+            self._row_styles[name] = styles
+
+    def _colors(
+        self, row: Any, element: str | None = None
+    ) -> tuple[Color | None, Color | None]:
+        """The color and background color of a row, or of its title or subtitle.
+
+        If the color is None, the color of the list applies. If the background color is
+        None, there's nothing to draw behind the row or element.
+        """
+        classes = (getattr(row, "classes", None) or "").split()
+        row_style, style = Pack(), Pack()
+        for name, styles in self._row_styles.items():
+            if name is None or name in classes:
+                row_style |= styles.get(None, {})
+                style |= styles.get(element, {})
+
+        # Like CSS, the color is inherited from the row, but the background color isn't.
+        color = row_style.color if style.color is None else style.color
+        background_color = style.background_color
+        return color, None if background_color == TRANSPARENT else background_color
 
     @property
     def selection(self) -> Row | None:

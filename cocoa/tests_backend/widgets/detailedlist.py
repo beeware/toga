@@ -3,8 +3,10 @@ from ctypes import c_int64, c_uint32, c_uint64
 
 from rubicon.objc import CGPoint, NSPoint
 
+from toga.colors import TRANSPARENT
 from toga_cocoa.libs import (
     CGEventRef,
+    NSColor,
     NSEvent,
     NSEventType,
     NSScrollView,
@@ -14,6 +16,7 @@ from toga_cocoa.libs import (
 )
 
 from .base import SimpleProbe
+from .properties import toga_color
 
 NSEventModifierFlagCommand = 1 << 20
 
@@ -57,19 +60,40 @@ class DetailedListProbe(SimpleProbe):
             self.native_detailedlist.numberOfRowsInTableView(self.native_detailedlist)
         )
 
-    def assert_cell_content(self, row, title, subtitle, icon=None):
-        data = self.native_detailedlist.tableView(
+    def _row_attrs(self, row):
+        return self.native_detailedlist.tableView(
             self.native_detailedlist,
             objectValueForTableColumn=self.native_detailedlist.tableColumns[0],
             row=row,
-        )
-        assert str(data.attrs["title"]) == title
-        assert str(data.attrs["subtitle"]) == subtitle
+        ).attrs
+
+    def row_colors(self, row):
+        attrs = self._row_attrs(row)
+        return [
+            toga_color(attrs[name]) or TRANSPARENT
+            for name in [
+                "background_color",
+                "title_color",
+                "title_background_color",
+                "subtitle_color",
+                "subtitle_background_color",
+            ]
+        ]
+
+    @property
+    def color(self):
+        color = self._row_attrs(0)["title_color"]
+        return None if color == NSColor.textColor else toga_color(color)
+
+    def assert_cell_content(self, row, title, subtitle, icon=None):
+        attrs = self._row_attrs(row)
+        assert str(attrs["title"]) == title
+        assert str(attrs["subtitle"]) == subtitle
 
         if icon:
-            assert data.attrs["icon"] == icon._impl.native
+            assert attrs["icon"] == icon._impl.native
         else:
-            assert data.attrs["icon"] is None
+            assert attrs["icon"] is None
 
     @property
     def max_scroll_position(self):
