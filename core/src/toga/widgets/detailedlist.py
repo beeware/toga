@@ -221,7 +221,7 @@ class DetailedList(Widget):
 
     def _set_row_styles(self, row_styles: Mapping) -> None:
         # The styles for every row come first, so that any class can override them.
-        self._row_styles = {None: {}}
+        self._row_styles = {None: {}} if row_styles else {}
         for name, styles in row_styles.items():
             if not isinstance(styles, Mapping):
                 styles = {None: styles}
@@ -241,6 +241,10 @@ class DetailedList(Widget):
         If the color is None, the color of the list applies. If the background color is
         None, there's nothing to draw behind the row or element.
         """
+        # If the app isn't using row styles, "classes" might be data of its own.
+        if not self._row_styles:
+            return None, None
+
         classes = (getattr(row, "classes", None) or "").split()
         row_style, style = Pack(), Pack()
         for name, styles in self._row_styles.items():

@@ -323,8 +323,8 @@ A, B, C, D = (rgb(shade, shade, shade) for shade in [0xAA, 0xBB, 0xCC, 0xDD])
 @pytest.mark.parametrize(
     "row_styles, classes, row, title, subtitle",
     [
-        # No styles
-        (None, "danger", None, (None, None), (None, None)),
+        # With no styles, an app can use "classes" for any data of its own
+        (None, ["yoga", "pilates"], None, (None, None), (None, None)),
         # A class only applies to rows with that class
         ({"danger": Pack(background_color=C)}, None, None, (None, None), (None, None)),
         (
