@@ -849,22 +849,21 @@ async def test_transforms_mid_path(canvas, probe):
 
 async def test_scaled_unit_line_width(canvas, probe):
     """A line_width of 1.0 is stretched by non-uniform scaling."""
-    canvas.style.background_color = WHITE
     canvas.line_width = 1.0
     canvas.scale(10, 1)
 
     with canvas.stroke():
         canvas.move_to(0, 100)
         canvas.line_to(20, 100)
-        canvas.move_to(10, 0)
-        canvas.line_to(10, 200)
+        canvas.move_to(6, 0)
+        canvas.line_to(6, 200)
+
+    with canvas.stroke(line_dash=[5, 5]):
+        canvas.move_to(14, 0)
+        canvas.line_to(14, 200)
 
     await probe.redraw("Unit line width should scale horizontally")
-    image = probe.get_image().resize((200, 200)).convert("RGB")
-    vert_ink = sum(255 - image.getpixel((x, 50))[0] for x in range(200))
-    horiz_ink = sum(255 - image.getpixel((50, y))[0] for y in range(200))
-    assert horiz_ink > 0
-    assert vert_ink >= horiz_ink * 5
+    assert_reference(probe, "scaled_unit_line_width", threshold=0.03)
 
 
 async def test_singular_transforms(canvas, probe):

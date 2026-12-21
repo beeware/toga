@@ -1,4 +1,4 @@
-from math import degrees
+from math import degrees, hypot
 
 import System.Windows.Forms as WinForms
 from System import Array
@@ -254,18 +254,18 @@ class Context:
         if self.state.singular:
             # draw nothing
             return
-        has_transform = any(not s.transform.IsIdentity for s in self.states)
+        m11, m12, m21, m22, _, _ = self.native.Transform.Elements
+        sx = hypot(m11, m12) / self.impl.dpi_scale
+        sy = hypot(m21, m22) / self.impl.dpi_scale
+        is_scaled = abs(sx - 1.0) > 1e-6 or abs(sy - 1.0) > 1e-6
+        flatness = 0.25 / max(sx, sy, 1.0)
         for path in self.paths:
-            if (
-                self.state.pen.Width < 1.5
-                and self.state.pen.DashStyle == DashStyle.Solid
-                and has_transform
-            ):
-                # GDI+ treats solid pens with width < 1.5 as non-scaling cosmetic pens
-                # when the minor-axis scale is <= 1.0. Widening the path and filling it
-                # ensures transforms scale the stroke width properly.
+            if self.state.pen.Width < 1.5 and is_scaled:
+                # GDI+ fails to scale pens with width < 1.5 under Graphics transforms
+                # (see #4474). Widening the path and filling it scales both solid and
+                # dashed strokes properly, with flatness adjusted for the active scale.
                 widened = path.Clone()
-                widened.Widen(self.state.pen)
+                widened.Widen(self.state.pen, Matrix(), flatness)
                 self.native.FillPath(self.state.pen.Brush, widened)
             else:
                 self.native.DrawPath(self.state.pen, path)
