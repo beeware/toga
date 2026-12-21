@@ -142,6 +142,9 @@ class OptionContainer(Widget, Container):
                 )
                 self.set_option_icon(index, option.icon)
                 self.set_option_enabled(index, option.enabled)
+                # A rebuilt menu starts with its first item checked.
+                if option.widget is self.content:
+                    option.menu_item.setChecked(True)
 
     def add_option(self, index, text, widget, icon=None):
         # Store the details of the new option
