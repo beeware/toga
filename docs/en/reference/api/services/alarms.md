@@ -26,11 +26,11 @@ class MyApp(toga.App):
 
 The time of an alarm can be given as a `timedelta` from now, or as a `datetime`. A naive `datetime` is interpreted as local time.
 
-The notification is shown by the platform when the alarm comes due, whether or not the app is running. The handler can only be called while the app is running, so the `delivery` argument says how the alarm reached it:
+The notification is shown by the platform when the alarm comes due, whether or not the app is running. The handler is only called while the app is in the foreground, so the `delivery` argument says how the alarm reached it:
 
-- [`AlarmDelivery.ON_TIME`][toga.constants.AlarmDelivery.ON_TIME]: the alarm came due while the app was running.
-- [`AlarmDelivery.ACTIVATED`][toga.constants.AlarmDelivery.ACTIVATED]: the alarm came due while the app wasn't running, and the user then tapped its notification.
-- [`AlarmDelivery.MISSED`][toga.constants.AlarmDelivery.MISSED]: the alarm came due while the app wasn't running, and the app has since started or returned to the foreground. Missed alarms are delivered one at a time, oldest first.
+- [`AlarmDelivery.ON_TIME`][toga.constants.AlarmDelivery.ON_TIME]: the alarm came due while the app was in the foreground.
+- [`AlarmDelivery.ACTIVATED`][toga.constants.AlarmDelivery.ACTIVATED]: the alarm came due while the app was closed or in the background, and the user then tapped its notification.
+- [`AlarmDelivery.MISSED`][toga.constants.AlarmDelivery.MISSED]: the alarm came due while the app was closed or in the background, and the app has since started or returned to the foreground. Missed alarms are delivered one at a time, oldest first.
 
 Alarms are saved, so they survive the app being closed or the device restarting. For the same reason, a handler must be a method of the app, or a function defined at the top level of a module, so that Toga can find it again after the app restarts. If an alarm doesn't have a handler, it is delivered to [`App.on_alarm()`][toga.App.on_alarm]. Any data passed to [`Alarms.schedule()`][toga.services.alarms.Alarms.schedule] must be JSON-serializable, and is available to the handler as [`Alarm.data`][toga.Alarm.data].
 

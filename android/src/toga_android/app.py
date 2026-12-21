@@ -59,15 +59,16 @@ class TogaApp(dynamic_proxy(IPythonApp)):
     def onPause(self):  # pragma: no cover
         self._impl.android_onPause()
 
-    def onStop(self):  # pragma: no cover
+    def onStop(self):
+        # An alarm that comes due from now on waits for the user to tap its
+        # notification, or return to the app. This also stops the alarm timer before
+        # Android recreates the activity (for example, when dark mode is turned on).
+        # That creates a new app in the same process, and the old app mustn't deliver
+        # alarms the new app has since changed.
+        self._impl.interface.alarms._entered_background()
         self._impl.android_onStop()
 
-    def onDestroy(self):
-        # If Android recreates the activity (for example, when dark mode is turned
-        # on), the app's main module runs again and creates a new app in the same
-        # process. Stop this app's alarm timer, so it can't deliver alarms the new
-        # app has since changed.
-        self._impl.interface.alarms._entered_background()
+    def onDestroy(self):  # pragma: no cover
         self._impl.android_onDestroy()
 
     def onRestart(self):  # pragma: no cover

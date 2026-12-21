@@ -151,13 +151,13 @@ class AlarmDelivery(Enum):
     """How an alarm reached its handler."""
 
     ON_TIME = 0
-    """The app was running, and able to run code, when the alarm came due."""
+    """The app was in the foreground when the alarm came due."""
 
     ACTIVATED = 1
-    """The app couldn't run code when the alarm came due, so the platform showed the
-    alarm's notification, and the user tapped it."""
+    """The app was closed or in the background when the alarm came due, so the platform
+    showed the alarm's notification, and the user tapped it."""
 
     MISSED = 2
-    """The alarm came due while the app wasn't able to run code, and the user didn't tap
-    its notification. The handler is called the next time the app starts, or comes to
-    the foreground."""
+    """The alarm came due while the app was closed or in the background, and the user
+    didn't tap its notification. The handler is called the next time the app starts, or
+    comes to the foreground."""
