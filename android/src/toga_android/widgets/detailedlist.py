@@ -3,11 +3,15 @@ from dataclasses import dataclass
 
 from android import R
 from android.content import DialogInterface
-from android.graphics import Color, Rect
+from android.graphics import Rect
+from android.graphics.drawable import ColorDrawable, LayerDrawable
+from android.text import Spannable, SpannableString
+from android.text.style import BackgroundColorSpan
 from android.view import Gravity, View
 from android.widget import ImageView, LinearLayout, RelativeLayout, ScrollView, TextView
 from java import dynamic_proxy
 
+from ..colors import native_color
 from .base import Widget, suppress_reference_error
 
 try:
@@ -115,6 +119,8 @@ class DetailedList(Widget):
         self.require_material(MaterialAlertDialogBuilder, "MaterialAlertDialogBuilder")
         # get the selection color from the current theme
         self.color_selected = self.get_theme_color(R.attr.colorControlHighlight)
+        self._color = None
+        self._selection = None
 
         self.native = self._refresh_layout = SwipeRefreshLayout(self._native_activity)
         self._refresh_layout.setOnRefreshListener(OnRefreshListener(self.interface))
@@ -175,13 +181,9 @@ class DetailedList(Widget):
 
         # Create top & bottom text; add them to layout.
         top_text = TextView(self._native_activity)
-        top_text.setText(self.interface._title(row))
         top_text.setTextSize(20.0)
-        top_text.setTextColor(self.get_theme_color(R.attr.textColorPrimary))
         bottom_text = TextView(self._native_activity)
-        bottom_text.setText(self.interface._subtitle(row))
         bottom_text.setTextSize(16.0)
-        bottom_text.setTextColor(self.get_theme_color(R.attr.textColorSecondary))
         top_text_params = LinearLayout.LayoutParams(
             RelativeLayout.LayoutParams.WRAP_CONTENT,
             RelativeLayout.LayoutParams.MATCH_PARENT,
@@ -198,8 +200,57 @@ class DetailedList(Widget):
         bottom_text_params.gravity = Gravity.TOP
         text_container.addView(bottom_text, bottom_text_params)
 
+        self._set_row_text(top_text, row, "title")
+        self._set_row_text(bottom_text, row, "subtitle")
+        self._set_row_background(i)
+
+    def _set_row_text(self, text_view, row, element):
+        if element == "title":
+            text = self.interface._title(row)
+            theme_color = R.attr.textColorPrimary
+        else:
+            text = self.interface._subtitle(row)
+            theme_color = R.attr.textColorSecondary
+
+        color, background_color = self.interface._colors(row, element)
+        color = color or self._color
+        text_view.setTextColor(
+            native_color(color) if color else self.get_theme_color(theme_color)
+        )
+
+        # Use a span so that the background color only covers the text, not the view.
+        if background_color:
+            text = SpannableString(text)
+            text.setSpan(
+                BackgroundColorSpan(native_color(background_color)),
+                0,
+                text.length(),
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        text_view.setText(text)
+
+    def _set_row_background(self, index):
+        # The selection color is translucent, so it's drawn on top of the row's color.
+        _, background_color = self.interface._colors(self.interface.data[index])
+        colors = []
+        if background_color:
+            colors.append(native_color(background_color))
+        if index == self._selection:
+            colors.append(self.color_selected)
+        self._get_row(index).setBackground(
+            LayerDrawable([ColorDrawable(color) for color in colors])
+        )
+
     def _get_row(self, index):
         return self._linear_layout.getChildAt(index)
+
+    def set_color(self, color):
+        self._color = color
+        for i in range(self._linear_layout.getChildCount()):
+            row = self.interface.data[i]
+            text_container = self._get_row(i).getChildAt(1)
+            self._set_row_text(text_container.getChildAt(0), row, "title")
+            self._set_row_text(text_container.getChildAt(1), row, "subtitle")
 
     def change_source(self, source):
         self._load_data()
@@ -221,13 +272,13 @@ class DetailedList(Widget):
 
     def _clear_selection(self):
         if self._selection is not None:
-            self._get_row(self._selection).setBackgroundColor(Color.TRANSPARENT)
-            self._selection = None
+            index, self._selection = self._selection, None
+            self._set_row_background(index)
 
     def _set_selection(self, index):
         self._clear_selection()
-        self._get_row(index).setBackgroundColor(self.color_selected)
         self._selection = index
+        self._set_row_background(index)
 
     def get_selection(self):
         return self._selection
