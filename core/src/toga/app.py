@@ -329,6 +329,7 @@ class App:
         self._status_icons = StatusIconSet()
 
         self._startup_method = startup
+        self._startup_error: BaseException | None = None
 
         self._main_window = App._UNDEFINED
         self._windows = WindowSet(self)
@@ -495,6 +496,9 @@ class App:
 
         self._impl.main_loop()
 
+        if self._startup_error:
+            raise self._startup_error
+
     def _install_task_factory_wrapper(self):
         """Wrap task creation to track pending and running tasks.
 
@@ -647,6 +651,18 @@ class App:
                 )
 
     def _startup(self) -> None:
+        try:
+            self._perform_startup()
+        except (Exception, SystemExit) as e:
+            # Most desktop backends run startup on the event loop, which would only log
+            # the error. Exit the app, and let main_loop() raise the error.
+            self._startup_error = e
+            self.exit()
+            # Raising SystemExit in an event loop callback can crash the app.
+            if not isinstance(e, SystemExit):
+                raise
+
+    def _perform_startup(self) -> None:
         # Wrap the platform's event loop's task factory for task tracking
         self._install_task_factory_wrapper()
 
