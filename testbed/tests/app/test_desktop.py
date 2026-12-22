@@ -114,33 +114,21 @@ async def test_menu_exit(monkeypatch, app, app_probe, mock_app_exit):
     mock_app_exit.assert_called_once_with()
 
 
-@pytest.mark.parametrize(
-    "error",
-    [RuntimeError("Startup failed"), SystemExit(3)],
-    ids=["exception", "sys.exit"],
-)
-async def test_startup_error(monkeypatch, app, error):
-    """If startup raises an exception (or exits), the app exits, preserving the
-    exception so it can be re-raised by main_loop()."""
-    if toga.backend != "toga_winforms":
-        pytest.xfail("This test is winforms backend specific")
+@pytest.mark.parametrize("error", [RuntimeError("Startup failed"), SystemExit(3)])
+async def test_startup_error(monkeypatch, app, app_probe, mock_app_exit, error):
+    """If startup raises an error on the event loop, the app exits."""
+    monkeypatch.setattr(app, "_perform_startup", Mock(side_effect=error))
+    # Prevent the error from being raised when the test suite finishes.
+    monkeypatch.setattr(app, "_startup_error", None)
 
-    # We can't actually exit during a test, so monkeypatch the backend's exit call.
-    impl_exit = Mock()
-    monkeypatch.setattr(app._impl, "exit", impl_exit)
-    # Restore the stored exception after the test, so the real app doesn't re-raise
-    # it when the test suite finishes.
-    monkeypatch.setattr(app._impl, "_exception", None)
+    app.loop.call_soon_threadsafe(app._startup)
+    await app_probe.redraw(
+        "Startup has failed",
+        wait_for=lambda: app._startup_error is not None,
+    )
 
-    # Make the core startup sequence raise the exception.
-    monkeypatch.setattr(app, "_startup", Mock(side_effect=error))
-
-    # Run the backend's startup, as the event loop would.
-    app._impl._startup()
-
-    # The exception was preserved, and the app was exited.
-    assert app._impl._exception is error
-    impl_exit.assert_called_once_with()
+    assert app._startup_error is error
+    mock_app_exit.assert_called_once_with()
 
 
 async def test_menu_close_windows(monkeypatch, app, app_probe, mock_app_exit):
