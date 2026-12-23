@@ -17,7 +17,7 @@ The input can also be provided a list of [validators](../data-representation/val
 
 ## Notes
 
-- Smart quote and dash substitution is supported on macOS and iOS. Other platforms ignore the `smart_text` setting.
+- Smart typographic substitutions, including smart quotes and dashes, are supported on macOS and iOS. Other platforms ignore the `smart_text` setting.
 - Spell checking is supported on Android, GTK, macOS, iOS, and Web. Other platforms ignore the `spell_checking` setting.
 - Although an error message is provided when validation fails, Toga does not guarantee that this error message will be displayed to the user.
 - WinForms does not support the use of partially or fully transparent colors for the TextInput background. If a color with an alpha value is provided (including `TRANSPARENT`), the alpha channel will be ignored. A `TRANSPARENT` background will be rendered as white.
