@@ -103,8 +103,22 @@ class MultilineTextInput(DismissableWidget):
 
     def set_smart_text(self, value):
         # UITextInputTraits: No = 1, Yes = 2.
-        self.native.smartQuotesType = 2 if value else 1
-        self.native.smartDashesType = 2 if value else 1
+        # These input-trait properties aren't exposed to Rubicon (see Rubicon#96).
+        smart_text_type = 2 if value else 1
+        send_message(
+            self.native,
+            "setSmartQuotesType:",
+            smart_text_type,
+            restype=None,
+            argtypes=[c_long],
+        )
+        send_message(
+            self.native,
+            "setSmartDashesType:",
+            smart_text_type,
+            restype=None,
+            argtypes=[c_long],
+        )
 
     def set_spell_checking(self, value):
         # UIKit input-trait properties are not exposed to Rubicon (see Rubicon#96).
