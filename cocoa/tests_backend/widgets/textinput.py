@@ -1,11 +1,11 @@
 from toga.colors import TRANSPARENT
 from toga.constants import RIGHT
+from rubicon.objc import ObjCClass
+
 from toga_cocoa.libs import (
     NSColor,
     NSLeftTextAlignment,
     NSRange,
-    NSSpellChecker,
-    NSNotFound,
     NSRightTextAlignment,
     NSTextField,
     NSTextView,
@@ -13,6 +13,9 @@ from toga_cocoa.libs import (
 
 from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
+
+
+NSSpellChecker = ObjCClass("NSSpellChecker")
 
 
 class TextInputProbe(SimpleProbe):
@@ -105,7 +108,7 @@ class TextInputProbe(SimpleProbe):
         result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
             self.value, 0
         )
-        return result.location != NSNotFound
+        return result.location < len(self.value)
 
     def assert_spell_checking(self, value):
         assert (

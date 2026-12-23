@@ -8,8 +8,6 @@ from toga_cocoa.libs import (
     NSFontAttributeName,
     NSMutableDictionary,
     NSRange,
-    NSSpellChecker,
-    NSNotFound,
     NSScrollView,
     NSTextView,
 )
@@ -18,6 +16,7 @@ from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
 
 NSPasteboard = ObjCClass("NSPasteboard")
+NSSpellChecker = ObjCClass("NSSpellChecker")
 
 
 class MultilineTextInputProbe(SimpleProbe):
@@ -134,7 +133,7 @@ class MultilineTextInputProbe(SimpleProbe):
         result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
             self.value, 0
         )
-        return result.location != NSNotFound
+        return result.location < len(self.value)
 
     def assert_spell_checking(self, value):
         assert bool(self.native_text.isContinuousSpellCheckingEnabled()) is value

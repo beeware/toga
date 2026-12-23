@@ -180,7 +180,7 @@ async def test_quote_dash_substitution_enabled(
     widget, probe, on_change, test_input, expected
 ):
     """Verify smart typographic substitutions are applied when enabled."""
-    if not probe.supports_smart_text_substitution:
+    if not getattr(probe, "supports_smart_text_substitution", False):
         pytest.skip("Platform does not provide smart typographic substitutions")
 
     widget.smart_text = True
@@ -198,7 +198,7 @@ async def test_quote_dash_substitution_enabled(
 
 async def test_spell_checking_detects_misspelling(widget, probe):
     """Verify the native spelling checker detects a misspelled word."""
-    if not probe.supports_spelling_error_detection:
+    if not getattr(probe, "supports_spelling_error_detection", False):
         pytest.skip("Platform probe cannot inspect spelling errors")
 
     widget.spell_checking = True
