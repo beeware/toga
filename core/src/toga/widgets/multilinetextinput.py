@@ -45,8 +45,8 @@ class MultilineTextInput(Widget):
             the widget changes.
         :param spell_checking: Whether to enable spell checking, if supported by the
             platform.
-        :param smart_text: Should smart typographic substitutions, such as quotes and dashes, be
-            applied while typing?
+        :param smart_text: Whether to apply smart typographic substitutions, such as
+            quotes and dashes, while typing.
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
@@ -85,7 +85,8 @@ class MultilineTextInput(Widget):
 
     @property
     def smart_text(self) -> bool:
-        """Should smart typographic substitutions, such as quotes and dashes, be applied while typing?
+        """Whether to apply smart typographic substitutions, such as quotes and
+        dashes, while typing.
 
         Platforms that do not support smart typographic substitutions will ignore this
         setting.
