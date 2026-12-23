@@ -84,8 +84,8 @@ class TextInput(Widget):
         :param validators: A list of validators to run on the value of the input.
         :param spell_checking: Whether to enable spell checking, if supported by the
             platform.
-        :param smart_text: Should typographic smart quotes be
-            substituted while typing?
+        :param smart_text: Should smart typographic substitutions, such as quotes and dashes, be
+            applied while typing?
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
@@ -143,7 +143,7 @@ class TextInput(Widget):
 
     @property
     def smart_text(self) -> bool:
-        """Should typographic smart quotes be substituted while typing?
+        """Should smart typographic substitutions, such as quotes and dashes, be applied while typing?
 
         Platforms that do not support automatic quote substitution will ignore this
         setting.
