@@ -51,8 +51,6 @@ def test_spell_checking(widget):
     assert attribute_value(widget, "spell_checking") is True
 
 
-
-
 def test_widget_created():
     """A text input can be created."""
     widget = toga.TextInput()

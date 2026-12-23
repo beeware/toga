@@ -39,8 +39,6 @@ def test_spell_checking(widget):
     assert attribute_value(widget, "spell_checking") is True
 
 
-
-
 def test_widget_created(widget):
     """A multiline text input."""
     assert widget._impl.interface == widget
