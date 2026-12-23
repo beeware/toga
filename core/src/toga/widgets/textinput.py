@@ -145,7 +145,7 @@ class TextInput(Widget):
     def smart_text(self) -> bool:
         """Should smart typographic substitutions, such as quotes and dashes, be applied while typing?
 
-        Platforms that do not support automatic quote substitution will ignore this
+        Platforms that do not support smart typographic substitutions will ignore this
         setting.
         """
         return self._smart_text
