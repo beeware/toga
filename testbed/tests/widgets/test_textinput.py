@@ -143,18 +143,15 @@ async def test_on_change_user_after_initial_value(main_window):
         main_window.content = old_content
 
 
-@pytest.mark.parametrize(
-    "test_input",
-    [
-        '""',
-        "''",
-        "--",
-        "---",
-        'Humorless "test" input',
-        "Can't 'bee' bothered",
-        "Bee dashing--or fail miserably. --- No One Ever",
-    ],
-)
+@pytest.mark.parametrize("test_input", [
+    '""',
+    "''",
+    "--",
+    "---",
+    'Humorless "test" input',
+    "Can't 'bee' bothered",
+    "Bee dashing--or fail miserably. --- No One Ever",
+])
 async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_input):
     """Verify automatic smart quote and dash substitution are disabled"""
     widget.smart_text = False
@@ -174,26 +171,18 @@ async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_i
         assert probe.value == expected
         assert widget.value == expected
 
-
-@pytest.mark.parametrize("test_input, expected", [("Can't", "Can’t")])
-async def test_quote_dash_substitution_enabled(
-    widget, probe, on_change, test_input, expected
-):
-    """Verify smart typographic substitutions are applied when enabled."""
-    if not getattr(probe, "supports_smart_text_substitution", False):
-        pytest.skip("Platform does not provide smart typographic substitutions")
-
-    widget.smart_text = True
-    widget.value = ""
-    widget.focus()
-    on_change.reset_mock()
-
-    for char in test_input:
-        await probe.type_character(char)
-        await probe.redraw(f"Typed {char!r}")
-
-    assert widget.value == expected
-    assert probe.value == expected
+    # Reuse this test's widget setup to verify native substitution when enabled.
+    if test_input == "Can't 'bee' bothered" and getattr(
+        probe, "supports_smart_text_substitution", False
+    ):
+        widget.smart_text = True
+        widget.value = ""
+        on_change.reset_mock()
+        for char in "Can't ":
+            await probe.type_character(char)
+            await probe.redraw(f"Typed {char!r} with smart text enabled")
+        assert widget.value == "Can’t "
+        assert probe.value == "Can’t "
 
 
 async def test_spell_checking_detects_misspelling(widget, probe):
@@ -424,4 +413,3 @@ async def test_edit_readonly_noop(widget, probe, app_probe, action, select, undo
 
     # Non-readonly performs an action.
     assert widget.value != initial_text
-

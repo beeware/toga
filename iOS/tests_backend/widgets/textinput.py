@@ -12,6 +12,7 @@ from .properties import toga_color, toga_text_align
 class TextInputProbe(SimpleProbe):
     native_class = UITextField
     redo_available = True
+    supports_smart_text_substitution = True
 
     @property
     def value(self):
