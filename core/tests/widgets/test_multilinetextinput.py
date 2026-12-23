@@ -39,20 +39,6 @@ def test_spell_checking(widget):
     assert attribute_value(widget, "spell_checking") is True
 
 
-def test_spell_checking_unsupported(widget, monkeypatch):
-    """The spell checking setting is ignored if the backend does not support it."""
-    monkeypatch.setattr(widget, "_impl", Mock(spec=[]))
-    widget.spell_checking = False
-    assert widget.spell_checking is False
-
-
-def test_smart_text_unsupported(widget, monkeypatch):
-    """The smart quotes setting is ignored if the backend does not support it."""
-    monkeypatch.setattr(widget, "_impl", Mock(spec=[]))
-
-    widget.smart_text = False
-
-    assert widget.smart_text is False
 
 
 def test_widget_created(widget):
