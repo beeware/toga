@@ -2,7 +2,6 @@ from rubicon.objc import ObjCClass
 
 from toga.colors import TRANSPARENT
 from toga.constants import RIGHT
-
 from toga_cocoa.libs import (
     NSColor,
     NSLeftTextAlignment,

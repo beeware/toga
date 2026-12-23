@@ -143,15 +143,18 @@ async def test_on_change_user_after_initial_value(main_window):
         main_window.content = old_content
 
 
-@pytest.mark.parametrize("test_input", [
-    '""',
-    "''",
-    "--",
-    "---",
-    'Humorless "test" input',
-    "Can't 'bee' bothered",
-    "Bee dashing--or fail miserably. --- No One Ever",
-])
+@pytest.mark.parametrize(
+    "test_input",
+    [
+        '""',
+        "''",
+        "--",
+        "---",
+        'Humorless "test" input',
+        "Can't 'bee' bothered",
+        "Bee dashing--or fail miserably. --- No One Ever",
+    ],
+)
 async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_input):
     """Verify automatic smart quote and dash substitution are disabled"""
     widget.smart_text = False
