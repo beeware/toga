@@ -11,12 +11,17 @@ def test_spell_checking_disabled():
     widget = toga.PasswordInput()
     assert widget.spell_checking is False
 
-    with pytest.raises(AttributeError):
-        widget.spell_checking = True
+    widget.spell_checking = True
+    assert widget.spell_checking is False
 
-    for value in (True, False):
-        with pytest.raises(TypeError):
-            toga.PasswordInput(spell_checking=value)
+    assert widget.smart_text is False
+    widget.smart_text = True
+    assert widget.smart_text is False
+
+    for option in ("spell_checking", "smart_text"):
+        for value in (True, False):
+            with pytest.raises(TypeError):
+                toga.PasswordInput(**{option: value})
 
 
 def test_widget_created():

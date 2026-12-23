@@ -133,7 +133,7 @@ class TextInput(TextViewWidget):
             # Implicitly calls setFocusable(True)
             self.native.setFocusableInTouchMode(True)
         # Read-only and spell-checking both control the suggestions input flag.
-        self.set_spell_checking(getattr(self.interface, "spell_checking", True))
+        self.set_spell_checking(self.interface.spell_checking)
 
     def set_spell_checking(self, value):
         input_type = self.native.getInputType()

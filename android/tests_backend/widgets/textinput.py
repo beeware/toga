@@ -58,7 +58,7 @@ class TextInputProbe(LabelProbe):
             self.native.getInputType() & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         )
         assert no_suggestions is (
-            not focusable or not getattr(self.widget, "spell_checking", True)
+            not focusable or not self.widget.spell_checking
         )
 
         return not focusable

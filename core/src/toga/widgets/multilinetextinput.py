@@ -77,8 +77,7 @@ class MultilineTextInput(Widget):
     @spell_checking.setter
     def spell_checking(self, value: object) -> None:
         self._spell_checking = bool(value)
-        if hasattr(self._impl, "set_spell_checking"):
-            self._impl.set_spell_checking(self._spell_checking)
+        self._impl.set_spell_checking(self._spell_checking)
 
     @property
     def smart_text(self) -> bool:
@@ -92,8 +91,7 @@ class MultilineTextInput(Widget):
     @smart_text.setter
     def smart_text(self, value: object) -> None:
         self._smart_text = bool(value)
-        if hasattr(self._impl, "set_smart_text"):
-            self._impl.set_smart_text(self._smart_text)
+        self._impl.set_smart_text(self._smart_text)
 
     @property
     def placeholder(self) -> str:

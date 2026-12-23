@@ -24,11 +24,12 @@ class PasswordInput(TextInput):
         on_gain_focus: toga.widgets.textinput.OnGainFocusHandler | None = None,
         on_lose_focus: toga.widgets.textinput.OnLoseFocusHandler | None = None,
         validators: Iterable[Callable[[str], str | None]] | None = None,
-        smart_text: bool = True,
         **kwargs,
     ):
-        if "spell_checking" in kwargs:
-            raise TypeError("PasswordInput does not accept a spell_checking argument")
+        if "spell_checking" in kwargs or "smart_text" in kwargs:
+            raise TypeError(
+                "PasswordInput does not accept smart_text or spell_checking arguments"
+            )
         super().__init__(
             id=id,
             style=style,
@@ -40,7 +41,7 @@ class PasswordInput(TextInput):
             on_gain_focus=on_gain_focus,
             on_lose_focus=on_lose_focus,
             validators=validators,
-            smart_text=smart_text,
+            smart_text=False,
             spell_checking=False,
             **kwargs,
         )
@@ -52,9 +53,16 @@ class PasswordInput(TextInput):
 
     @spell_checking.setter
     def spell_checking(self, value: object) -> None:
-        if value:
-            raise AttributeError("Spell checking cannot be enabled on PasswordInput")
         self._impl.set_spell_checking(False)
+
+    @property
+    def smart_text(self) -> bool:
+        """Always `False`; smart text substitutions are disabled for passwords."""
+        return False
+
+    @smart_text.setter
+    def smart_text(self, value: object) -> None:
+        self._impl.set_smart_text(False)
 
     def _create(self) -> Any:
         return self.factory.PasswordInput(interface=self)
