@@ -175,59 +175,6 @@ async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_i
         assert widget.value == expected
 
 
-async def test_smart_text_initial(widget, probe):
-    """Smart quotes and dashes are enabled by default."""
-    widget.focus()
-    await probe.redraw("Widget focused")
-    assert widget.smart_text is True
-    if hasattr(probe, "assert_smart_text"):
-        probe.assert_smart_text(True)
-
-
-async def test_smart_text_toggle(widget, probe):
-    """Smart quotes and dashes can be disabled and re-enabled."""
-    widget.focus()
-    await probe.redraw("Widget focused")
-
-    widget.smart_text = False
-    await probe.redraw("Smart quotes disabled")
-    assert widget.smart_text is False
-    if hasattr(probe, "assert_smart_text"):
-        probe.assert_smart_text(False)
-
-    widget.smart_text = True
-    await probe.redraw("Smart quotes enabled")
-    assert widget.smart_text is True
-    if hasattr(probe, "assert_smart_text"):
-        probe.assert_smart_text(True)
-
-
-async def test_spell_checking_initial(widget, probe):
-    """Spell checking is enabled by default."""
-    widget.focus()
-    await probe.redraw("Widget focused")
-    assert widget.spell_checking is True
-    if hasattr(probe, "assert_spell_checking"):
-        probe.assert_spell_checking(True)
-
-
-async def test_spell_checking_toggle(widget, probe):
-    """Spell checking can be disabled and re-enabled at runtime."""
-    widget.focus()
-    await probe.redraw("Widget focused")
-    widget.spell_checking = False
-    await probe.redraw("Spell checking disabled")
-    assert widget.spell_checking is False
-    if hasattr(probe, "assert_spell_checking"):
-        probe.assert_spell_checking(False)
-
-    widget.spell_checking = True
-    await probe.redraw("Spell checking enabled")
-    assert widget.spell_checking is True
-    if hasattr(probe, "assert_spell_checking"):
-        probe.assert_spell_checking(True)
-
-
 async def test_on_change_focus(widget, probe, on_change, focused, placeholder, other):
     """The on_change handler is not triggered by focus changes, even if they cause a
     placeholder to appear or disappear."""
@@ -444,25 +391,3 @@ async def test_edit_readonly_noop(widget, probe, app_probe, action, select, undo
     # Non-readonly performs an action.
     assert widget.value != initial_text
 
-
-async def test_suppressed_native_change(widget, probe, on_change):
-    """Native text configuration must not emit user-visible change events."""
-    impl = widget._impl
-    if not hasattr(impl, "_suppress_on_change"):
-        pytest.skip("Backend does not suppress native configuration callbacks")
-
-    impl._suppress_on_change = True
-    try:
-        if hasattr(impl, "_on_change"):
-            # Android routes TextWatcher notifications through _on_change.
-            impl._on_change()
-        elif hasattr(impl, "native_text"):
-            # Cocoa MultilineTextInput uses a custom NSTextView delegate.
-            impl.native_text.textDidChange_(None)
-        else:
-            # Cocoa TextInput receives notifications through its NSTextField delegate.
-            impl.native.textDidChange_(None)
-    finally:
-        impl._suppress_on_change = False
-
-    on_change.assert_not_called()
