@@ -52,6 +52,10 @@ class MultilineTextInput(Widget):
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
+        # The backend may inspect these values while its native widget is created.
+        self._smart_text = bool(smart_text)
+        self._spell_checking = bool(spell_checking)
+
         super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         # Set a dummy handler before installing the actual on_change, because we do not
