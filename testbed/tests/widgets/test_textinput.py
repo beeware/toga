@@ -193,11 +193,15 @@ async def test_spell_checking_detects_misspelling(widget, probe):
     if not getattr(probe, "supports_spelling_error_detection", False):
         pytest.skip("Platform probe cannot inspect spelling errors")
 
-    widget.spell_checking = True
     widget.value = "Thissz"
     widget.focus()
-    await probe.redraw("A deliberately misspelled word is displayed")
 
+    widget.spell_checking = False
+    await probe.redraw("Spell checking is disabled for a misspelled word")
+    assert not probe.has_spelling_error
+
+    widget.spell_checking = True
+    await probe.redraw("Spell checking is enabled for the same misspelled word")
     assert probe.has_spelling_error
 
 

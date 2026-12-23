@@ -130,6 +130,8 @@ class MultilineTextInputProbe(SimpleProbe):
 
     @property
     def has_spelling_error(self):
+        if not self.native_text.isContinuousSpellCheckingEnabled():
+            return False
         result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
             self.value, 0
         )

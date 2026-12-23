@@ -105,6 +105,9 @@ class TextInputProbe(SimpleProbe):
 
     @property
     def has_spelling_error(self):
+        editor = self.native.currentEditor()
+        if editor is None or not editor.isContinuousSpellCheckingEnabled():
+            return False
         result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
             self.value, 0
         )
