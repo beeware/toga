@@ -96,7 +96,7 @@ class TextInputProbe(SimpleProbe):
             is value
         )
 
-    def assert_smart_quotes(self, value):
+    def assert_smart_text(self, value):
         editor = self.native.currentEditor()
         assert bool(editor.isAutomaticQuoteSubstitutionEnabled()) is value
         assert bool(editor.isAutomaticDashSubstitutionEnabled()) is value

@@ -68,7 +68,7 @@ class MultilineTextInput(Widget):
         finally:
             self._suppress_on_change = False
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         # Changing these native options can emit textDidChange notifications.
         self._suppress_on_change = True
         try:

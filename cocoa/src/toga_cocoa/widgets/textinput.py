@@ -49,7 +49,7 @@ class TogaTextFieldProxy:
         # NSTextField uses a shared field editor which only exists after focus
         # has been acquired. The requested setting is stored during construction;
         # apply it to the editor when Cocoa creates it.
-        self.impl.set_smart_quotes(self.impl._smart_quotes)
+        self.impl.set_smart_text(self.impl._smart_text)
         self.impl.set_spell_checking(self.impl.interface.spell_checking)
         return result
 
@@ -178,8 +178,8 @@ class TextInput(Widget):
             and self.native.window.firstResponder.delegate == self.native
         )
 
-    def set_smart_quotes(self, value):
-        self._smart_quotes = value
+    def set_smart_text(self, value):
+        self._smart_text = value
         editor = self.native.currentEditor()
         if editor is not None:
             self._suppress_on_change = True

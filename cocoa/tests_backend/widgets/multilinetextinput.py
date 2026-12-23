@@ -122,7 +122,7 @@ class MultilineTextInputProbe(SimpleProbe):
     def assert_spell_checking(self, value):
         assert bool(self.native_text.isContinuousSpellCheckingEnabled()) is value
 
-    def assert_smart_quotes(self, value):
+    def assert_smart_text(self, value):
         assert bool(self.native_text.isAutomaticQuoteSubstitutionEnabled()) is value
         assert bool(self.native_text.isAutomaticDashSubstitutionEnabled()) is value
 

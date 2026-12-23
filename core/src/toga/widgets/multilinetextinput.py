@@ -27,7 +27,7 @@ class MultilineTextInput(Widget):
         readonly: bool = False,
         placeholder: str | None = None,
         on_change: toga.widgets.multilinetextinput.OnChangeHandler | None = None,
-        smart_quotes: bool = True,
+        smart_text: bool = True,
         spell_checking: bool = True,
         alt_label: str | DECORATIVE | None = None,
         **kwargs,
@@ -45,7 +45,7 @@ class MultilineTextInput(Widget):
             the widget changes.
         :param spell_checking: Whether to enable spell checking, if supported by the
             platform.
-        :param smart_quotes: Should typographic smart quotes be
+        :param smart_text: Should typographic smart quotes be
             substituted while typing?
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
@@ -63,7 +63,7 @@ class MultilineTextInput(Widget):
         self.spell_checking = spell_checking
         self.readonly = readonly
         self.placeholder = placeholder
-        self.smart_quotes = smart_quotes
+        self.smart_text = smart_text
         self.on_change = on_change
 
     def _create(self) -> Any:
@@ -81,19 +81,19 @@ class MultilineTextInput(Widget):
             self._impl.set_spell_checking(self._spell_checking)
 
     @property
-    def smart_quotes(self) -> bool:
+    def smart_text(self) -> bool:
         """Should typographic smart quotes be substituted while typing?
 
         Platforms that do not support automatic quote substitution will ignore this
         setting.
         """
-        return self._smart_quotes
+        return self._smart_text
 
-    @smart_quotes.setter
-    def smart_quotes(self, value: object) -> None:
-        self._smart_quotes = bool(value)
-        if hasattr(self._impl, "set_smart_quotes"):
-            self._impl.set_smart_quotes(self._smart_quotes)
+    @smart_text.setter
+    def smart_text(self, value: object) -> None:
+        self._smart_text = bool(value)
+        if hasattr(self._impl, "set_smart_text"):
+            self._impl.set_smart_text(self._smart_text)
 
     @property
     def placeholder(self) -> str:

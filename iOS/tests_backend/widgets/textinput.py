@@ -66,7 +66,7 @@ class TextInputProbe(SimpleProbe):
             self.native, "spellCheckingType", restype=c_long, argtypes=[]
         ) == (2 if value else 1)
 
-    def assert_smart_quotes(self, value):
+    def assert_smart_text(self, value):
         expected = 2 if value else 1
         assert (
             send_message(self.native, "smartQuotesType", restype=c_long, argtypes=[])

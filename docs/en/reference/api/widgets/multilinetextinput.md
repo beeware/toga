@@ -15,7 +15,7 @@ Spell checking is enabled by default where the platform provides it. It can be d
 
 ## Notes
 
-- Smart quote and dash substitution is supported on macOS and iOS. Other platforms ignore the `smart_quotes` setting.
+- Smart quote and dash substitution is supported on macOS and iOS. Other platforms ignore the `smart_text` setting.
 - Spell checking is supported on Android, GTK, macOS, iOS, and Web. Other platforms ignore the `spell_checking` setting.
 - WinForms does not support the use of partially or fully transparent colors for the MultilineTextInput background. If a color with an alpha value is provided (including `TRANSPARENT`), the alpha channel will be ignored. A `TRANSPARENT` background will be rendered as white.
 

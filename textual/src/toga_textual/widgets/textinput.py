@@ -41,7 +41,7 @@ class TextInput(Widget):
     def set_spell_checking(self, value):
         pass  # Textual has no built-in spell checker.
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         pass  # Textual does not expose smart quote substitution as a separate option.
 
     def get_readonly(self):

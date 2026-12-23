@@ -151,7 +151,7 @@ class TextInput(TextViewWidget):
             finally:
                 self._suppress_on_change = False
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         pass  # Android does not expose smart quote substitution as a separate option.
 
     def get_placeholder(self):

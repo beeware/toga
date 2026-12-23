@@ -24,7 +24,7 @@ class PasswordInput(TextInput):
         on_gain_focus: toga.widgets.textinput.OnGainFocusHandler | None = None,
         on_lose_focus: toga.widgets.textinput.OnLoseFocusHandler | None = None,
         validators: Iterable[Callable[[str], str | None]] | None = None,
-        smart_quotes: bool = True,
+        smart_text: bool = True,
         **kwargs,
     ):
         if "spell_checking" in kwargs:
@@ -40,7 +40,7 @@ class PasswordInput(TextInput):
             on_gain_focus=on_gain_focus,
             on_lose_focus=on_lose_focus,
             validators=validators,
-            smart_quotes=smart_quotes,
+            smart_text=smart_text,
             spell_checking=False,
             **kwargs,
         )

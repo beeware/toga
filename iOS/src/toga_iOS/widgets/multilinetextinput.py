@@ -101,7 +101,7 @@ class MultilineTextInput(DismissableWidget):
             [leading_constraint, trailing_constraint, top_constraint, bottom_constraint]
         )
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         # UITextInputTraits: No = 1, Yes = 2.
         self.native.smartQuotesType = 2 if value else 1
         self.native.smartDashesType = 2 if value else 1

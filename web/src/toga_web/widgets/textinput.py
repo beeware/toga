@@ -27,7 +27,7 @@ class TextInput(Widget):
     def set_spell_checking(self, value):
         self.native.spellcheck = value
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         # Web Awesome has no separate smart quote substitution option.
         pass
 

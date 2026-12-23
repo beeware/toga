@@ -108,7 +108,7 @@ class MultilineTextInput(Widget):
         hints |= Gtk.InputHints.SPELLCHECK if value else Gtk.InputHints.NO_SPELLCHECK
         self.native_textview.set_input_hints(hints)
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         pass  # GTK does not expose smart quote substitution as a separate option.
 
     def get_readonly(self):

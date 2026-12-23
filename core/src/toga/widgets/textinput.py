@@ -59,7 +59,7 @@ class TextInput(Widget):
         on_gain_focus: OnGainFocusHandler | None = None,
         on_lose_focus: OnLoseFocusHandler | None = None,
         validators: Iterable[Callable[[str], str | None]] | None = None,
-        smart_quotes: bool = True,
+        smart_text: bool = True,
         spell_checking: bool = True,
         alt_label: str | DECORATIVE | None = None,
         **kwargs,
@@ -84,7 +84,7 @@ class TextInput(Widget):
         :param validators: A list of validators to run on the value of the input.
         :param spell_checking: Whether to enable spell checking, if supported by the
             platform.
-        :param smart_quotes: Should typographic smart quotes be
+        :param smart_text: Should typographic smart quotes be
             substituted while typing?
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
@@ -96,7 +96,7 @@ class TextInput(Widget):
         self.placeholder = placeholder
         self.spell_checking = spell_checking
         self.readonly = readonly
-        self.smart_quotes = smart_quotes
+        self.smart_text = smart_text
 
         # Set the actual value before on_change, because we do not want
         # on_change triggered by it However, we need to prime the handler
@@ -143,19 +143,19 @@ class TextInput(Widget):
         self._impl.set_readonly(bool(value))
 
     @property
-    def smart_quotes(self) -> bool:
+    def smart_text(self) -> bool:
         """Should typographic smart quotes be substituted while typing?
 
         Platforms that do not support automatic quote substitution will ignore this
         setting.
         """
-        return self._smart_quotes
+        return self._smart_text
 
-    @smart_quotes.setter
-    def smart_quotes(self, value: object) -> None:
-        self._smart_quotes = bool(value)
-        if hasattr(self._impl, "set_smart_quotes"):
-            self._impl.set_smart_quotes(self._smart_quotes)
+    @smart_text.setter
+    def smart_text(self, value: object) -> None:
+        self._smart_text = bool(value)
+        if hasattr(self._impl, "set_smart_text"):
+            self._impl.set_smart_text(self._smart_text)
 
     @property
     def placeholder(self) -> str:

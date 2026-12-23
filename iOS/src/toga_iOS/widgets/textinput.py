@@ -119,21 +119,21 @@ class TextInput(DismissableWidget):
             ]
         )
 
-    def set_smart_quotes(self, value):
+    def set_smart_text(self, value):
         # UITextInputTraits: No = 1, Yes = 2.
         # These input-trait properties aren't exposed to Rubicon (see Rubicon#96).
-        smart_quotes_type = 2 if value else 1
+        smart_text_type = 2 if value else 1
         send_message(
             self.native,
             "setSmartQuotesType:",
-            smart_quotes_type,
+            smart_text_type,
             restype=None,
             argtypes=[c_long],
         )
         send_message(
             self.native,
             "setSmartDashesType:",
-            smart_quotes_type,
+            smart_text_type,
             restype=None,
             argtypes=[c_long],
         )

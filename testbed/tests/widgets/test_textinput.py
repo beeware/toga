@@ -157,7 +157,7 @@ async def test_on_change_user_after_initial_value(main_window):
 )
 async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_input):
     """Verify automatic smart quote and dash substitution are disabled"""
-    widget.smart_quotes = False
+    widget.smart_text = False
 
     # This test simulates typing, so the widget must be focused.
     widget.focus()
@@ -175,31 +175,31 @@ async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_i
         assert widget.value == expected
 
 
-async def test_smart_quotes_initial(widget, probe):
+async def test_smart_text_initial(widget, probe):
     """Smart quotes and dashes are enabled by default."""
     widget.focus()
     await probe.redraw("Widget focused")
-    assert widget.smart_quotes is True
-    if hasattr(probe, "assert_smart_quotes"):
-        probe.assert_smart_quotes(True)
+    assert widget.smart_text is True
+    if hasattr(probe, "assert_smart_text"):
+        probe.assert_smart_text(True)
 
 
-async def test_smart_quotes_toggle(widget, probe):
+async def test_smart_text_toggle(widget, probe):
     """Smart quotes and dashes can be disabled and re-enabled."""
     widget.focus()
     await probe.redraw("Widget focused")
 
-    widget.smart_quotes = False
+    widget.smart_text = False
     await probe.redraw("Smart quotes disabled")
-    assert widget.smart_quotes is False
-    if hasattr(probe, "assert_smart_quotes"):
-        probe.assert_smart_quotes(False)
+    assert widget.smart_text is False
+    if hasattr(probe, "assert_smart_text"):
+        probe.assert_smart_text(False)
 
-    widget.smart_quotes = True
+    widget.smart_text = True
     await probe.redraw("Smart quotes enabled")
-    assert widget.smart_quotes is True
-    if hasattr(probe, "assert_smart_quotes"):
-        probe.assert_smart_quotes(True)
+    assert widget.smart_text is True
+    if hasattr(probe, "assert_smart_text"):
+        probe.assert_smart_text(True)
 
 
 async def test_spell_checking_initial(widget, probe):

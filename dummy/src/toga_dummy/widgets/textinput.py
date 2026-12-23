@@ -5,8 +5,8 @@ class TextInput(Widget):
     def create(self):
         self._action("create TextInput")
 
-    def set_smart_quotes(self, value):
-        self._set_value("smart_quotes", value)
+    def set_smart_text(self, value):
+        self._set_value("smart_text", value)
 
     def set_spell_checking(self, value):
         self._set_value("spell_checking", value)
