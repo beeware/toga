@@ -14,7 +14,6 @@ from toga_cocoa.libs import (
 from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
 
-
 NSSpellChecker = ObjCClass("NSSpellChecker")
 
 
