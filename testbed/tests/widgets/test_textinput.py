@@ -175,6 +175,40 @@ async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_i
         assert widget.value == expected
 
 
+@pytest.mark.parametrize("test_input, expected", [("Can't", "Can’t")])
+async def test_quote_dash_substitution_enabled(
+    widget, probe, on_change, test_input, expected
+):
+    """Verify smart typographic substitutions are applied when enabled."""
+    if not probe.supports_smart_text_substitution:
+        pytest.skip("Platform does not provide smart typographic substitutions")
+
+    widget.smart_text = True
+    widget.value = ""
+    widget.focus()
+    on_change.reset_mock()
+
+    for char in test_input:
+        await probe.type_character(char)
+        await probe.redraw(f"Typed {char!r}")
+
+    assert widget.value == expected
+    assert probe.value == expected
+
+
+async def test_spell_checking_detects_misspelling(widget, probe):
+    """Verify the native spelling checker detects a misspelled word."""
+    if not probe.supports_spelling_error_detection:
+        pytest.skip("Platform probe cannot inspect spelling errors")
+
+    widget.spell_checking = True
+    widget.value = "Thissz"
+    widget.focus()
+    await probe.redraw("A deliberately misspelled word is displayed")
+
+    assert probe.has_spelling_error
+
+
 async def test_on_change_focus(widget, probe, on_change, focused, placeholder, other):
     """The on_change handler is not triggered by focus changes, even if they cause a
     placeholder to appear or disappear."""

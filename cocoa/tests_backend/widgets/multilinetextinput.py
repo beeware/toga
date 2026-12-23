@@ -8,6 +8,8 @@ from toga_cocoa.libs import (
     NSFontAttributeName,
     NSMutableDictionary,
     NSRange,
+    NSSpellChecker,
+    NSNotFound,
     NSScrollView,
     NSTextView,
 )
@@ -118,6 +120,21 @@ class MultilineTextInputProbe(SimpleProbe):
     async def wait_for_scroll_completion(self):
         # No animation associated with scroll, so this is a no-op
         pass
+
+    @property
+    def supports_smart_text_substitution(self):
+        return True
+
+    @property
+    def supports_spelling_error_detection(self):
+        return True
+
+    @property
+    def has_spelling_error(self):
+        result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
+            self.value, 0
+        )
+        return result.location != NSNotFound
 
     def assert_spell_checking(self, value):
         assert bool(self.native_text.isContinuousSpellCheckingEnabled()) is value

@@ -4,6 +4,8 @@ from toga_cocoa.libs import (
     NSColor,
     NSLeftTextAlignment,
     NSRange,
+    NSSpellChecker,
+    NSNotFound,
     NSRightTextAlignment,
     NSTextField,
     NSTextView,
@@ -89,6 +91,21 @@ class TextInputProbe(SimpleProbe):
         return isinstance(self.native.window.firstResponder, NSTextView) and (
             self.native.window.firstResponder.delegate == self.native
         )
+
+    @property
+    def supports_smart_text_substitution(self):
+        return True
+
+    @property
+    def supports_spelling_error_detection(self):
+        return True
+
+    @property
+    def has_spelling_error(self):
+        result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
+            self.value, 0
+        )
+        return result.location != NSNotFound
 
     def assert_spell_checking(self, value):
         assert (
