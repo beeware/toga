@@ -56,7 +56,8 @@ class DetailedListProbe(SimpleProbe):
         visible_height = self.native.bounds.size.height - insets.top - insets.bottom
         # The max value is dependent on the device. Devices have a safe area and
         # the UITableView has logic upon scrolling to dodge the conflicting
-        # regions which include the app bar and the rounded corners.
+        # regions which include the app or navigation bars and the rounded
+        # corners.
         return max(0, int(self.native.contentSize.height - visible_height))
 
     @property
