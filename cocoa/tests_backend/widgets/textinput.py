@@ -107,7 +107,7 @@ class TextInputProbe(SimpleProbe):
         editor = self.native.currentEditor()
         if editor is None or not editor.isContinuousSpellCheckingEnabled():
             return False
-        result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt(
+        result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt_(
             self.value, 0
         )
         return result.location < len(self.value)

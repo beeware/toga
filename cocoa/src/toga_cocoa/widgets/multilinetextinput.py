@@ -21,6 +21,11 @@ class TogaTextView(NSTextView):
     impl = objc_property(object, weak=True)
 
     @objc_method
+    def textDidBeginEditing_(self, notification) -> None:
+        self.impl.set_smart_text(self.impl.interface.smart_text)
+        self.impl.set_spell_checking(self.impl.interface.spell_checking)
+
+    @objc_method
     def textDidChange_(self, notification) -> None:
         # The view is assigned its interface before it is installed as its delegate.
         if not self.impl._suppress_on_change:

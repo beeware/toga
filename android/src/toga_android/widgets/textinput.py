@@ -91,6 +91,7 @@ class TextInput(TextViewWidget):
 
     def create(self, input_type=InputType.TYPE_CLASS_TEXT):
         self._suppress_on_change = False
+        self._spell_checking = True
         self.require_material(TextInputLayout, "TextInputLayout")
 
         self.native_layout = TextInputLayout(self._native_activity)
@@ -133,9 +134,10 @@ class TextInput(TextViewWidget):
             # Implicitly calls setFocusable(True)
             self.native.setFocusableInTouchMode(True)
         # Read-only and spell-checking both control the suggestions input flag.
-        self.set_spell_checking(self.interface.spell_checking)
+        self.set_spell_checking(self._spell_checking)
 
     def set_spell_checking(self, value):
+        self._spell_checking = bool(value)
         input_type = self.native.getInputType()
         if self.get_readonly() or not value:
             input_type |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS

@@ -38,6 +38,10 @@ class TogaTextFieldProxy:
 
     @staticmethod
     def textDidChange_(klass, self, notification) -> None:
+        # The shared field editor may not exist when becomeFirstResponder returns.
+        # Reapply the requested settings once the editor is handling input.
+        self.impl.set_smart_text(self.impl._smart_text)
+        self.impl.set_spell_checking(self.interface.spell_checking)
         if not self.impl._suppress_on_change:
             self.interface.on_change()
             self.interface._validate()
