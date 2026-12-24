@@ -32,12 +32,7 @@ class TogaScrollView(UIScrollView):
 
     @objc_method
     def scrollViewDidChangeAdjustedContentInset_(self, scrollView) -> None:
-        # UIKit already offsets the document origin. Deduct both edges from
-        # the available size without shifting the content a second time.
-        insets = scrollView.adjustedContentInset
-        self.impl.document_container.right_inset = insets.left + insets.right
-        self.impl.document_container.bottom_inset = insets.top + insets.bottom
-        self.refreshContent()
+        self.impl.update_insets()
 
 
 class ScrollContainer(Widget):
@@ -71,6 +66,14 @@ class ScrollContainer(Widget):
         self.native.performSelector(
             SEL("refreshContent"), withObject=None, afterDelay=0
         )
+
+    def update_insets(self):
+        # UIKit already offsets the document origin. Deduct both edges from
+        # the available size without shifting the content a second time.
+        insets = self.native.adjustedContentInset
+        self.document_container.right_inset = insets.left + insets.right
+        self.document_container.bottom_inset = insets.top + insets.bottom
+        self.native.refreshContent()
 
     def content_refreshed(self, container):
         width = self.document_container.width
