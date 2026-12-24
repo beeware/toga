@@ -9,7 +9,7 @@ from rubicon.objc import (
 from travertino.size import at_least
 
 from toga_iOS.container import Container
-from toga_iOS.libs import UIScrollView
+from toga_iOS.libs import UIScrollView, UIScrollViewContentInsetAdjustmentBehavior
 from toga_iOS.widgets.base import Widget
 
 
@@ -38,6 +38,11 @@ class TogaScrollView(UIScrollView):
 class ScrollContainer(Widget):
     def create(self):
         self.native = TogaScrollView.alloc().init()
+        # Automatic can add vertical insets to a horizontal-only scroll view
+        # inside a navigation controller.
+        self.native.contentInsetAdjustmentBehavior = (
+            UIScrollViewContentInsetAdjustmentBehavior.ScrollableAxes
+        )
         self.native.interface = self.interface
         self.native.impl = self
         self.native.delegate = self.native
