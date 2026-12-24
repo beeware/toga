@@ -9,7 +9,7 @@ from rubicon.objc import (
 from travertino.size import at_least
 
 from toga_iOS.container import Container
-from toga_iOS.libs import UIScrollView
+from toga_iOS.libs import UIScrollView, UIScrollViewContentInsetAdjustmentBehavior
 from toga_iOS.widgets.base import Widget
 
 
@@ -30,10 +30,19 @@ class TogaScrollView(UIScrollView):
         if self.interface._content:  # pragma: no branch
             self.interface._content.refresh()
 
+    @objc_method
+    def scrollViewDidChangeAdjustedContentInset_(self, scrollView) -> None:
+        self.impl.update_insets()
+
 
 class ScrollContainer(Widget):
     def create(self):
         self.native = TogaScrollView.alloc().init()
+        # Automatic can add vertical insets to a horizontal-only scroll view
+        # inside a navigation controller.
+        self.native.contentInsetAdjustmentBehavior = (
+            UIScrollViewContentInsetAdjustmentBehavior.ScrollableAxes
+        )
         self.native.interface = self.interface
         self.native.impl = self
         self.native.delegate = self.native
@@ -63,9 +72,17 @@ class ScrollContainer(Widget):
             SEL("refreshContent"), withObject=None, afterDelay=0
         )
 
+    def update_insets(self):
+        # UIKit already offsets the document origin. Deduct both edges from
+        # the available size without shifting the content a second time.
+        insets = self.native.adjustedContentInset
+        self.document_container.right_inset = insets.left + insets.right
+        self.document_container.bottom_inset = insets.top + insets.bottom
+        self.native.refreshContent()
+
     def content_refreshed(self, container):
-        width = self.native.frame.size.width
-        height = self.native.frame.size.height
+        width = self.document_container.width
+        height = self.document_container.height
 
         if self.interface.horizontal:
             width = max(self.interface.content.layout.width, width)
@@ -90,6 +107,7 @@ class ScrollContainer(Widget):
 
     def set_vertical(self, value):
         self._allow_vertical = value
+        self.native.alwaysBounceVertical = value
         # If the scroll container has content, we need to force a refresh
         # to let the scroll container know how large its content is.
         if self.interface.content:
@@ -104,6 +122,7 @@ class ScrollContainer(Widget):
 
     def set_horizontal(self, value):
         self._allow_horizontal = value
+        self.native.alwaysBounceHorizontal = value
         # If the scroll container has content, we need to force a refresh
         # to let the scroll container know how large its content is.
         if self.interface.content:
@@ -113,27 +132,27 @@ class ScrollContainer(Widget):
         if not value:
             self.interface.on_scroll()
 
+    def get_vertical_position(self):
+        if not self.get_vertical():
+            return 0
+        return int(self.native.contentOffset.y + self.native.adjustedContentInset.top)
+
     def get_horizontal_position(self):
         if not self.get_horizontal():
             return 0
-        return int(self.native.contentOffset.x)
+        return int(self.native.contentOffset.x + self.native.adjustedContentInset.left)
 
     def get_max_vertical_position(self):
         return max(
             0,
-            int(self.native.contentSize.height - self.native.frame.size.height),
+            int(self.native.contentSize.height - self.document_container.height),
         )
 
     def get_max_horizontal_position(self):
         return max(
             0,
-            int(self.native.contentSize.width - self.native.frame.size.width),
+            int(self.native.contentSize.width - self.document_container.width),
         )
-
-    def get_vertical_position(self):
-        if not self.get_vertical():
-            return 0
-        return int(self.native.contentOffset.y)
 
     def set_position(self, horizontal_position, vertical_position):
         if (
@@ -144,6 +163,11 @@ class ScrollContainer(Widget):
             # Treat all scroll position assignments as a change.
             self.interface.on_scroll()
         else:
+            insets = self.native.adjustedContentInset
             self.native.setContentOffset(
-                NSMakePoint(horizontal_position, vertical_position), animated=True
+                NSMakePoint(
+                    horizontal_position - insets.left,
+                    vertical_position - insets.top,
+                ),
+                animated=True,
             )
