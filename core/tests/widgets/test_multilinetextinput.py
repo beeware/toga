@@ -11,6 +11,34 @@ def widget():
     return toga.MultilineTextInput()
 
 
+def test_smart_text(widget):
+    """The smart quotes setting can be changed."""
+    assert widget.smart_text
+    assert attribute_value(widget, "smart_text") is True
+
+    widget.smart_text = True
+    assert widget.smart_text
+    assert attribute_value(widget, "smart_text") is True
+
+    widget.smart_text = False
+    assert not widget.smart_text
+    assert attribute_value(widget, "smart_text") is False
+
+
+def test_spell_checking(widget):
+    """The spell checking setting can be changed."""
+    assert widget.spell_checking
+    assert attribute_value(widget, "spell_checking") is True
+
+    widget.spell_checking = False
+    assert not widget.spell_checking
+    assert attribute_value(widget, "spell_checking") is False
+
+    widget.spell_checking = True
+    assert widget.spell_checking
+    assert attribute_value(widget, "spell_checking") is True
+
+
 def test_widget_created(widget):
     """A multiline text input."""
     assert widget._impl.interface == widget

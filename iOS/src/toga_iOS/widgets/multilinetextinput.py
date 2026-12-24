@@ -1,4 +1,6 @@
-from rubicon.objc import NSRange, objc_method, objc_property
+from ctypes import c_long
+
+from rubicon.objc import NSRange, objc_method, objc_property, send_message
 from travertino.size import at_least
 
 from toga_iOS.colors import native_color
@@ -12,6 +14,7 @@ from toga_iOS.libs import (
     NSTextAlignment,
     UIKeyInput,
     UILabel,
+    UITextSpellCheckingType,
     UITextView,
 )
 from toga_iOS.widgets.base import DismissableWidget
@@ -25,6 +28,8 @@ class TogaMultilineTextView(UITextView, protocols=[UIKeyInput]):
     def textViewDidBeginEditing_(self, text_view):
         self.impl._start_dismiss_on_tap_outside()
         self.placeholder_label.setHidden(True)
+        self.impl.set_smart_text(self.interface.smart_text)
+        self.impl.set_spell_checking(self.interface.spell_checking)
 
     @objc_method
     def textViewDidEndEditing_(self, text_view):
@@ -96,6 +101,38 @@ class MultilineTextInput(DismissableWidget):
         )
         self.native.addConstraints(
             [leading_constraint, trailing_constraint, top_constraint, bottom_constraint]
+        )
+
+    def set_smart_text(self, value):
+        # UITextInputTraits: No = 1, Yes = 2.
+        # These input-trait properties aren't exposed to Rubicon (see Rubicon#96).
+        smart_text_type = 2 if value else 1
+        send_message(
+            self.native,
+            "setSmartQuotesType:",
+            smart_text_type,
+            restype=None,
+            argtypes=[c_long],
+        )
+        send_message(
+            self.native,
+            "setSmartDashesType:",
+            smart_text_type,
+            restype=None,
+            argtypes=[c_long],
+        )
+        if self.native.isFirstResponder():
+            self.native.reloadInputViews()
+
+    def set_spell_checking(self, value):
+        # UIKit input-trait properties are not exposed to Rubicon (see Rubicon#96).
+        spelling = UITextSpellCheckingType.Yes if value else UITextSpellCheckingType.No
+        send_message(
+            self.native,
+            "setSpellCheckingType:",
+            spelling.value,
+            restype=None,
+            argtypes=[c_long],
         )
 
     def get_placeholder(self):

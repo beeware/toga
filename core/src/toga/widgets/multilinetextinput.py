@@ -27,6 +27,8 @@ class MultilineTextInput(Widget):
         readonly: bool = False,
         placeholder: str | None = None,
         on_change: toga.widgets.multilinetextinput.OnChangeHandler | None = None,
+        smart_text: bool = True,
+        spell_checking: bool = True,
         alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
@@ -41,11 +43,19 @@ class MultilineTextInput(Widget):
             there is no user content to display.
         :param on_change: A handler that will be invoked when the value of
             the widget changes.
+        :param spell_checking: Whether to enable spell checking, if supported by the
+            platform.
+        :param smart_text: Whether to apply smart typographic substitutions, such as
+            quotes and dashes, while typing.
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
+        # The backend may inspect these values while its native widget is created.
+        self._smart_text = bool(smart_text)
+        self._spell_checking = bool(spell_checking)
+
         super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         # Set a dummy handler before installing the actual on_change, because we do not
@@ -54,12 +64,39 @@ class MultilineTextInput(Widget):
         self.value = value
 
         # Set all the properties
+        self.spell_checking = spell_checking
         self.readonly = readonly
         self.placeholder = placeholder
+        self.smart_text = smart_text
         self.on_change = on_change
 
     def _create(self) -> Any:
         return self.factory.MultilineTextInput(interface=self)
+
+    @property
+    def spell_checking(self) -> bool:
+        """Whether spell checking is requested (`True` by default)."""
+        return self._spell_checking
+
+    @spell_checking.setter
+    def spell_checking(self, value: object) -> None:
+        self._spell_checking = bool(value)
+        self._impl.set_spell_checking(self._spell_checking)
+
+    @property
+    def smart_text(self) -> bool:
+        """Whether to apply smart typographic substitutions, such as quotes and
+        dashes, while typing.
+
+        Platforms that do not support smart typographic substitutions will ignore this
+        setting.
+        """
+        return self._smart_text
+
+    @smart_text.setter
+    def smart_text(self, value: object) -> None:
+        self._smart_text = bool(value)
+        self._impl.set_smart_text(self._smart_text)
 
     @property
     def placeholder(self) -> str:

@@ -59,6 +59,8 @@ class TextInput(Widget):
         on_gain_focus: OnGainFocusHandler | None = None,
         on_lose_focus: OnLoseFocusHandler | None = None,
         validators: Iterable[Callable[[str], str | None]] | None = None,
+        smart_text: bool = True,
+        spell_checking: bool = True,
         alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
@@ -80,6 +82,10 @@ class TextInput(Widget):
         :param on_lose_focus: A handler that will be invoked when the widget loses
             input focus.
         :param validators: A list of validators to run on the value of the input.
+        :param spell_checking: Whether to enable spell checking, if supported by the
+            platform.
+        :param smart_text: Whether to apply smart typographic substitutions, such as
+            quotes and dashes, while typing.
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
@@ -88,7 +94,9 @@ class TextInput(Widget):
         super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.placeholder = placeholder
+        self.spell_checking = spell_checking
         self.readonly = readonly
+        self.smart_text = smart_text
 
         # Set the actual value before on_change, because we do not want
         # on_change triggered by it However, we need to prime the handler
@@ -110,6 +118,16 @@ class TextInput(Widget):
         return self.factory.TextInput(interface=self)
 
     @property
+    def spell_checking(self) -> bool:
+        """Whether spell checking is requested (`True` by default)."""
+        return self._spell_checking
+
+    @spell_checking.setter
+    def spell_checking(self, value: object) -> None:
+        self._spell_checking = bool(value)
+        self._impl.set_spell_checking(self._spell_checking)
+
+    @property
     def readonly(self) -> bool:
         """Can the value of the widget be modified by the user?
 
@@ -122,6 +140,21 @@ class TextInput(Widget):
     @readonly.setter
     def readonly(self, value: object) -> None:
         self._impl.set_readonly(bool(value))
+
+    @property
+    def smart_text(self) -> bool:
+        """Whether to apply smart typographic substitutions, such as quotes and dashes,
+        while typing.
+
+        Platforms that do not support smart typographic substitutions will ignore this
+        setting.
+        """
+        return self._smart_text
+
+    @smart_text.setter
+    def smart_text(self, value: object) -> None:
+        self._smart_text = bool(value)
+        self._impl.set_smart_text(self._smart_text)
 
     @property
     def placeholder(self) -> str:
