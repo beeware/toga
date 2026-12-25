@@ -41,6 +41,7 @@ class DetailedListProbe(SimpleProbe):
     supports_actions = True
     row_selected_on_action = True
     supports_refresh = True
+    supports_refresh_menu = True
 
     def __init__(self, widget):
         super().__init__(widget)
@@ -192,6 +193,10 @@ class DetailedListProbe(SimpleProbe):
                 await asyncio.sleep(0.01)
 
     async def _perform_action(self, row, index):
+        # When refresh is enabled, "Refresh list" and a separator come first.
+        if self.native.refresh_enabled:
+            index += 2
+
         point = self.row_position(row)
 
         # Click to show menu
@@ -210,6 +215,25 @@ class DetailedListProbe(SimpleProbe):
             # Wait until the popup menu is fully disposed.
             while self.impl._popup is not None:
                 await self.redraw("Action has been selected", delay=0.1)
+
+    async def refresh_menu_action(self):
+        point = self.row_position(0)
+
+        # Click to show menu
+        await self.mouse_event(
+            NSEventType.RightMouseDown,
+            point,
+            delay=0.1,
+        )
+        await self.redraw("Refresh menu has been displayed")
+
+        popup = self.impl._popup
+        popup.performActionForItemAtIndex(0)
+        popup.cancelTracking()
+
+        # Wait until the popup menu is fully disposed.
+        while self.impl._popup is not None:
+            await self.redraw("Refresh has been selected", delay=0.1)
 
     async def perform_primary_action(self, row, active=True):
         await self._perform_action(row, 0)

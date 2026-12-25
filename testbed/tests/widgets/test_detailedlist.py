@@ -382,6 +382,40 @@ async def test_refresh(widget, probe):
     assert len(widget.data) == 101
 
 
+async def test_refresh_menu(widget, probe, on_primary_action_handler):
+    "Refresh can be triggered from the context menu"
+    if not getattr(probe, "supports_refresh_menu", False):
+        pytest.skip("This backend doesn't have a refresh item in the context menu")
+
+    # Set a refresh handler that simulates a reload altering data.
+    def add_row(event_widget, **kwargs):
+        widget.data.insert(0, {"a": "NEW A", "b": "NEW B"})
+
+    widget.on_refresh = add_row
+
+    await probe.refresh_menu_action()
+    # It can take a couple of cycles for the refresh handler to fully execute;
+    # impose a small delay to ensure it's been processed.
+    await probe.redraw("A refresh was selected in the context menu", delay=0.2)
+    # New data has been added
+    assert len(widget.data) == 101
+
+    # Without a refresh handler, the menu only offers the row actions.
+    widget.on_refresh = None
+    await probe.perform_primary_action(3)
+    await probe.redraw("A primary action was performed on row 3")
+    on_primary_action_handler.assert_called_once_with(widget, row=widget.data[3])
+    on_primary_action_handler.reset_mock()
+
+    # Without a refresh handler or actions, there is no menu.
+    widget.on_primary_action = None
+    widget.on_secondary_action = None
+    await probe.perform_primary_action(3, active=False)
+    await probe.redraw("An attempt at a primary action was made")
+    on_primary_action_handler.assert_not_called()
+    assert len(widget.data) == 101
+
+
 async def test_actions(
     widget,
     probe,
