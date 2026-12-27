@@ -119,6 +119,10 @@ class App:
     # iOS doesn't have command line handling;
     # but saying it does shortcuts the default handling
     HANDLES_COMMAND_LINE = True
+    # How many times the user's preferred text size has changed while the app has been
+    # running. It's on the class because widgets record it when they're created, which
+    # can be before the app is.
+    _text_size_changes = 0
 
     def __init__(self, interface):
         self.interface = interface
@@ -235,11 +239,13 @@ class App:
 
     def update_fonts(self):
         # The user has changed their preferred text size. The cached fonts were scaled
-        # for the old size, so discard them, then reapply every widget's font so that
-        # it's rebuilt at the new size and the layout is refreshed.
+        # for the old size, so discard them, then reapply the font of every widget in a
+        # window so that it's rebuilt at the new size and the layout is refreshed.
+        # Widgets that aren't in a window catch up when they're added to one.
         toga.Font._clear_cache()
+        App._text_size_changes += 1
         for widget in self.interface.widgets:
-            widget.style.apply("font_size")
+            widget._impl.update_text_size()
 
     def get_dark_mode_state(self):
         # UIUserInterfaceStyle is an enum with the following values:

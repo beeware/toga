@@ -231,7 +231,7 @@ async def test_arbitrary_system_font(widget: toga.Label, font_probe):
     font_probe.assert_font_family(family)
 
 
-async def test_text_size_change(widget: toga.Label, font_probe):
+async def test_text_size_change(widget: toga.Label, font_probe, main_window):
     """Fonts and layout follow a change to the system text size."""
     widget.style.font_size = 20
     await font_probe.redraw("Font size is 20")
@@ -249,3 +249,15 @@ async def test_text_size_change(widget: toga.Label, font_probe):
     await font_probe.redraw("Text size is back to the default")
     font_probe.assert_font_size(20)
     assert font_probe.height == height
+
+    # A widget that's out of a window when the text size changes follows the change
+    # when it's put back in a window.
+    box = main_window.content
+    main_window.content = toga.Box()
+    font_probe.change_text_size(2)
+    try:
+        main_window.content = box
+        await font_probe.redraw("Text size doubled while out of a window")
+        font_probe.assert_font_size(40)
+    finally:
+        font_probe.change_text_size(1)

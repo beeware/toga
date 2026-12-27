@@ -52,6 +52,10 @@ class Widget(ABC, Scalable):
         self.native = None
         self._native_activity = MainActivity.singletonThis
         self.init_scale(self._native_activity)
+        # The system font scale that the widget's font was last applied at.
+        self._font_scale = (
+            self._native_activity.getResources().getConfiguration().fontScale
+        )
         self.create()
 
         self.native_toplevel = self.native
@@ -82,7 +86,19 @@ class Widget(ABC, Scalable):
         pass
 
     def set_window(self, window):
-        pass
+        # A change to the system font scale only reaches widgets that are in a window,
+        # so catch up with any change made while this widget was out of one.
+        if window is not None:
+            self.update_font_scale(window.app._impl._font_scale)
+
+    def update_font_scale(self, font_scale):
+        """Reapply the font if the system font scale has changed since it was last
+        applied."""
+        if font_scale != self._font_scale:
+            self._font_scale = font_scale
+            # Font sizes are converted to pixels when they're applied, so reapply the
+            # font; this also refreshes the layout.
+            self.interface.style.apply("font_size")
 
     @property
     def container(self):
