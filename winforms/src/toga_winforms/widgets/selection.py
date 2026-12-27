@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from decimal import ROUND_UP
 
 import System.Windows.Forms as WinForms
+from travertino.size import at_least
 
 from toga.handlers import WeakrefCallable
 
@@ -70,6 +71,22 @@ class Selection(Widget):
         return None if index == -1 else index
 
     def rehint(self):
+        # .NET doesn't measure a ComboBox's width, so measure the widest item, then
+        # add the drop-down button, and the borders .NET uses for the ComboBox's height.
+        text_width = max(
+            (
+                WinForms.TextRenderer.MeasureText(item, self.native.Font).Width
+                for item in self.native.Items
+            ),
+            default=0,
+        )
+        width = (
+            text_width
+            + WinForms.SystemInformation.VerticalScrollBarWidth
+            + 2 * WinForms.SystemInformation.FixedFrameBorderSize.Width
+            + WinForms.SystemInformation.Border3DSize.Width
+        )
+        self.interface.intrinsic.width = self.scale_out(at_least(width), ROUND_UP)
         self.interface.intrinsic.height = self.scale_out(
             self.native.PreferredSize.Height, ROUND_UP
         )
