@@ -4,7 +4,7 @@ import pytest
 
 from toga_iOS.libs import UITabBarController
 
-from .base import SimpleProbe
+from .base import SimpleProbe, UIControlEventTouchUpInside
 
 
 class OptionContainerProbe(SimpleProbe):
@@ -26,6 +26,14 @@ class OptionContainerProbe(SimpleProbe):
     def assert_supports_content_based_rehint(self):
         pytest.skip("Content-based rehinting not yet supported on this platform")
 
+    def press_tab(self, tab_index):
+        # UIKit doesn't publicly expose the buttons on the tab bar. However, pressing
+        # the button generates the same sequence of events as a real tap;
+        # programmatically changing the selection doesn't.
+        item = self.impl.native_controller.tabBar.items[tab_index]
+        button = item.valueForKey("view")
+        button.sendActionsForControlEvents(UIControlEventTouchUpInside)
+
     def select_tab(self, index):
         # Can't select a disabled tab, so make the call a no-op.
         if self.impl.sub_containers[index].enabled:
@@ -34,21 +42,19 @@ class OptionContainerProbe(SimpleProbe):
             n_disabled = sum(
                 not self.impl.sub_containers[i].enabled for i in range(index)
             )
+            tab_index = index - n_disabled
 
-            self.impl.native_controller.selectedIndex = index - n_disabled
-            if (not self.uses_more) or (self.impl.native_controller.selectedIndex <= 4):
-                # Programmatically selecting a tab doesn't trigger the didSelectItem
-                # event.
-                self.impl.native_controller.tabBar_didSelectItem_(
-                    self.impl.native_controller.tabBar,
-                    index - n_disabled,
-                )
+            if self.uses_more and tab_index > 4:
+                # The tab is on the "more" menu, not the tab bar.
+                self.impl.native_controller.selectedIndex = tab_index
+            else:
+                self.press_tab(tab_index)
 
     def select_more(self):
         # iPhones use the More mechanism, iPads scroll
         if self.uses_more:
-            more = self.impl.native_controller.moreNavigationController
-            self.impl.native_controller.selectedViewController = more
+            # "More" is always the last tab on the tab bar.
+            self.press_tab(-1)
 
     async def wait_for_tab(self, message):
         await self.redraw(message, delay=0.1)

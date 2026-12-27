@@ -21,10 +21,12 @@ class OptionContainerProbe(SimpleProbe):
 
     def select_tab(self, index):
         item = self.native_navigationview.getMenu().getItem(index)
-        # Android will let you programmatically select a disabled tab.
+        # Android will let you programmatically click a disabled tab.
         if item.isEnabled():
-            item.setChecked(True)
-            self.impl.onItemSelectedListener(item)
+            # Click the tab, rather than calling the listener, so that the item is
+            # checked at the same point in the process as it is for a real tap.
+            menu_view = self.native_navigationview.getChildAt(0)
+            menu_view.getChildAt(index).performClick()
 
     async def wait_for_tab(self, message):
         await self.redraw(message)
