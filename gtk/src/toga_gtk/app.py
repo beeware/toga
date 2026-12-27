@@ -64,8 +64,24 @@ class App:
     def gtk_activate(self, data=None):
         pass
 
+    def gtk_appearance_changed(self, *args):
+        self.interface._appearance_changed()
+
     def gtk_startup(self, data=None):
         self.interface._startup()
+
+        # Follow changes to dark mode and high contrast, so that color sets can be
+        # re-applied.
+        Gtk.Settings.get_default().connect(
+            "notify::gtk-application-prefer-dark-theme", self.gtk_appearance_changed
+        )
+        if Adw is None:  # pragma: no-cover-unless-plain-gtk
+            # Plain GTK has no high contrast setting to follow.
+            pass
+        else:  # pragma: no-cover-unless-libadwaita
+            Adw.StyleManager.get_default().connect(
+                "notify::high-contrast", self.gtk_appearance_changed
+            )
 
         # Set any custom styles
         css_provider = Gtk.CssProvider()

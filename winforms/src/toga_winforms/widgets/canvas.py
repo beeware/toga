@@ -464,7 +464,8 @@ class Canvas(Box):
         # the native system produced background color. Suspending the layout means this
         # change isn't visible to the user.
         self.native.SuspendLayout()
-        current_background_color = self.interface.style.background_color
+        style = self.interface.style
+        current_background_color = style._resolve_color(style.background_color)
         self.native.BackColor = native_color(current_background_color)
 
         width, height = (self.native.Width, self.native.Height)

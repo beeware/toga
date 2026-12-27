@@ -38,6 +38,11 @@ class AppProbe(BaseProbe, DialogsMixin):
         # The Winforms Application class is a singleton instance
         assert self.app._impl.native == Application
 
+    def change_appearance(self):
+        # SystemEvents.UserPreferenceChanged is a static event that can't be raised
+        # from outside, so call its handler directly.
+        self.app._impl.winforms_UserPreferenceChanged(None, None)
+
     async def assert_event_loop_unregistering(self, loop):
         """Test that events can be unregistered."""
         event = _overlapped.CreateEvent(None, True, False, None)

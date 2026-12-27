@@ -36,6 +36,13 @@ class AppProbe(BaseProbe, DialogsMixin):
             assert isinstance(self.app._impl.native, Adw.Application)
         assert IS_WAYLAND is (os.environ.get("WAYLAND_DISPLAY", "") != "")
 
+    def change_appearance(self):
+        # Send the notifications GTK sends when the user changes dark mode and high
+        # contrast.
+        Gtk.Settings.get_default().notify("gtk-application-prefer-dark-theme")
+        if Adw is not None:
+            Adw.StyleManager.get_default().notify("high-contrast")
+
     @property
     def config_path(self):
         return (

@@ -9,6 +9,7 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.colors import ColorSet, rgb
 from toga.constants import WindowState
 from toga_dummy.utils import (
     EventLog,
@@ -1045,3 +1046,21 @@ def test_high_contrast_state(app):
     """High contrast settings can be read through the high_contrast property."""
     # The dummy backend is currently set to always be True
     assert app.high_contrast
+
+
+def test_appearance_changed(app, monkeypatch):
+    """When dark mode or high contrast changes, widgets re-apply their color sets."""
+    monkeypatch.setattr(app._impl, "get_dark_mode_state", lambda: False)
+    monkeypatch.setattr(app._impl, "get_high_contrast_state", lambda: False)
+    label = toga.Label("Hello", color=ColorSet("#f00", dark="#00f"))
+    box = toga.Box(children=[label], background_color="#0f0")
+    app.main_window.content = box
+    assert_action_performed_with(label, "set color", color=rgb(255, 0, 0))
+
+    EventLog.reset()
+    monkeypatch.setattr(app._impl, "get_dark_mode_state", lambda: True)
+    app._appearance_changed()
+
+    # The label's color set is re-applied; the box's plain color isn't.
+    assert_action_performed_with(label, "set color", color=rgb(0, 0, 255))
+    assert_action_not_performed(box, "set background color")

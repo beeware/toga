@@ -108,7 +108,8 @@ class Widget(Scalable, ABC):
         # doesn't actually support transparency. It just copies the parent's
         # BackColor to the widget. So, if a widget's parent changes then we need
         # to reapply background_color to copy the new parent's BackColor.
-        self.set_background_color(self.interface.style.background_color)
+        style = self.interface.style
+        self.set_background_color(style._resolve_color(style.background_color))
 
     def get_tab_index(self):
         return self.native.TabIndex
@@ -191,7 +192,9 @@ class Widget(Scalable, ABC):
             self.native.BackColor = native_color(blended_color)
 
         for child in self.interface.children:
-            child._impl.set_background_color(child.style.background_color)
+            child._impl.set_background_color(
+                child.style._resolve_color(child.style.background_color)
+            )
 
     # INTERFACE
 

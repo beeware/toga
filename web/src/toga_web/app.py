@@ -1,7 +1,7 @@
 import asyncio
 
 import toga
-from toga_web.libs import create_element, js
+from toga_web.libs import create_element, create_proxy, js
 
 from .screens import Screen as ScreenImpl
 
@@ -24,8 +24,19 @@ class App:
         self.native = js.document.getElementById("app-placeholder")
         # self.resource_path = ???
 
+        # Follow changes to dark mode and high contrast, so that color sets can be
+        # re-applied.
+        self._appearance_listener = create_proxy(self.dom_appearance_changed)
+        for query in ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"]:
+            js.window.matchMedia(query).addEventListener(
+                "change", self._appearance_listener
+            )
+
         # Call user code to populate the main window
         self.interface._startup()
+
+    def dom_appearance_changed(self, event):
+        self.interface._appearance_changed()
 
     ######################################################################
     # Commands and menus

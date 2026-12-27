@@ -32,6 +32,10 @@ class AppProbe(BaseProbe, DialogsMixin):
         self.native = self.app._impl.native
         assert isinstance(self.native, UIApplication)
 
+    def change_appearance(self):
+        # iOS reports dark mode and Increase Contrast as trait changes.
+        self.app.main_window._impl.native.traitCollectionDidChange(None)
+
     def get_path(self, search_path):
         file_manager = NSFileManager.defaultManager
         urls = file_manager.URLsForDirectory(
