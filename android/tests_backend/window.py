@@ -36,6 +36,11 @@ class WindowProbe(BaseProbe, DialogsMixin):
             while (loop.time() - start_time) < timeout:
                 try:
                     assert self.instantaneous_state == state
+                    if state == WindowState.NORMAL:
+                        # Android can briefly hide the system bars again just after
+                        # they're shown, so wait until the status bar is visible.
+                        insets = self.root_view.getRootWindowInsets()
+                        assert insets.getSystemWindowInsetTop() > 0
                     if state in {WindowState.FULLSCREEN, WindowState.PRESENTATION}:
                         # Add a delay to ensure window properties like `content_size`
                         # are updated according to the new state. In presentation
