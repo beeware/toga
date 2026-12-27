@@ -18,7 +18,6 @@ from .base import SimpleProbe, find_view_by_type
 class DetailedListProbe(SimpleProbe):
     native_class = SwipeRefreshLayout
     supports_actions = True
-    row_selected_on_action = False
     supports_refresh = True
 
     def __init__(self, widget):

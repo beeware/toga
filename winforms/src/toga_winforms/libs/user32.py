@@ -101,6 +101,12 @@ FillRect.restype = INT
 FillRect.argtypes = [HDC, POINTER(RECT), HBRUSH]
 
 
+# https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-framerect
+FrameRect = user32.FrameRect
+FrameRect.restype = INT
+FrameRect.argtypes = [HDC, POINTER(RECT), HBRUSH]
+
+
 # https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getdpiforwindow
 GetDpiForWindow = user32.GetDpiForWindow
 GetDpiForWindow.argtypes = [HWND]

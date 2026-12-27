@@ -1,9 +1,10 @@
-from rubicon.objc import SEL, objc_method, objc_property
+from ctypes import c_void_p
+
+from rubicon.objc import SEL, objc_method, objc_property, send_super
 from travertino.size import at_least
 
 from toga_cocoa.libs import (
     NSFocusRingType,
-    NSIndexSet,
     NSMenu,
     NSTableColumn,
     NSTableView,
@@ -21,22 +22,27 @@ class TogaList(NSTableView):
 
     @objc_method
     def didCloseMenu_withEvent_(self, menu, event) -> None:
+        # NSTableView removes the border around the row that the menu was for.
+        send_super(
+            __class__,
+            self,
+            "didCloseMenu:withEvent:",
+            menu,
+            event,
+            argtypes=[c_void_p, c_void_p],
+        )
         # When the menu closes, drop the reference to the menu object.
         self.impl._popup = None
 
     @objc_method
     def menuForEvent_(self, event):
-        if self.impl.primary_action_enabled or self.impl.secondary_action_enabled:
-            # Find the row under the mouse click
-            mousePoint = self.convertPoint(event.locationInWindow, fromView=None)
-            row = self.rowAtPoint(mousePoint)
+        # Find the row under the mouse click. This is -1 if there's no row there.
+        mousePoint = self.convertPoint(event.locationInWindow, fromView=None)
+        row = self.rowAtPoint(mousePoint)
 
-            # Ensure the row is selected.
-            self.selectRowIndexes(
-                NSIndexSet.indexSetWithIndex(row),
-                byExtendingSelection=False,
-            )
-
+        if row >= 0 and (
+            self.impl.primary_action_enabled or self.impl.secondary_action_enabled
+        ):
             # Create a popup menu to display the possible actions.
             popup = NSMenu.alloc().initWithTitle("popup")
             if self.impl.primary_action_enabled:
@@ -54,6 +60,18 @@ class TogaList(NSTableView):
                     keyEquivalent="",
                 )
                 secondary_action_item.tag = row
+
+            # If NSTableView knows about the menu, it draws a border around the row that
+            # was clicked, without selecting it.
+            self.menu = popup
+            send_super(
+                __class__,
+                self,
+                "menuForEvent:",
+                event,
+                restype=c_void_p,
+                argtypes=[c_void_p],
+            )
 
         else:
             popup = None

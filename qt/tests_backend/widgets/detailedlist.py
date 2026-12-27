@@ -13,7 +13,6 @@ class DetailedListProbe(SimpleProbe):
     native: QListView
     native_class = QListView
     supports_actions = True
-    row_selected_on_action = True
     supports_refresh = True
 
     def _row_to_index(self, row):
@@ -59,7 +58,7 @@ class DetailedListProbe(SimpleProbe):
 
     def row_position(self, row):
         index = self._row_to_index(row)
-        rect = self.native.rectForIndex(index)
+        rect = self.native.visualRect(index)
         return rect.center()
 
     async def select_row(self, row, add=False):
@@ -97,18 +96,23 @@ class DetailedListProbe(SimpleProbe):
             assert not self.refresh_available()
 
     async def _perform_menu_action(self, row, index, noop=False):
-        if row is not None:
-            pos = self.row_position(row)
-        else:
-            pos = self.native.rect().center()
-
-        # select the row if there is one
-        if row is not None:
-            await self.select_row(row)
+        pos = self.row_position(row)
+        press_event = QMouseEvent(
+            QEvent.MouseButtonPress,
+            pos,
+            self.native.mapToGlobal(pos),
+            Qt.RightButton,
+            Qt.RightButton,
+            Qt.NoModifier,
+        )
+        self.native.mousePressEvent(press_event)
 
         menu = self.impl._menu
+        menu_row = None
 
         def trigger_action():
+            nonlocal menu_row
+            menu_row = self.impl._menu_row
             action = menu.actions()[index]
             if not noop:
                 action.triggered.emit()
@@ -120,6 +124,7 @@ class DetailedListProbe(SimpleProbe):
 
         asyncio.get_running_loop().call_soon_threadsafe(trigger_action)
         self.impl.qt_context_menu(pos)
+        assert menu_row == row
         await self.redraw("Action menu has been displayed")
 
     async def _perform_button_action(self, row, button_index):

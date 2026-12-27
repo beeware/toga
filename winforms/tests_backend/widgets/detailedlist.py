@@ -26,7 +26,6 @@ SendInput.restype = UINT
 class DetailedListProbe(SimpleProbe):
     native_class = WinForms.Panel
     supports_actions = True
-    row_selected_on_action = True
     supports_refresh = True
 
     def __init__(self, *args, **kwargs):
@@ -128,6 +127,9 @@ class DetailedListProbe(SimpleProbe):
 
         delta = (int(self.scale_factor) * 5,) * 2
         await self._perform_click(x, y, right=True, delta=delta)
+
+        # Click again, to exercise a click that doesn't change the selection.
+        await self._perform_click(x, y)
 
     async def _perform_action(self, row, index):
         x, y = self._row_midpoint(row)
