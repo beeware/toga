@@ -289,14 +289,16 @@ async def test_row_changes(widget, probe):
     probe.assert_cell_content(5, "<data 4>", "4", icon=None)
     probe.assert_cell_content(6, "AX", "BX", icon=green)
 
-    # Change content on the partial row
-    widget.data[2].a = "ANEW"
-    widget.data[2].b = MyData("NEW")
+    # Change content on the partial row, using text too long to fit on one line
+    long_title = " ".join(["ANEW"] * 30)
+    long_subtitle = " ".join(["NEW"] * 30)
+    widget.data[2].a = long_title
+    widget.data[2].b = MyData(long_subtitle)
     widget.data[2].c = red
     await probe.redraw("Empty row has been updated")
 
     assert probe.row_count == 7
-    probe.assert_cell_content(2, "ANEW", "<data NEW>", icon=red)
+    probe.assert_cell_content(2, long_title, f"<data {long_subtitle}>", icon=red)
     probe.assert_cell_content(5, "<data 4>", "4", icon=None)
     probe.assert_cell_content(6, "AX", "BX", icon=green)
 
