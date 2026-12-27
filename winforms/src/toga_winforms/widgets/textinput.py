@@ -55,6 +55,10 @@ class TextInput(Widget):
             placeholder_address,
         )
 
+    def set_autofill(self, value):
+        # Winforms has no hint for password managers, so autofill has no effect.
+        pass
+
     def get_value(self):
         return self.native.Text
 

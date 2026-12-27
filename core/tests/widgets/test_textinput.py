@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.constants import Autofill
 from toga.validators import Number
 from toga_dummy.utils import (
     EventLog,
@@ -37,6 +38,7 @@ def test_widget_created():
     assert widget._on_gain_focus._raw is None
     assert widget._on_lose_focus._raw is None
     assert widget.validators == []
+    assert widget.autofill is None
 
 
 def test_create_with_values():
@@ -58,6 +60,7 @@ def test_create_with_values():
         on_gain_focus=on_gain_focus,
         on_lose_focus=on_lose_focus,
         validators=[validator1, validator2],
+        autofill=Autofill.USERNAME,
         alt_label="A description",
         # A style property
         width=256,
@@ -74,6 +77,8 @@ def test_create_with_values():
     assert widget._on_gain_focus._raw == on_gain_focus
     assert widget._on_lose_focus._raw == on_lose_focus
     assert widget.validators == [validator1, validator2]
+    assert widget.autofill == Autofill.USERNAME
+    assert attribute_value(widget, "autofill") == Autofill.USERNAME
     assert widget.alt_label == "A description"
     assert widget.style.width == 256
 

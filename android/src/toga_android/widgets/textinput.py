@@ -2,12 +2,14 @@ import weakref
 from decimal import ROUND_UP
 
 from android.graphics import Color
+from android.os import Build
 from android.text import InputType, TextWatcher
 from android.view import Gravity, View
 from android.widget import LinearLayout
 from java import dynamic_proxy
 
 from toga.colors import TRANSPARENT
+from toga.constants import Autofill
 from toga_android.colors import native_color
 
 from ..keys import toga_key
@@ -24,6 +26,16 @@ except ImportError:  # pragma: no cover
     # this import will fail. We can't validate that in CI, so it's marked no cover
     TextInputEditText = None
     TextInputLayout = None
+
+# The values of View's AUTOFILL_HINT_* constants, which don't exist before API level 26.
+# Android has no constant for a new password; "newPassword" is the value of androidx's
+# HintConstants.AUTOFILL_HINT_NEW_PASSWORD.
+AUTOFILL_HINTS = {
+    Autofill.USERNAME: "username",
+    Autofill.EMAIL: "emailAddress",
+    Autofill.CURRENT_PASSWORD: "password",
+    Autofill.NEW_PASSWORD: "newPassword",
+}
 
 
 class TogaTextWatcher(dynamic_proxy(TextWatcher)):
@@ -147,6 +159,14 @@ class TextInput(TextViewWidget):
 
     def set_placeholder(self, value):
         self.native.setHint(value)
+
+    def set_autofill(self, value):
+        # Autofill hints were added in API level 26. We only run the test suite on
+        # API 31, so we need to disable branch coverage.
+        if Build.VERSION.SDK_INT >= 26:  # pragma: no branch
+            # An empty list clears the hints.
+            hints = [] if value is None else [AUTOFILL_HINTS[value]]
+            self.native.setAutofillHints(hints)
 
     def set_text_align(self, value):
         self.set_textview_alignment(value, Gravity.CENTER_VERTICAL)

@@ -476,6 +476,13 @@ class UITextBorderStyle(Enum):
 # UITextInputTraits.h
 
 
+class UITextAutocapitalizationType(Enum):
+    None_ = 0
+    Words = 1
+    Sentences = 2
+    AllCharacters = 3
+
+
 class UIKeyboardType(Enum):
     Default = 0
     ASCIICapable = 1
@@ -489,6 +496,12 @@ class UIKeyboardType(Enum):
     Twitter = 9
     WebSearch = 10
     ASCIICapableNumberPad = 11
+
+
+UITextContentTypeEmailAddress = objc_const(uikit, "UITextContentTypeEmailAddress")
+UITextContentTypeNewPassword = objc_const(uikit, "UITextContentTypeNewPassword")
+UITextContentTypePassword = objc_const(uikit, "UITextContentTypePassword")
+UITextContentTypeUsername = objc_const(uikit, "UITextContentTypeUsername")
 
 
 ######################################################################
