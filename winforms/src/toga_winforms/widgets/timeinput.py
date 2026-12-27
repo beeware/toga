@@ -3,10 +3,12 @@ from decimal import ROUND_UP
 
 import System.Windows.Forms as WinForms
 from System import DateTime as WinDateTime
+from travertino.size import at_least
 
 from toga.handlers import WeakrefCallable
 
 from .base import Widget
+from .dateinput import ideal_width
 
 
 def py_time(native_time):
@@ -45,6 +47,9 @@ class TimeInput(Widget):
         self.native.MaxDate = native_time(value)
 
     def rehint(self):
+        self.interface.intrinsic.width = self.scale_out(
+            at_least(ideal_width(self.native)), ROUND_UP
+        )
         self.interface.intrinsic.height = self.scale_out(
             self.native.PreferredSize.Height, ROUND_UP
         )

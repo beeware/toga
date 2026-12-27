@@ -5,7 +5,7 @@ from travertino.size import at_least
 
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
-    NSLineBreakByClipping,
+    NSLineBreakByTruncatingTail,
     NSTextAlignment,
     UILabel,
 )
@@ -34,8 +34,8 @@ class TogaLabel(UILabel):
 class Label(Widget):
     def create(self):
         self.native = TogaLabel.new()
-        # We shouldn't ever word wrap; if faced with that option, clip.
-        self.native.lineBreakMode = NSLineBreakByClipping
+        # If the label is narrower than its text, end the text with "…".
+        self.native.lineBreakMode = NSLineBreakByTruncatingTail
 
         # Add the layout constraints
         self.add_constraints()

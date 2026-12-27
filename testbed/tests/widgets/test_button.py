@@ -18,6 +18,7 @@ from .properties import (  # noqa: F401
     test_flex_horizontal_widget_size,
     test_font,
     test_font_attrs,
+    test_min_width,
     test_text_width_change,
 )
 

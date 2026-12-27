@@ -2,7 +2,7 @@ from contextlib import contextmanager
 
 from travertino.size import at_least
 
-from ..libs import GTK_VERSION, Gtk
+from ..libs import GTK_VERSION, Gtk, Pango
 from .base import Widget
 
 
@@ -10,6 +10,8 @@ class Selection(Widget):
     def create(self):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
             self.native = Gtk.ComboBoxText.new()
+            # If the selection is narrower than its text, end the text with "…".
+            self.native.get_cells()[0].props.ellipsize = Pango.EllipsizeMode.END
             self.native.connect("changed", self.gtk_on_changed)
             self._send_notifications = True
         else:  # pragma: no-cover-if-gtk3

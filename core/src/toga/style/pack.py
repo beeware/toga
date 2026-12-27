@@ -155,6 +155,28 @@ class Pack(PackLogic):
     The final width for the box may be larger, if the children of the box cannot fit
     inside the specified space.
     """
+    min_width: str | int = validated_property(NONE, integer=True, initial=NONE)
+    """The minimum width for a widget, in [CSS pixels][css-units].
+
+    **Allowed values:** an integer or `"none"`
+
+    **Default value:** `"none"`
+
+    A widget is never narrower than its `min_width`. With a value of `"none"`, a widget
+    is never narrower than its content.
+
+    Some widgets can also be narrower than their content. Labels, buttons, selections
+    and switches end their text with "…". Text inputs, number inputs, multiline text
+    inputs, sliders, progress bars, tables, trees, detailed lists, web views, map views,
+    canvases, scroll containers and option containers scroll, or work at any width. For
+    these widgets, an integer value replaces the content's width as the widget's
+    minimum. In a column, such a widget takes the width of the column, even if its
+    content is wider. In a row, it shares the row's width with its siblings if it has a
+    `flex` value; without a `flex` value, it is as wide as its content.
+
+    Other widgets, such as boxes, are never narrower than their content, so a
+    `min_width` can only make them wider.
+    """
     height: str | int = validated_property(NONE, integer=True, initial=NONE)
     """A specified fixed height for the box, in [CSS pixels][css-units].
 
@@ -164,6 +186,27 @@ class Pack(PackLogic):
 
     The final height for the box may be larger, if the children of the box cannot fit
     inside the specified space.
+    """
+    min_height: str | int = validated_property(NONE, integer=True, initial=NONE)
+    """The minimum height for a widget, in [CSS pixels][css-units].
+
+    **Allowed values:** an integer or `"none"`
+
+    **Default value:** `"none"`
+
+    A widget is never shorter than its `min_height`. With a value of `"none"`, a widget
+    is never shorter than its content.
+
+    Multiline text inputs, tables, trees, detailed lists, web views, map views,
+    canvases, scroll containers and option containers can also be shorter than their
+    content, because they scroll, or work at any height. For these widgets, an integer
+    value replaces the content's height as the widget's minimum. In a row, such a widget
+    takes the height of the row, even if its content is taller. In a column, it shares
+    the column's height with its siblings if it has a `flex` value; without a `flex`
+    value, it is as tall as its content.
+
+    Other widgets are never shorter than their content, so a `min_height` can only make
+    them taller.
     """
     flex: float = validated_property(number=True, initial=0)
     """A weighting that is used to compare this box with its siblings when allocating

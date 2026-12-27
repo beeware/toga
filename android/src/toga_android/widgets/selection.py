@@ -2,7 +2,7 @@ import weakref
 from decimal import ROUND_UP
 
 from android.graphics import Color
-from android.text import InputType
+from android.text import InputType, TextUtils
 from android.view import View
 from android.widget import AdapterView, ArrayAdapter, LinearLayout
 from java import dynamic_proxy
@@ -71,6 +71,11 @@ class Selection(Widget):
         # Only allow selecting an item, not typing.
         self.native.setInputType(InputType.TYPE_NULL)
         self.native.setSingleLine()
+        # If the field is narrower than the selected item, end the item with "…".
+        # TextView only ellipsizes editable text that has no key listener, and
+        # TYPE_NULL doesn't remove the listener.
+        self.native.setKeyListener(None)
+        self.native.setEllipsize(TextUtils.TruncateAt.END)
         self.native.setOnItemClickListener(TogaOnItemClickListener(impl=self))
         self.adapter = ArrayAdapter(
             context, MaterialR.layout.m3_auto_complete_simple_item

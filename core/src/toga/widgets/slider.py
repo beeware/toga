@@ -40,6 +40,7 @@ class OnReleaseHandler(Protocol):
 
 class Slider(Widget):
     _MIN_WIDTH = 100
+    _supports_overflow = True
 
     def __init__(
         self,

@@ -20,6 +20,7 @@ from .properties import (  # noqa: F401
 from .test_dateinput import (  # noqa: F401
     NONE_ACCURACY,
     assert_none_value,
+    test_font_width,
     test_max,
     test_min,
     test_value,

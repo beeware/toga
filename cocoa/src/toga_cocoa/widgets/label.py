@@ -1,7 +1,12 @@
 from travertino.size import at_least
 
 from toga_cocoa.colors import native_color
-from toga_cocoa.libs import NSLeftTextAlignment, NSTextAlignment, NSTextField
+from toga_cocoa.libs import (
+    NSLeftTextAlignment,
+    NSLineBreakMode,
+    NSTextAlignment,
+    NSTextField,
+)
 
 from .base import Widget
 
@@ -13,6 +18,8 @@ class Label(Widget):
         self.native.drawsBackground = False
         self.native.editable = False
         self.native.bezeled = False
+        # If the label is narrower than its text, end each line with "…".
+        self.native.lineBreakMode = NSLineBreakMode.byTruncatingTail
 
         # Add the layout constraints
         self.add_constraints()

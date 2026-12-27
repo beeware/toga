@@ -118,6 +118,7 @@ class drawing_context_property:
 class Canvas(Widget, DrawingActionDispatch):
     _MIN_WIDTH = 0
     _MIN_HEIGHT = 0
+    _supports_overflow = True
 
     def __init__(
         self,

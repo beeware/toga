@@ -9,6 +9,7 @@ from .base import StyleT, Widget
 
 class ProgressBar(Widget):
     _MIN_WIDTH = 100
+    _supports_overflow = True
 
     def __init__(
         self,

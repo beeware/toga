@@ -1,14 +1,34 @@
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import (
+    QPushButton,
+    QStyle,
+    QStyleOptionButton,
+    QStylePainter,
+)
 from travertino.size import at_least
 
 from .base import Widget
 
 
+class TogaButton(QPushButton):
+    def paintEvent(self, event):
+        # Draw the button as Qt does, but if it's narrower than its text, end the text
+        # with "…".
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        rect = self.style().subElementRect(
+            QStyle.SubElement.SE_PushButtonContents, option, self
+        )
+        option.text = self.fontMetrics().elidedText(
+            option.text, Qt.TextElideMode.ElideRight, rect.width()
+        )
+        QStylePainter(self).drawControl(QStyle.ControlElement.CE_PushButton, option)
+
+
 class Button(Widget):
     def create(self):
-        self.native = QPushButton()
+        self.native = TogaButton()
         self.native.setIconSize(QSize(32, 32))
 
         self.native.clicked.connect(self.clicked)

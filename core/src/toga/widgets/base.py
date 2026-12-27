@@ -46,6 +46,11 @@ DEBUG_BACKGROUND_PALETTE = [
 class Widget(Node, PackMixin, ABC):
     _MIN_WIDTH = 100
     _MIN_HEIGHT = 100
+    # Whether the widget can be smaller than its content: it shortens its text with
+    # "…", it scrolls, or it works at any size. If it can, a min_width or min_height
+    # replaces its content's size as its minimum; if it can't, the widget is never
+    # smaller than its content.
+    _supports_overflow = False
 
     DEBUG_LAYOUT_ENABLED = False
     """Determines whether debug layout mode is enabled.

@@ -2,7 +2,7 @@ from travertino.size import at_least
 
 from toga.handlers import WeakrefCallable
 
-from ..libs import GTK_VERSION, Gtk, get_color_css, get_font_css
+from ..libs import GTK_VERSION, Gtk, Pango, get_color_css, get_font_css
 from .base import Widget
 
 
@@ -17,6 +17,8 @@ class Switch(Widget):
             self.native_label.set_name(f"toga-{self.interface.id}-label")
             self.native_label.get_style_context().add_class("toga")
             self.native_label.set_line_wrap(False)
+            # If the switch is narrower than its text, end the text with "…".
+            self.native_label.set_ellipsize(Pango.EllipsizeMode.END)
         else:  # pragma: no-cover-if-gtk3
             pass
 
@@ -78,9 +80,9 @@ class Switch(Widget):
             switch_width = self.native_switch.get_preferred_width()
             switch_height = self.native_switch.get_preferred_height()
 
-            # Set intrinsic width to at least the minimum width
+            # The label's minimum width is just the "…", so use its natural width.
             self.interface.intrinsic.width = at_least(
-                label_width[0] + self.SPACING + switch_width[0]
+                label_width[1] + self.SPACING + switch_width[0]
             )
             # Set intrinsic height to the natural height
             self.interface.intrinsic.height = max(label_height[1], switch_height[1])

@@ -1,7 +1,7 @@
 from decimal import ROUND_UP
 
 from android.os import Build
-from android.text import Layout
+from android.text import Layout, TextUtils
 from android.util import TypedValue
 from android.view import Gravity, View
 from android.widget import TextView
@@ -58,6 +58,8 @@ class TextViewWidget(Widget):
 class Label(TextViewWidget):
     def create(self):
         self.native = TextView(self._native_activity)
+        # If the label is narrower than its text, end the text with "…".
+        self.native.setEllipsize(TextUtils.TruncateAt.END)
         self.cache_textview_defaults()
 
     def get_text(self):
@@ -67,6 +69,9 @@ class Label(TextViewWidget):
         self.native.setText(value)
 
     def rehint(self):
+        # Don't let the TextView wrap the text onto lines that the label's height
+        # hides; the ellipsis shows that it's been cut off.
+        self.native.setMaxLines(len(self.interface.text.split("\n")))
         # Ask the Android TextView first for its minimum possible height.
         # This is the height with word-wrapping disabled.
         self.native.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)

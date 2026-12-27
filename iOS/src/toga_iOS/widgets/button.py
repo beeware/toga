@@ -4,6 +4,7 @@ from travertino.size import at_least
 from toga.colors import TRANSPARENT
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
+    NSLineBreakByTruncatingTail,
     UIButton,
     UIColor,
     UIControlEventTouchDown,
@@ -29,6 +30,9 @@ class Button(Widget):
         self.native.impl = self
 
         self.native.setTitleColor(self.native.tintColor, forState=UIControlStateNormal)
+        # If the button is narrower than its text, end the text with "…", rather than
+        # removing the middle of it.
+        self.native.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail
         self.native.setTitleColor(UIColor.grayColor, forState=UIControlStateDisabled)
         self.native.addTarget(
             self.native,

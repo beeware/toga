@@ -127,6 +127,21 @@ async def test_value(widget, probe, normalize, assert_none_value, values, on_cha
         on_change.reset_mock()
 
 
+async def test_font_width(widget, probe):
+    """A larger font makes the widget wider."""
+    skip_on_backends(
+        "toga_cocoa",
+        "toga_iOS",
+        "toga_android",
+        reason="The widget's width doesn't change with its font.",
+    )
+    orig_width = probe.width
+
+    widget.style.font_size = 30
+    await probe.redraw("Widget font should be larger than its original size")
+    assert probe.width > orig_width
+
+
 async def test_change(widget, probe, on_change):
     "The on_change handler is triggered on user input"
 

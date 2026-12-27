@@ -400,6 +400,8 @@ class OptionList:
 
 
 class OptionContainer(Widget):
+    _supports_overflow = True
+
     _USE_DEBUG_BACKGROUND = True
 
     def __init__(

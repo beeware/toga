@@ -2,6 +2,7 @@ from decimal import ROUND_UP
 
 from android import R
 from android.content.res import ColorStateList
+from android.text import TextUtils
 from android.view import View
 from java import dynamic_proxy
 from travertino.size import at_least
@@ -38,6 +39,10 @@ class Button(TextViewWidget):
         # A button shows text or an icon, never both, so it doesn't need a gap
         # between them. Without this, an icon is off-center.
         self.native.setCompoundDrawablePadding(0)
+        # If the button is narrower than its text, end the text with "…", rather than
+        # wrapping it onto a second line.
+        self.native.setMaxLines(1)
+        self.native.setEllipsize(TextUtils.TruncateAt.END)
         self._default_background_tint = self.native.getBackgroundTintList()
         self.native.setOnClickListener(TogaOnClickListener(button_impl=self))
         self.cache_textview_defaults()
