@@ -1,10 +1,10 @@
 ##########################################################################
 # System/Library/Frameworks/Foundation.framework
 ##########################################################################
-from ctypes import c_bool, cdll, util
+from ctypes import CDLL, addressof, c_bool, c_void_p, cdll, util
 from enum import Enum, IntFlag
 
-from rubicon.objc import NSPoint, NSRect, ObjCClass
+from rubicon.objc import NSPoint, NSRect, ObjCClass, ObjCInstance
 
 ######################################################################
 foundation = cdll.LoadLibrary(util.find_library("Foundation"))
@@ -12,6 +12,16 @@ foundation = cdll.LoadLibrary(util.find_library("Foundation"))
 
 foundation.NSMouseInRect.restype = c_bool
 foundation.NSMouseInRect.argtypes = [NSPoint, NSRect, c_bool]
+
+
+######################################################################
+# dispatch/queue.h
+def dispatch_get_main_queue():
+    # dispatch_get_main_queue() is a macro for the address of _dispatch_main_q,
+    # which is in libdispatch, and is already loaded into the process.
+    return ObjCInstance(
+        c_void_p(addressof(c_void_p.in_dll(CDLL(None), "_dispatch_main_q")))
+    )
 
 
 ######################################################################
