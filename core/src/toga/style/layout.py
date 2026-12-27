@@ -17,6 +17,8 @@ from travertino.constants import (  # noqa: F401
     NONE,
     NORMAL,
     OBLIQUE,
+    PRE,
+    PRE_WRAP,
     RIGHT,
     ROW,
     RTL,
@@ -45,7 +47,9 @@ class PackLogic(BaseStyle):
         pass
 
     class IntrinsicSize(BaseIntrinsicSize):
-        pass
+        # If the node's content can wrap, this is a function that accepts a width, and
+        # returns the height that the content needs at that width.
+        height_for_width = None
 
     _depth = -1
 
@@ -198,6 +202,10 @@ class PackLogic(BaseStyle):
         if self.text_direction != LTR:
             css.append(f"text-direction: {self.text_direction};")
 
+        # white_space
+        if self.white_space != PRE:
+            css.append(f"white-space: {self.white_space};")
+
         # font-*
         if self.font_family != [SYSTEM]:
             families = [
@@ -269,7 +277,10 @@ class PackLogic(BaseStyle):
                 0, (alloc_width - self.margin_left - self.margin_right)
             )
             # self._debug(f"INITIAL {available_width=}")
-            if node.intrinsic.width is not None:
+            if node.intrinsic.height_for_width and available_width:
+                # Content that wraps uses whatever width is available.
+                min_width = 0
+            elif node.intrinsic.width is not None:
                 # self._debug(f"INTRINSIC WIDTH {node.intrinsic.width}")
                 try:
                     min_width = node.intrinsic.width.value
@@ -289,6 +300,10 @@ class PackLogic(BaseStyle):
             available_height = self.height
             min_height = self.height
             # self._debug(f"SPECIFIED HEIGHT {self.height}")
+        elif node.intrinsic.height_for_width:
+            available_height = node.intrinsic.height_for_width(int(available_width))
+            min_height = available_height
+            # self._debug(f"HEIGHT FOR WIDTH {available_height}")
         else:
             available_height = max(
                 0,
@@ -629,10 +644,12 @@ class PackLogic(BaseStyle):
                             - getattr(child.intrinsic, main_name).value
                             + getattr(child.layout, f"content_{main_name}")
                         )
-                        min_main = (
-                            min_main
-                            - getattr(child.intrinsic, main_name).value
-                            + getattr(child.layout, f"min_content_{main_name}")
+                        # The minimum can't go below the intrinsic size, because content
+                        # doesn't wrap on the main axis of a row.
+                        min_main += max(
+                            0,
+                            getattr(child.layout, f"min_content_{main_name}")
+                            - getattr(child.intrinsic, main_name).value,
                         )
                     except AttributeError:
                         # self._debug(

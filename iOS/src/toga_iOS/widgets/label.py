@@ -3,9 +3,11 @@ from math import ceil
 from rubicon.objc import CGRect, NSInteger, NSMakeRect, objc_method, send_super
 from travertino.size import at_least
 
+from toga.constants import PRE_WRAP
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     NSLineBreakByClipping,
+    NSLineBreakByWordWrapping,
     NSTextAlignment,
     UILabel,
 )
@@ -34,8 +36,6 @@ class TogaLabel(UILabel):
 class Label(Widget):
     def create(self):
         self.native = TogaLabel.new()
-        # We shouldn't ever word wrap; if faced with that option, clip.
-        self.native.lineBreakMode = NSLineBreakByClipping
 
         # Add the layout constraints
         self.add_constraints()
@@ -59,15 +59,25 @@ class Label(Widget):
         if value == "":
             value = "\u200b"
         self.native.text = value
-        # Tell the text layout algorithm how many lines are allowed
-        self.native.numberOfLines = len(self.interface.text.split("\n"))
 
     def rehint(self):
+        lines = len(self.interface.text.split("\n"))
+        if self.interface.style.white_space == PRE_WRAP:
+            # Allow any number of lines, breaking between words.
+            self.native.numberOfLines = 0
+            self.native.lineBreakMode = NSLineBreakByWordWrapping
+            self.interface.intrinsic.height_for_width = self.height_for_width
+        else:
+            # Only allow the lines in the text; if they don't fit, clip.
+            self.native.numberOfLines = lines
+            self.native.lineBreakMode = NSLineBreakByClipping
+            self.interface.intrinsic.height_for_width = None
+
         # Ask the widget for the rendered size of the text, provided infinite
         # available space but a fixed number of lines
         fitting_size = self.native.textRectForBounds(
             NSMakeRect(0, 0, 100000, 100000),
-            limitedToNumberOfLines=len(self.interface.text.split("\n")),
+            limitedToNumberOfLines=lines,
         ).size
 
         # print(
@@ -76,3 +86,10 @@ class Label(Widget):
         # )
         self.interface.intrinsic.width = at_least(ceil(fitting_size.width))
         self.interface.intrinsic.height = ceil(fitting_size.height)
+
+    def height_for_width(self, width):
+        return ceil(
+            self.native.textRectForBounds(
+                NSMakeRect(0, 0, width, 100000), limitedToNumberOfLines=0
+            ).size.height
+        )
