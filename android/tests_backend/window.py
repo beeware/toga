@@ -1,6 +1,7 @@
 import asyncio
 
 from android.content import Context
+from android.widget import TextView
 from androidx.appcompat import R as appcompat_R
 
 from toga.constants import WindowState
@@ -76,6 +77,15 @@ class WindowProbe(BaseProbe, DialogsMixin):
         window_manager = context.getSystemService(Context.WINDOW_SERVICE)
         display = window_manager.getDefaultDisplay()
         return (display.getHeight() - self.root_view.getHeight()) / self.scale_factor
+
+    @property
+    def title_text_size(self):
+        # The app bar's only TextView is its title.
+        app_bar = self.native.findViewById(appcompat_R.id.action_bar)
+        for index in range(app_bar.getChildCount()):
+            view = app_bar.getChildAt(index)
+            if isinstance(view, TextView):
+                return view.getTextSize()
 
     def _native_menu(self):
         return self.native.findViewById(appcompat_R.id.action_bar).getMenu()

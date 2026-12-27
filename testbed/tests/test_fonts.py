@@ -18,7 +18,7 @@ from toga.fonts import (
     Font,
 )
 
-from .conftest import skip_on_backends
+from .conftest import skip_on_backends, skip_on_platforms
 
 skip_on_backends(
     "toga_textual",
@@ -249,3 +249,21 @@ async def test_text_size_change(widget: toga.Label, font_probe):
     await font_probe.redraw("Text size is back to the default")
     font_probe.assert_font_size(20)
     assert font_probe.height == height
+
+
+async def test_title_text_size_change(font_probe, main_window_probe):
+    """The window title follows a change to the system text size."""
+    skip_on_platforms(
+        "iOS", reason="Navigation bar titles don't follow the system text size on iOS"
+    )
+    # Desktop platforms can't simulate a text size change, and have no probe for the
+    # title's text size, so only measure the title once the text size has changed.
+    font_probe.change_text_size(2)
+    try:
+        await font_probe.redraw("Text size has doubled")
+        doubled_size = main_window_probe.title_text_size
+    finally:
+        font_probe.change_text_size(1)
+
+    await font_probe.redraw("Text size is back to the default")
+    assert main_window_probe.title_text_size < doubled_size
