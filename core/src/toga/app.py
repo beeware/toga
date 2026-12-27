@@ -478,6 +478,24 @@ class App:
         """
         self._impl.exit()
 
+    def restart(self) -> None:
+        """Restart the app in the same process.
+
+        This app's asyncio tasks are cancelled, and the module that started the app
+        runs again. That creates a new [`App`][toga.App], which replaces this one as
+        [`App.app`][toga.App.app].
+
+        Modules that are already imported aren't imported again. To load new code, the
+        module that started the app has to remove the app's modules from
+        [`sys.modules`][] before it imports them.
+
+        Only Android and iOS support this.
+        """
+        for task in asyncio.all_tasks(self.loop):
+            task.cancel()
+
+        self._impl.restart()
+
     @property
     def loop(self) -> asyncio.AbstractEventLoop:
         """The [event loop](https://docs.python.org/3/library/asyncio-eventloop.html)

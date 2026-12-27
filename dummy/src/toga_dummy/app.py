@@ -54,6 +54,9 @@ class App(LoggedObject):
     def exit(self):
         self._action("exit")
 
+    def restart(self):
+        self._action("restart")
+
     def main_loop(self):
         print("Starting app using Dummy backend.")
         self._action("main loop")
