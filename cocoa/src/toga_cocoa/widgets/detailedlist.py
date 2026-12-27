@@ -1,7 +1,10 @@
 from rubicon.objc import SEL, objc_method, objc_property
 from travertino.size import at_least
 
+from toga.colors import TRANSPARENT
+from toga_cocoa.colors import native_color
 from toga_cocoa.libs import (
+    NSColor,
     NSFocusRingType,
     NSIndexSet,
     NSMenu,
@@ -91,7 +94,14 @@ class TogaList(NSTableView):
             "title": self.interface._title(value),
             "subtitle": self.interface._subtitle(value),
             "icon": None if icon is None else icon._impl.native,
+            "background_color": native_color(self.interface._colors(value)[1]),
         }
+        for element in ["title", "subtitle"]:
+            color, background_color = self.interface._colors(value, element)
+            data.attrs[f"{element}_color"] = (
+                native_color(color) or self.impl._color or NSColor.textColor
+            )
+            data.attrs[f"{element}_background_color"] = native_color(background_color)
 
         return data
 
@@ -125,6 +135,7 @@ class DetailedList(Widget):
         )
         self.native_detailedlist.focusRingType = NSFocusRingType.None_
         self.native_detailedlist.allowsMultipleSelection = False
+        self._color = None
 
         # Disable all actions by default.
         self.primary_action_enabled = False
@@ -171,6 +182,17 @@ class DetailedList(Widget):
 
     def source_clear(self):
         self.native_detailedlist.reloadData()
+
+    def set_color(self, color):
+        self._color = native_color(color)
+        self.native_detailedlist.reloadData()
+
+    def set_background_color(self, color):
+        # By default, the table draws the background, and the scroll view doesn't.
+        super().set_background_color(TRANSPARENT if color is None else color)
+        self.native_detailedlist.backgroundColor = (
+            NSColor.controlBackgroundColor if color is None else NSColor.clearColor
+        )
 
     def set_refresh_enabled(self, enabled):
         self.native.setRefreshEnabled(enabled)

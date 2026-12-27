@@ -68,12 +68,24 @@ class DetailedListProbe(SimpleProbe):
     def scroll_position(self):
         return int(self.native.contentOffset.y)
 
+    def row_colors(self, row):
+        cell = self.native.delegate.tableView_cellForRowAtIndexPath_(
+            self.native, NSIndexPath.indexPathForRow(row, inSection=0)
+        )
+        return [
+            toga_color(color)
+            for color in [
+                cell.backgroundColor,
+                cell.textLabel.textColor,
+                cell.textLabel.backgroundColor,
+                cell.detailTextLabel.textColor,
+                cell.detailTextLabel.backgroundColor,
+            ]
+        ]
+
     @property
     def color(self):
-        cell = self.native.delegate.tableView_cellForRowAtIndexPath_(
-            self.native, NSIndexPath.indexPathForRow(0, inSection=0)
-        )
-        return toga_color(cell.textLabel.textColor)
+        return self.row_colors(0)[1]
 
     async def wait_for_scroll_completion(self):
         position = self.scroll_position

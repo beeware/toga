@@ -8,6 +8,7 @@ from System.Drawing import ColorTranslator, Font as WinFont, Size, SystemColors
 from toga.handlers import WeakrefCallable
 
 from ..app import in_dark_mode
+from ..colors import native_color, toga_color
 from ..libs import gdi32, user32 as u32, win32constants as wc, win32structures as ws
 from ..libs.comctl32 import (
     DefSubclassProc,
@@ -313,9 +314,7 @@ class DetailedList(Widget):
         self._update_data()
 
     def winforms_fore_color_changed(self, sender, e):
-        """Stores the fore color of the WinForms Panel."""
-        self._fore_color = ColorTranslator.ToWin32(self.native.ForeColor)
-
+        """Redraws the text in the fore color of the WinForms Panel."""
         # Only invalidate the text region to reduce icon flicker.
         left = self._drawing_title_rect(x=0, y=0).left
         rect = RECT(left, 0, self._width, self._height)
@@ -477,6 +476,21 @@ class DetailedList(Widget):
 
             y = rect.top + divmod(self._tile_height - rect.bottom + rect.top, 2)[0]
 
+            def fill_rect(fill, color):
+                brush = gdi32.CreateSolidBrush(ColorTranslator.ToWin32(color))
+                try:
+                    u32.FillRect(hdc, byref(fill), brush)
+                finally:
+                    gdi32.DeleteObject(brush)
+
+            _, background = self._item_colors(index)
+            if background is not None:
+                fill_rect(
+                    RECT(0, rect.top, self._tile_width(), rect.bottom), background
+                )
+            title_color, title_background = self._item_colors(index, "title")
+            subtitle_color, subtitle_background = self._item_colors(index, "subtitle")
+
             if is_selected:
                 if has_focus:
                     back_color = SystemColors.Highlight
@@ -494,35 +508,56 @@ class DetailedList(Widget):
                         text_color = SystemColors.ControlText
                         icon_flag = wc.ILD_FOCUS
 
-                prev_color = gdi32.SetTextColor(
-                    hdc,
-                    ColorTranslator.ToWin32(text_color),
-                )
+                # Selected text has the system's colors, rather than its own.
+                title_color = subtitle_color = text_color
+                title_background = subtitle_background = None
 
-                brush = gdi32.CreateSolidBrush(ColorTranslator.ToWin32(back_color))
-                try:
-                    # Keep the selection inside the item bounds, since those are the
-                    # bounds that are redrawn when the selection changes.
-                    select_rect = self._drawing_select_rect(x=0, y=y)
-                    select_rect.top = max(select_rect.top, rect.top)
-                    select_rect.bottom = min(select_rect.bottom, rect.bottom)
-                    u32.FillRect(hdc, byref(select_rect), brush)
-                finally:
-                    gdi32.DeleteObject(brush)
+                # Keep the selection inside the item bounds, since those are the
+                # bounds that are redrawn when the selection changes.
+                select_rect = self._drawing_select_rect(x=0, y=y)
+                select_rect.top = max(select_rect.top, rect.top)
+                select_rect.bottom = min(select_rect.bottom, rect.bottom)
+                fill_rect(select_rect, back_color)
             else:
-                prev_color = gdi32.SetTextColor(hdc, self._fore_color)
                 icon_flag = wc.ILD_NORMAL
 
-            try:
-                with FontDeviceContext(hdc, hfont_title):
-                    rect = self._drawing_title_rect(x=0, y=y)
-                    u32.DrawTextW(hdc, item[0], -1, byref(rect), text_format)
+            def draw_text(text, font, rect, color, background):
+                with FontDeviceContext(hdc, font):
+                    if background is not None:
+                        # Only fill the area behind the text.
+                        text_rect = RECT.from_buffer_copy(rect)
+                        u32.DrawTextW(
+                            hdc,
+                            text,
+                            -1,
+                            byref(text_rect),
+                            text_format | wc.DT_CALCRECT,
+                        )
+                        right = min(rect.right, text_rect.right)
+                        fill_rect(
+                            RECT(rect.left, rect.top, right, rect.bottom), background
+                        )
 
-                with FontDeviceContext(hdc, hfont):
-                    rect = self._drawing_subtitle_rect(x=0, y=y)
-                    u32.DrawTextW(hdc, item[1], -1, byref(rect), text_format)
-            finally:
-                gdi32.SetTextColor(hdc, prev_color)
+                    prev_color = gdi32.SetTextColor(hdc, ColorTranslator.ToWin32(color))
+                    try:
+                        u32.DrawTextW(hdc, text, -1, byref(rect), text_format)
+                    finally:
+                        gdi32.SetTextColor(hdc, prev_color)
+
+            draw_text(
+                item[0],
+                hfont_title,
+                self._drawing_title_rect(x=0, y=y),
+                title_color,
+                title_background,
+            )
+            draw_text(
+                item[1],
+                hfont,
+                self._drawing_subtitle_rect(x=0, y=y),
+                subtitle_color,
+                subtitle_background,
+            )
 
             # The List-View sets the background color of the image list to its own
             # background color, so draw the icon transparently (CLR_NONE) to keep the
@@ -828,6 +863,22 @@ class DetailedList(Widget):
             self.interface._title(row),
             self.interface._subtitle(row),
             -1 if icon is None else self._image_index(icon._impl),
+        )
+
+    def _item_colors(self, index: int, element: str | None = None):
+        """The native color and background color of a row, or an element in it."""
+        color, background_color = self.interface._colors(self._data[index], element)
+        if background_color is not None:
+            # Win32 colors don't have an alpha value, so blend with whatever is behind.
+            behind = None if element is None else self._item_colors(index)[1]
+            if behind is None:
+                behind = self.native.BackColor
+            background_color = native_color(
+                background_color.blend_over(toga_color(behind))
+            )
+        return (
+            self.native.ForeColor if color is None else native_color(color),
+            background_color,
         )
 
     def _retrieve_virtual_item(self, index: int):

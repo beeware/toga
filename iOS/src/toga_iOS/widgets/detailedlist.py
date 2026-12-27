@@ -54,13 +54,20 @@ class TogaTableViewController(UITableViewController):
         icon = self.interface._icon(value)
         cell.imageView.image = None if icon is None else icon._impl.native
 
-        if self.impl._color is None:
-            cell.textLabel.textColor = self.impl._default_title_color
-            cell.detailTextLabel.textColor = self.impl._default_subtitle_color
-        else:
-            cell.textLabel.textColor = self.impl._color
-            cell.detailTextLabel.textColor = self.impl._color
-        cell.backgroundColor = UIColor.clearColor
+        _, row_background = self.interface._colors(value)
+        cell.backgroundColor = native_color(row_background) or UIColor.clearColor
+        for label, element, default_color in [
+            (cell.textLabel, "title", self.impl._default_title_color),
+            (cell.detailTextLabel, "subtitle", self.impl._default_subtitle_color),
+        ]:
+            color, background = self.interface._colors(value, element)
+            label.textColor = native_color(color) or self.impl._color or default_color
+            label.backgroundColor = native_color(background) or UIColor.clearColor
+            # Selecting a row hides its background color, so the text color that goes
+            # with it might not be readable. The background of a label isn't hidden.
+            label.highlightedTextColor = (
+                default_color if row_background and not background else None
+            )
         return cell
 
     @objc_method

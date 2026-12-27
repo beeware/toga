@@ -26,6 +26,7 @@ from travertino.size import at_least
 
 from toga.sources import ListSource
 
+from ..colors import native_color
 from .base import Widget
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,9 @@ BUTTON_MARGIN = 6
 MISSING = object()
 
 INVALID_INDEX = QModelIndex()
+
+# The color and background color of the title and the subtitle.
+TEXT_COLORS_ROLE = Qt.ItemDataRole.UserRole + 1
 
 
 class ListSourceModel(QAbstractListModel):
@@ -140,8 +144,6 @@ class DetailedListDelegate(QStyledItemDelegate):
             options.state &= ~QStyle.StateFlag.State_HasFocus
         painter.save()
 
-        title, subtitle = index.data(Qt.ItemDataRole.UserRole)
-
         # Draw the normal item background
         options.widget.style().drawControl(
             QStyle.ControlElement.CE_ItemViewItem,
@@ -153,9 +155,7 @@ class DetailedListDelegate(QStyledItemDelegate):
         # Draw title and subtitle
         title_font = QFont(options.font)
         title_font.setPointSizeF(title_font.pointSizeF() * 1.20)
-        title_metrics = QFontMetrics(title_font)
         subtitle_font = options.font
-        subtitle_metrics = QFontMetrics(subtitle_font)
 
         text_rect = style.subElementRect(
             QStyle.SE_ItemViewItemText, options, options.widget.viewport()
@@ -163,11 +163,30 @@ class DetailedListDelegate(QStyledItemDelegate):
 
         x_offset = text_rect.x()
         y = options.rect.top()
-        painter.setFont(title_font)
-        painter.drawText(x_offset, y + title_metrics.ascent(), title)
-        y += title_metrics.lineSpacing()
-        painter.setFont(subtitle_font)
-        painter.drawText(x_offset, y + subtitle_metrics.ascent(), subtitle)
+        default_pen = painter.pen()
+        for text, font, (color, background_color) in zip(
+            index.data(Qt.ItemDataRole.UserRole),
+            [title_font, subtitle_font],
+            index.data(TEXT_COLORS_ROLE) or [(None, None), (None, None)],
+            strict=True,
+        ):
+            metrics = QFontMetrics(font)
+            # A selected row has the default colors, rather than its own.
+            if options.state & QStyle.StateFlag.State_Selected:
+                color = native_color(self.impl._default_foreground_color)
+                background_color = None
+            if background_color is not None:
+                painter.fillRect(
+                    x_offset,
+                    y,
+                    metrics.horizontalAdvance(text),
+                    metrics.height(),
+                    background_color,
+                )
+            painter.setPen(default_pen if color is None else color)
+            painter.setFont(font)
+            painter.drawText(x_offset, y + metrics.ascent(), text)
+            y += metrics.lineSpacing()
 
         primary_text = (
             self.impl.interface._primary_action
@@ -417,6 +436,8 @@ class DetailedList(Widget):
         self.native = ButtonListView()
         self.native.setIconSize(QSize(32, 32))
         self.native.impl = self
+        self._foreground_color_role = QPalette.ColorRole.Text
+        self._background_color_role = QPalette.ColorRole.Base
         self.refresh_bar = QToolBar()
         self.refresh_bar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.refresh_bar.setParent(self.native)
@@ -441,6 +462,8 @@ class DetailedList(Widget):
             {
                 Qt.ItemDataRole.UserRole: self._user_data,
                 Qt.ItemDataRole.DecorationRole: self._icon_data,
+                Qt.ItemDataRole.BackgroundRole: self._background_data,
+                TEXT_COLORS_ROLE: self._text_colors_data,
             },
             parent=self.native,
         )
@@ -475,6 +498,19 @@ class DetailedList(Widget):
     def _icon_data(self, row):
         icon = self.interface._icon(row)
         return QIcon() if icon is None else icon._impl.native
+
+    def _background_data(self, row):
+        _, background_color = self.interface._colors(row)
+        return None if background_color is None else native_color(background_color)
+
+    def _text_colors_data(self, row):
+        return tuple(
+            tuple(
+                None if color is None else native_color(color)
+                for color in self.interface._colors(row, element)
+            )
+            for element in ["title", "subtitle"]
+        )
 
     def _get_context_menu(self):
         self._menu.clear()

@@ -2,6 +2,8 @@ from rubicon.objc import at, objc_method
 
 from toga_cocoa.libs import (
     NSAffineTransform,
+    NSBackgroundColorAttributeName,
+    NSBezierPath,
     NSColor,
     NSCompositingOperationSourceOver,
     NSFont,
@@ -159,6 +161,13 @@ class TogaDetailedCell(NSTextFieldCell):
         title = self.objectValue.attrs["title"]
         subtitle = self.objectValue.attrs["subtitle"]
 
+        # Draw the background of the whole row, which is larger than the cell. A
+        # selected row has the system's selection color instead.
+        background_color = self.objectValue.attrs["background_color"]
+        if background_color and not self.isHighlighted():
+            background_color.setFill()
+            NSBezierPath.fillRect(view.rectOfRow(view.rowAtPoint(cellFrame.origin)))
+
         # If there's an icon, draw it.
         if icon:
             NSGraphicsContext.currentContext.saveGraphicsState()
@@ -189,34 +198,39 @@ class TogaDetailedCell(NSTextFieldCell):
             NSGraphicsContext.currentContext.imageInterpolation = interpolation
             NSGraphicsContext.currentContext.restoreGraphicsState()
 
-        # Find the right color for the text
+        # Find the right color for the text of a selected row
         if (
             self.controlView
             and self.controlView.window
             and self.controlView.window.firstResponder == self.controlView
             and self.controlView.window.isKeyWindow()
-            and self.isHighlighted()
         ):
-            primaryColor = NSColor.alternateSelectedControlTextColor
+            selectedColor = NSColor.alternateSelectedControlTextColor
         else:
-            primaryColor = NSColor.textColor
+            selectedColor = NSColor.textColor
+
+        def text_attributes(element, font_size):
+            attributes = NSMutableDictionary.alloc().init()
+            attributes[NSFontAttributeName] = NSFont.systemFontOfSize(font_size)
+            if self.isHighlighted():
+                attributes[NSForegroundColorAttributeName] = selectedColor
+            else:
+                attributes[NSForegroundColorAttributeName] = self.objectValue.attrs[
+                    f"{element}_color"
+                ]
+                background_color = self.objectValue.attrs[f"{element}_background_color"]
+                if background_color:
+                    attributes[NSBackgroundColorAttributeName] = background_color
+            return attributes
 
         # Draw the title
-        textAttributes = NSMutableDictionary.alloc().init()
-        textAttributes[NSForegroundColorAttributeName] = primaryColor
-        textAttributes[NSFontAttributeName] = NSFont.systemFontOfSize(15)
-
         at(title).drawAtPoint(
             NSPoint(cellFrame.origin.x + 48, cellFrame.origin.y + 4),
-            withAttributes=textAttributes,
+            withAttributes=text_attributes("title", 15),
         )
 
         # Draw the subtitle
-        textAttributes = NSMutableDictionary.alloc().init()
-        textAttributes[NSForegroundColorAttributeName] = primaryColor
-        textAttributes[NSFontAttributeName] = NSFont.systemFontOfSize(13)
-
         at(subtitle).drawAtPoint(
             NSPoint(cellFrame.origin.x + 48, cellFrame.origin.y + 24),
-            withAttributes=textAttributes,
+            withAttributes=text_attributes("subtitle", 13),
         )

@@ -76,6 +76,43 @@ The DetailedList as a whole will also respond to a refresh UI action if an `on_r
 * On **GTK**, a floating refresh button is displayed when scrolled to the top.
 * On **Windows**, a right click displays a context menu with a refresh option.
 
+### Styling rows { #detailedlist-row-styles }
+
+To give some rows a different appearance, add a `classes` value to the data for those rows, and use the `row_styles` argument to define a style for each class:
+
+```python
+import toga
+from toga.style import Pack
+
+table = toga.DetailedList(
+    data=[
+        {"title": "Arthur Dent", "subtitle": "Needs tea"},
+        {"title": "Ford Prefect", "subtitle": "Lost towel", "classes": "warning"},
+        {"title": "Marvin", "subtitle": "Pain in diodes", "classes": "danger"},
+    ],
+    row_styles={
+        "warning": Pack(color="black", background_color="orange"),
+        "danger": {
+            None: Pack(background_color="pink"),
+            "title": Pack(color="black"),
+            "subtitle": Pack(color="white", background_color="darkred"),
+        },
+    },
+)
+```
+
+`classes` is a string, containing any number of class names separated by spaces. Names that aren't in `row_styles` are ignored. To change the style of a row, change the `classes` value of the row's data.
+
+Each key in `row_styles` is a class name, or `None` to style every row. Each value is either a style for the whole row, or a dictionary that styles the elements of the row separately. The keys of that dictionary are `"title"`, `"subtitle"`, or `None` for the row itself. The title and subtitle are always identified by these names, even if the list uses different `accessors`.
+
+When more than one style applies to a row:
+
+* Any class overrides the style for every row, and a class that is defined later in `row_styles` overrides a class that is defined earlier.
+* The title and subtitle use the `color` of the row, unless they have a `color` of their own. If neither has a `color`, they use the `color` of the DetailedList.
+* The `background_color` of a title or subtitle is only displayed behind the text, on top of the `background_color` of the row.
+
+Only the `color` and `background_color` of a style are used; any other property is ignored. A selected row may be displayed in the platform's selection colors, instead of its own colors.
+
 ## Notes
 
 * The iOS Human Interface Guidelines differentiate between "Normal" and "Destructive" actions on a row. Toga will interpret any action with a name of "Delete" or "Remove" as destructive, and will render the action appropriately.

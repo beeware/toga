@@ -1,11 +1,14 @@
 import asyncio
 import html
+import re
 
 import pytest
 
+from toga.colors import TRANSPARENT, Color
 from toga_gtk.libs import GTK_VERSION, GLib, Gtk
 
 from .base import SimpleProbe
+from .properties import toga_color
 
 
 class DetailedListProbe(SimpleProbe):
@@ -30,6 +33,30 @@ class DetailedListProbe(SimpleProbe):
     @property
     def row_count(self):
         return len(self.impl.store)
+
+    def _css_color(self, native, name):
+        sc = native.get_style_context()
+        return toga_color(sc.get_property(name, sc.get_state()))
+
+    @property
+    def color(self):
+        return self._css_color(self.native_detailedlist, "color")
+
+    @property
+    def background_color(self):
+        return self._css_color(self.native_detailedlist, "background-color")
+
+    def row_colors(self, row):
+        row = self.impl.store[row]
+        colors = [self._css_color(row, "background-color")]
+        for markup in row.text.get_label().split("\n"):
+            for name, default in [
+                ("foreground", self._css_color(row.text, "color")),
+                ("background", TRANSPARENT),
+            ]:
+                match = re.search(f'{name}="(.+?)"', markup)
+                colors.append(Color.parse(match[1]) if match else default)
+        return colors
 
     def assert_cell_content(self, row, title, subtitle, icon=None):
         row = self.impl.store[row]

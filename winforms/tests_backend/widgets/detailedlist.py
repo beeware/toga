@@ -5,6 +5,8 @@ from ctypes.wintypes import HWND, POINT, RECT, UINT
 import System.Windows.Forms as WinForms
 from System.Drawing import Bitmap, Point
 
+from toga.colors import TRANSPARENT
+from toga_winforms.colors import toga_color
 from toga_winforms.libs import win32constants as wc, win32structures as ws
 from toga_winforms.libs.user32 import (
     ClientToScreen,
@@ -41,6 +43,12 @@ class DetailedListProbe(SimpleProbe):
     @property
     def row_count(self):
         return SendMessageW(self.impl._hwnd, wc.LVM_GETITEMCOUNT, 0, 0)
+
+    def row_colors(self, row):
+        colors = [self.impl._item_colors(row)[1]]
+        for element in ["title", "subtitle"]:
+            colors.extend(self.impl._item_colors(row, element))
+        return [TRANSPARENT if color is None else toga_color(color) for color in colors]
 
     def assert_cell_content(self, row, title, subtitle, icon=None):
         title_value, subtitle_value, icon_index = self.impl._retrieve_virtual_item(row)

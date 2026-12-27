@@ -3,7 +3,9 @@ from unittest.mock import Mock
 import pytest
 
 import toga
+from toga.colors import rgb
 from toga.sources import ListSource
+from toga.style.pack import Pack
 from toga_dummy.utils import (
     assert_action_not_performed,
     assert_action_performed,
@@ -313,6 +315,107 @@ def test_row_values(app):
     assert detailedlist._title(row) == "first"
     assert detailedlist._subtitle(row) == "111"
     assert detailedlist._icon(row) is icon
+
+
+A, B, C, D = (rgb(shade, shade, shade) for shade in [0xAA, 0xBB, 0xCC, 0xDD])
+
+
+@pytest.mark.parametrize(
+    "row_styles, classes, row, title, subtitle",
+    [
+        # With no styles, an app can use "classes" for any data of its own
+        (None, ["yoga", "pilates"], None, (None, None), (None, None)),
+        # A class only applies to rows with that class
+        ({"danger": Pack(background_color=C)}, None, None, (None, None), (None, None)),
+        (
+            {"danger": Pack(background_color=C)},
+            "other",
+            None,
+            (None, None),
+            (None, None),
+        ),
+        ({"danger": Pack(background_color=C)}, "danger", C, (None, None), (None, None)),
+        # An element's own style is used with the row's
+        (
+            {
+                None: Pack(background_color=B),
+                "danger": {
+                    None: Pack(background_color=C),
+                    "subtitle": Pack(background_color=D),
+                },
+            },
+            "danger",
+            C,
+            (None, None),
+            (None, D),
+        ),
+        # A class that styles the row doesn't replace an element's own style
+        (
+            {
+                None: {
+                    None: Pack(background_color=B),
+                    "subtitle": Pack(background_color=C),
+                },
+                "danger": Pack(background_color=D),
+            },
+            "danger",
+            D,
+            (None, None),
+            (None, C),
+        ),
+        # The row's color is inherited by any element that doesn't have its own
+        (
+            {None: {None: Pack(color=A), "subtitle": Pack(color=B)}},
+            None,
+            None,
+            (A, None),
+            (B, None),
+        ),
+        # Later classes win, whatever their order in the row. Styles for every row are
+        # applied before any class.
+        (
+            {
+                "one": Pack(color=A, background_color=A),
+                "two": Pack(color=B),
+                None: Pack(color=C, background_color=C),
+            },
+            "two one",
+            A,
+            (B, None),
+            (B, None),
+        ),
+        # A transparent background is the same as no background
+        (
+            {
+                None: Pack(background_color=B),
+                "danger": Pack(background_color="transparent"),
+            },
+            "danger",
+            None,
+            (None, None),
+            (None, None),
+        ),
+    ],
+)
+def test_row_styles(row_styles, classes, row, title, subtitle):
+    """Rows are styled by the classes in their data."""
+    detailedlist = toga.DetailedList(
+        data=[{"title": "first", "classes": classes}], row_styles=row_styles
+    )
+    data = detailedlist.data[0]
+
+    assert detailedlist._colors(data)[1] == row
+    assert detailedlist._colors(data, "title") == title
+    assert detailedlist._colors(data, "subtitle") == subtitle
+
+
+def test_row_styles_unknown_element():
+    """Only the title and subtitle of a row can be styled separately."""
+    with pytest.raises(
+        ValueError,
+        match=r"Unknown row element 'color'; must be None, 'title' or 'subtitle'",
+    ):
+        toga.DetailedList(row_styles={"danger": {"color": "red"}})
 
 
 def test_selection(detailedlist, on_select_handler):

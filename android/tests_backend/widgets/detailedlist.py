@@ -1,6 +1,8 @@
 import asyncio
 
 from android.os import SystemClock
+from android.text import Spanned
+from android.text.style import BackgroundColorSpan
 from android.view import KeyEvent
 from android.widget import (
     ImageView,
@@ -12,7 +14,10 @@ from android.widget import (
 )
 from androidx.swiperefreshlayout.widget import SwipeRefreshLayout
 
+from toga.colors import TRANSPARENT
+
 from .base import SimpleProbe, find_view_by_type
+from .properties import toga_color
 
 
 class DetailedListProbe(SimpleProbe):
@@ -61,6 +66,31 @@ class DetailedListProbe(SimpleProbe):
         subtitle_view = text_layout.getChildAt(1)
         assert isinstance(subtitle_view, TextView)
         assert str(subtitle_view.getText()) == subtitle
+
+    def row_colors(self, row):
+        row_layout = self._row_layout(row)
+        background = row_layout.getBackground()
+        colors = [
+            toga_color(background.getDrawable(0).getColor())
+            if background.getNumberOfLayers()
+            else TRANSPARENT
+        ]
+        for i in range(2):
+            text_view = row_layout.getChildAt(1).getChildAt(i)
+            colors.append(toga_color(text_view.getCurrentTextColor()))
+            text = text_view.getText()
+            if isinstance(text, Spanned):
+                (span,) = text.getSpans(0, text.length(), BackgroundColorSpan)
+                assert text.getSpanStart(span) == 0
+                assert text.getSpanEnd(span) == text.length()
+                colors.append(toga_color(span.getBackgroundColor()))
+            else:
+                colors.append(TRANSPARENT)
+        return colors
+
+    @property
+    def color(self):
+        return self.row_colors(0)[1]
 
     def _row_layout(self, row):
         return self.linear_layout.getChildAt(row)
