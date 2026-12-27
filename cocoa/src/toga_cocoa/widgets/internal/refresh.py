@@ -271,16 +271,21 @@ class RefreshableScrollView(NSScrollView):
             and event.scrollingDeltaY > HEADER_HEIGHT
             and self.contentView.bounds.origin.y < 0
         ):
-            self.is_refreshing = True
-            # Extend the content view area to ensure the refresh view is visible,
-            # start the loading animation, and trigger the user's refresh handler.
-            self.contentView.scrollToPoint(
-                NSMakePoint(self.contentView.bounds.origin.x, -HEADER_HEIGHT)
-            )
-            self.refresh_indicator.startAnimation(self)
-            self.interface.on_refresh()
+            self.startRefresh()
 
         send_super(__class__, self, "scrollWheel:", event, argtypes=[c_void_p])
+
+    @objc_method
+    def startRefresh(self):
+        """Show the reload spinner and invoke the user's refresh handler."""
+        self.is_refreshing = True
+        # Extend the content view area to ensure the refresh view is visible,
+        # start the loading animation, and trigger the user's refresh handler.
+        self.contentView.scrollToPoint(
+            NSMakePoint(self.contentView.bounds.origin.x, -HEADER_HEIGHT)
+        )
+        self.refresh_indicator.startAnimation(self)
+        self.interface.on_refresh()
 
     @objc_method
     def finishedLoading(self):

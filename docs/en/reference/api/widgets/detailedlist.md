@@ -71,7 +71,8 @@ By default, the primary and secondary action will be labeled as "Delete" and "Ac
 
 The DetailedList as a whole will also respond to a refresh UI action if an `on_refresh` handler is set:
 
-* On **Android**, **iOS** and **macOS**, pulling down at the top of the list triggers a refresh.
+* On **Android** and **iOS**, pulling down at the top of the list triggers a refresh.
+* On **macOS**, pulling down at the top of the list triggers a refresh, and a right click displays a context menu with a refresh option.
 * On **Qt**, a button bar displays a refresh button.
 * On **GTK**, a floating refresh button is displayed when scrolled to the top.
 * On **Windows**, a right click displays a context menu with a refresh option.

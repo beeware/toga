@@ -5,6 +5,7 @@ from toga_cocoa.libs import (
     NSFocusRingType,
     NSIndexSet,
     NSMenu,
+    NSMenuItem,
     NSTableColumn,
     NSTableView,
     NSTableViewColumnAutoresizingStyle,
@@ -26,41 +27,61 @@ class TogaList(NSTableView):
 
     @objc_method
     def menuForEvent_(self, event):
-        if self.impl.primary_action_enabled or self.impl.secondary_action_enabled:
-            # Find the row under the mouse click
-            mousePoint = self.convertPoint(event.locationInWindow, fromView=None)
-            row = self.rowAtPoint(mousePoint)
-
-            # Ensure the row is selected.
-            self.selectRowIndexes(
-                NSIndexSet.indexSetWithIndex(row),
-                byExtendingSelection=False,
-            )
-
-            # Create a popup menu to display the possible actions.
+        # Pull-to-refresh needs elastic scrolling, which the user can turn off, so
+        # refresh is also offered in the menu.
+        refresh_enabled = self.impl.native.refresh_enabled
+        actions_enabled = (
+            self.impl.primary_action_enabled or self.impl.secondary_action_enabled
+        )
+        if refresh_enabled or actions_enabled:
+            # Create a popup menu to display refresh and the possible actions.
             popup = NSMenu.alloc().initWithTitle("popup")
-            if self.impl.primary_action_enabled:
-                primary_action_item = popup.addItemWithTitle(
-                    self.interface._primary_action,
-                    action=SEL("primaryActionOnRow:"),
+            if refresh_enabled:
+                popup.addItemWithTitle(
+                    "Refresh list",
+                    action=SEL("refreshList:"),
                     keyEquivalent="",
                 )
-                primary_action_item.tag = row
 
-            if self.impl.secondary_action_enabled:
-                secondary_action_item = popup.addItemWithTitle(
-                    self.interface._secondary_action,
-                    action=SEL("secondaryActionOnRow:"),
-                    keyEquivalent="",
+            if actions_enabled:
+                # Find the row under the mouse click
+                mousePoint = self.convertPoint(event.locationInWindow, fromView=None)
+                row = self.rowAtPoint(mousePoint)
+
+                # Ensure the row is selected.
+                self.selectRowIndexes(
+                    NSIndexSet.indexSetWithIndex(row),
+                    byExtendingSelection=False,
                 )
-                secondary_action_item.tag = row
 
+                if refresh_enabled:
+                    popup.addItem(NSMenuItem.separatorItem())
+
+                if self.impl.primary_action_enabled:
+                    primary_action_item = popup.addItemWithTitle(
+                        self.interface._primary_action,
+                        action=SEL("primaryActionOnRow:"),
+                        keyEquivalent="",
+                    )
+                    primary_action_item.tag = row
+
+                if self.impl.secondary_action_enabled:
+                    secondary_action_item = popup.addItemWithTitle(
+                        self.interface._secondary_action,
+                        action=SEL("secondaryActionOnRow:"),
+                        keyEquivalent="",
+                    )
+                    secondary_action_item.tag = row
         else:
             popup = None
 
         # Preserve a Python reference to the popup for testing purposes.
         self.impl._popup = popup
         return popup
+
+    @objc_method
+    def refreshList_(self, menuitem):
+        self.impl.native.startRefresh()
 
     @objc_method
     def primaryActionOnRow_(self, menuitem):
