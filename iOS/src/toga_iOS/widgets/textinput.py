@@ -1,8 +1,10 @@
 from rubicon.objc import (
     SEL,
     CGSize,
+    NSInteger,
     objc_method,
     objc_property,
+    send_message,
 )
 from travertino.size import at_least
 
@@ -18,10 +20,42 @@ from toga_iOS.libs import (
     UIColor,
     UIControlEventEditingChanged,
     UILabel,
+    UITextAutocapitalizationType,
+    UITextAutocorrectionType,
     UITextBorderStyle,
     UITextField,
 )
 from toga_iOS.widgets.base import DismissableWidget
+
+
+# UITextField and UITextView share these text input traits. Rubicon can't set them as
+# properties, so they're set with messages. See Rubicon #96.
+def set_autocorrection_type(native, value):
+    autocorrection = (
+        UITextAutocorrectionType.Default if value else UITextAutocorrectionType.No
+    )
+    send_message(
+        native,
+        "setAutocorrectionType:",
+        autocorrection.value,
+        restype=None,
+        argtypes=[NSInteger],
+    )
+
+
+def set_autocapitalization_type(native, value):
+    autocapitalization = (
+        UITextAutocapitalizationType.Sentences
+        if value
+        else UITextAutocapitalizationType.None_
+    )
+    send_message(
+        native,
+        "setAutocapitalizationType:",
+        autocapitalization.value,
+        restype=None,
+        argtypes=[NSInteger],
+    )
 
 
 class TogaTextField(UITextField):
@@ -127,6 +161,12 @@ class TextInput(DismissableWidget):
 
     def set_placeholder(self, value):
         self.native.placeholder = value
+
+    def set_autocorrect(self, value):
+        set_autocorrection_type(self.native, value)
+
+    def set_autocapitalize(self, value):
+        set_autocapitalization_type(self.native, value)
 
     def get_value(self):
         return str(self.native.text)

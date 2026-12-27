@@ -15,6 +15,14 @@ class MultilineTextInput(Widget):
     def qt_on_change(self):
         self.interface.on_change()
 
+    def set_autocorrect(self, value):
+        # Not implemented yet: Qt's input method hints could provide this.
+        pass
+
+    def set_autocapitalize(self, value):
+        # Not implemented yet: Qt's input method hints could provide this.
+        pass
+
     def get_readonly(self):
         return self.native.isReadOnly()
 

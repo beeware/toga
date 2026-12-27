@@ -50,6 +50,14 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.placeholder = value
 
+    def set_autocorrect(self, value):
+        # Textual has no autocorrect or automatic capitals, so this has no effect.
+        pass
+
+    def set_autocapitalize(self, value):
+        # Textual has no autocorrect or automatic capitals, so this has no effect.
+        pass
+
     def get_value(self):
         return self.native.value
 

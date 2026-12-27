@@ -13,6 +13,8 @@ The input can be provided a placeholder value - this is a value that will be dis
 
 ## Notes
 
+- Spelling correction and automatic capitals only have an effect on iOS and Android; other platforms ignore `autocorrect` and `autocapitalize`.
+    - On Android, turning off `autocorrect` also turns off the keyboard's word suggestions.
 - WinForms does not support the use of partially or fully transparent colors for the MultilineTextInput background. If a color with an alpha value is provided (including `TRANSPARENT`), the alpha channel will be ignored. A `TRANSPARENT` background will be rendered as white.
 
 ## Reference

@@ -59,6 +59,8 @@ class TextInput(Widget):
         on_gain_focus: OnGainFocusHandler | None = None,
         on_lose_focus: OnLoseFocusHandler | None = None,
         validators: Iterable[Callable[[str], str | None]] | None = None,
+        autocorrect: bool = True,
+        autocapitalize: bool = True,
         alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
@@ -80,6 +82,9 @@ class TextInput(Widget):
         :param on_lose_focus: A handler that will be invoked when the widget loses
             input focus.
         :param validators: A list of validators to run on the value of the input.
+        :param autocorrect: Should the platform correct spelling as the user types?
+        :param autocapitalize: Should the platform capitalize the first letter of
+            each sentence?
         :param alt_label: The text that screen readers use to describe the widget.
             See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
@@ -89,6 +94,8 @@ class TextInput(Widget):
 
         self.placeholder = placeholder
         self.readonly = readonly
+        self.autocorrect = autocorrect
+        self.autocapitalize = autocapitalize
 
         # Set the actual value before on_change, because we do not want
         # on_change triggered by it However, we need to prime the handler
@@ -122,6 +129,33 @@ class TextInput(Widget):
     @readonly.setter
     def readonly(self, value: object) -> None:
         self._impl.set_readonly(bool(value))
+
+    @property
+    def autocorrect(self) -> bool:
+        """Should the platform correct spelling as the user types?
+
+        Turn this off for input that isn't made of dictionary words, such as names,
+        codes or acronyms. This only has an effect on iOS and Android.
+        """
+        return self._autocorrect
+
+    @autocorrect.setter
+    def autocorrect(self, value: object) -> None:
+        self._autocorrect = bool(value)
+        self._impl.set_autocorrect(self._autocorrect)
+
+    @property
+    def autocapitalize(self) -> bool:
+        """Should the platform capitalize the first letter of each sentence?
+
+        This only has an effect on iOS and Android.
+        """
+        return self._autocapitalize
+
+    @autocapitalize.setter
+    def autocapitalize(self, value: object) -> None:
+        self._autocapitalize = bool(value)
+        self._impl.set_autocapitalize(self._autocapitalize)
 
     @property
     def placeholder(self) -> str:

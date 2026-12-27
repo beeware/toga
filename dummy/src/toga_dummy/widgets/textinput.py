@@ -17,6 +17,12 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self._set_value("placeholder", value)
 
+    def set_autocorrect(self, value):
+        self._set_value("autocorrect", value)
+
+    def set_autocapitalize(self, value):
+        self._set_value("autocapitalize", value)
+
     def get_value(self):
         return self._get_value("value", "")
 

@@ -184,6 +184,14 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.cell.placeholderString = value
 
+    def set_autocorrect(self, value):
+        # macOS applies the user's system-wide text settings, so this has no effect.
+        pass
+
+    def set_autocapitalize(self, value):
+        # macOS applies the user's system-wide text settings, so this has no effect.
+        pass
+
     def set_text_align(self, value):
         with self.focus_safe():
             self.native.alignment = NSTextAlignment(value)

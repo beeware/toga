@@ -40,6 +40,17 @@ class TextInputProbe(LabelProbe):
         return bool(self.native.getInputType() & InputType.TYPE_TEXT_VARIATION_PASSWORD)
 
     @property
+    def autocorrect(self):
+        input_type = self.native.getInputType()
+        return bool(input_type & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT) and not (
+            input_type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        )
+
+    @property
+    def autocapitalize(self):
+        return bool(self.native.getInputType() & InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+
+    @property
     def placeholder_visible(self):
         return not self.text
 
@@ -57,8 +68,8 @@ class TextInputProbe(LabelProbe):
         # Check if TYPE_TEXT_FLAG_NO_SUGGESTIONS is set in the input type
         input_type = self.native.getInputType()
         if input_type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS:
-            # TYPE_TEXT_FLAG_NO_SUGGESTIONS is set
-            if focusable:
+            # TYPE_TEXT_FLAG_NO_SUGGESTIONS is set. Turning off autocorrect sets it too.
+            if focusable and self.impl._autocorrect:
                 raise ValueError(
                     "TYPE_TEXT_FLAG_NO_SUGGESTIONS is not set on the input."
                 )

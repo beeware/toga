@@ -102,6 +102,15 @@ class MultilineTextInput(Widget):
         # Wait until the text change is fully completed
         self.flush_gtk_events()
 
+    def set_autocorrect(self, value):
+        # GTK's input hints have no autocorrect setting, so this has no effect.
+        pass
+
+    def set_autocapitalize(self, value):
+        # Not implemented yet: GTK's UPPERCASE_SENTENCES input hint could provide
+        # this.
+        pass
+
     def get_readonly(self):
         return not self.native_textview.get_property("editable")
 

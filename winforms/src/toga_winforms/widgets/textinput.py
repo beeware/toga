@@ -55,6 +55,15 @@ class TextInput(Widget):
             placeholder_address,
         )
 
+    def set_autocorrect(self, value):
+        # WinForms text boxes have no autocorrect setting, so this has no effect.
+        pass
+
+    def set_autocapitalize(self, value):
+        # WinForms text boxes have no capitalization setting, so this has no
+        # effect.
+        pass
+
     def get_value(self):
         return self.native.Text
 

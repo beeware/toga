@@ -20,6 +20,10 @@ def test_widget_created(widget):
     assert widget.placeholder == ""
     assert widget.value == ""
     assert widget._on_change._raw is None
+    assert widget.autocorrect
+    assert attribute_value(widget, "autocorrect") is True
+    assert widget.autocapitalize
+    assert attribute_value(widget, "autocapitalize") is True
 
 
 def test_create_with_values():
@@ -31,6 +35,8 @@ def test_create_with_values():
         placeholder="A placeholder",
         readonly=True,
         on_change=on_change,
+        autocorrect=False,
+        autocapitalize=False,
         alt_label="A description",
         # A style property
         width=256,
@@ -43,6 +49,10 @@ def test_create_with_values():
     assert widget.placeholder == "A placeholder"
     assert widget.value == "Some text"
     assert widget._on_change._raw == on_change
+    assert not widget.autocorrect
+    assert attribute_value(widget, "autocorrect") is False
+    assert not widget.autocapitalize
+    assert attribute_value(widget, "autocapitalize") is False
     assert widget.alt_label == "A description"
     assert widget.style.width == 256
 

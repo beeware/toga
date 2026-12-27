@@ -33,6 +33,14 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.placeholder = value
 
+    def set_autocorrect(self, value):
+        # Not implemented yet: HTML's autocorrect attribute could provide this.
+        pass
+
+    def set_autocapitalize(self, value):
+        # Not implemented yet: HTML's autocapitalize attribute could provide this.
+        pass
+
     def get_value(self):
         return self.native.value
 

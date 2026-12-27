@@ -100,6 +100,9 @@ class TextInput(TextViewWidget):
         self.native = TextInputEditText(self.native_layout.getContext())
         self.native.setInputType(input_type)
         self.cache_textview_defaults()
+        # set_readonly needs to know whether autocorrect is on. NumberInput, whose
+        # interface has no autocorrect property, keeps this default.
+        self._autocorrect = True
 
         self.native.addTextChangedListener(TogaTextWatcher(self))
         self.native.setOnKeyListener(TogaKeyListener(self))
@@ -128,19 +131,35 @@ class TextInput(TextViewWidget):
         if readonly:
             # Implicitly calls setFocusableInTouchMode(False)
             self.native.setFocusable(False)
-            # Add TYPE_TEXT_FLAG_NO_SUGGESTIONS to the input type to disable suggestions
-            input_type = (
-                self.native.getInputType() | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            )
-            self.native.setInputType(input_type)
         else:
             # Implicitly calls setFocusable(True)
             self.native.setFocusableInTouchMode(True)
-            # Remove TYPE_TEXT_FLAG_NO_SUGGESTIONS to enable suggestions
-            input_type = (
-                self.native.getInputType() & ~InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            )
-            self.native.setInputType(input_type)
+        self._set_no_suggestions()
+
+    def set_autocorrect(self, value):
+        self._autocorrect = value
+        self._set_input_flag(InputType.TYPE_TEXT_FLAG_AUTO_CORRECT, value)
+        self._set_no_suggestions()
+
+    def set_autocapitalize(self, value):
+        self._set_input_flag(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, value)
+
+    def _set_no_suggestions(self):
+        # Turn off suggestions in read-only inputs, and when autocorrect is off.
+        # Android's own keyboard corrects multi-line inputs even without
+        # TYPE_TEXT_FLAG_AUTO_CORRECT, and this flag is the only way to stop it.
+        self._set_input_flag(
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            self.get_readonly() or not self._autocorrect,
+        )
+
+    def _set_input_flag(self, flag, value):
+        input_type = self.native.getInputType()
+        input_type = (input_type | flag) if value else (input_type & ~flag)
+        # Setting the input type of a password input resets its typeface.
+        typeface = self.native.getTypeface()
+        self.native.setInputType(input_type)
+        self.native.setTypeface(typeface)
 
     def get_placeholder(self):
         return str(self.native.getHint())

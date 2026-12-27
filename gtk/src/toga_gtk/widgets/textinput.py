@@ -79,6 +79,15 @@ class TextInput(Widget):
     def set_placeholder(self, value):
         self.native.set_placeholder_text(value)
 
+    def set_autocorrect(self, value):
+        # GTK's input hints have no autocorrect setting, so this has no effect.
+        pass
+
+    def set_autocapitalize(self, value):
+        # Not implemented yet: GTK's UPPERCASE_SENTENCES input hint could provide
+        # this.
+        pass
+
     def set_text_align(self, value):
         xalign, _justify = gtk_text_align(value)
         self.native.set_alignment(
