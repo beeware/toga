@@ -4,7 +4,7 @@ from travertino.size import at_least
 
 from toga.types import LatLng
 
-from ..libs import GLib, WebKit2
+from ..libs import GTK_VERSION, GLib, WebKit2, check_webkit_sandbox
 from .base import Widget
 
 MAPVIEW_HTML_CONTENT = """<!DOCTYPE html>
@@ -76,6 +76,9 @@ class MapView(Widget):
                 "mapview/#mapview-system-requires "
                 "for details."
             )
+
+        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3  # pragma: no branch
+            check_webkit_sandbox("mapview")
 
         self.native = WebKit2.WebView()
 
