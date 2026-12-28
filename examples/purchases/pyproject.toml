@@ -1,0 +1,48 @@
+[build-system]
+requires = ["briefcase"]
+
+[tool.briefcase]
+project_name = "purchases"
+# Android can only sell products that belong to an app in your own Play Console account.
+# To test there, change this to a bundle of your own.
+bundle = "org.beeware.toga.examples"
+version = "0.0.1"
+url = "https://beeware.org"
+license = "BSD-3-Clause"
+license-files = [
+    "LICENSE",
+]
+authors = [
+    { name="Tiberius Yak", email="tiberius@beeware.org" }
+]
+
+# Toga only supports purchases on iOS and Android.
+[tool.briefcase.app.purchases]
+formal_name = "Purchases Demo"
+description = "Purchases test app"
+sources = ["purchases"]
+requires = [
+    "../../travertino",
+    "../../core",
+]
+
+[tool.briefcase.app.purchases.iOS]
+requires = [
+    "../../iOS",
+]
+
+# Purchases need a Swift class that Briefcase's default iOS template doesn't include.
+template = "https://github.com/kattni/briefcase-iOS-Xcode-template"
+template_branch = "alarms"
+
+[tool.briefcase.app.purchases.android]
+requires = [
+    "../../android",
+]
+
+base_theme = "Theme.Material3.DayNight"
+
+build_gradle_dependencies = [
+    "com.google.android.material:material:1.13.0",
+    "com.android.billingclient:billing:9.2.1",
+]

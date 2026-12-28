@@ -1,0 +1,34 @@
+{
+  "identifier" : "5B1E0A47",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "2C9D7F31",
+      "localizations" : [
+        {
+          "description" : "See your past entries.",
+          "displayName" : "History",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "history",
+      "referenceName" : "History",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
