@@ -20,7 +20,7 @@ class MyApp(toga.App):
             notification=toga.Notification("Tea", "Your tea is ready."),
         )
 
-    def tea_ready(self, alarm, *, delivery, **kwargs):
+    def tea_ready(self, service, alarm, *, delivery, **kwargs):
         self.main_window.title = "Tea is ready"
 ```
 

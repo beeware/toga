@@ -16,7 +16,7 @@ if toga.platform.current_platform not in {"iOS", "android"}:
 calls = []
 
 
-def handler(alarm, *, delivery, **kwargs):
+def handler(service, alarm, *, delivery, **kwargs):
     calls.append((alarm.id, delivery))
 
 

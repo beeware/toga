@@ -65,10 +65,11 @@ class Notification:
 
 class OnAlarmHandler(Protocol):
     def __call__(
-        self, alarm: Alarm, *, delivery: AlarmDelivery, **kwargs: Any
+        self, service: Alarms, alarm: Alarm, *, delivery: AlarmDelivery, **kwargs: Any
     ) -> object:
         """A handler to invoke when an alarm comes due.
 
+        :param service: The alarms service that the alarm belongs to.
         :param alarm: The alarm that came due.
         :param delivery: How the alarm reached the handler.
         :param kwargs: Ensures compatibility with arguments added in future versions.
@@ -449,7 +450,9 @@ class Alarms:
 
     async def _call_handler(self, alarm: Alarm, delivery: AlarmDelivery) -> None:
         try:
-            result = wrapped_handler(alarm, self._handler(alarm))(delivery=delivery)
+            result = wrapped_handler(self, self._handler(alarm))(
+                alarm=alarm, delivery=delivery
+            )
             if inspect.isawaitable(result):
                 await result
         finally:
