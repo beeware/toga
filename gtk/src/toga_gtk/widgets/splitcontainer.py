@@ -9,15 +9,34 @@ from ..container import TogaContainer
 from ..libs import GTK_VERSION, Gtk
 from .base import Widget
 
+if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
+
+    class TogaPaned(Gtk.Paned):
+        """A Gtk.Paned that reports its allocations.
+
+        GTK4 has no size-allocate signal, so the virtual method must be overridden.
+        """
+
+        def __init__(self, on_allocate):
+            super().__init__()
+            self._on_allocate = on_allocate
+
+        def do_size_allocate(self, width, height, baseline):
+            Gtk.Paned.do_size_allocate(self, width, height, baseline)
+            self._on_allocate(width, height)
+
+else:  # pragma: no-cover-if-gtk4
+    pass
+
 
 class SplitContainer(Widget):
     def create(self):
-        self.native = Gtk.Paned()
-        self.native.set_wide_handle(True)
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+            self.native = Gtk.Paned()
             self.native.connect("size-allocate", self.gtk_on_size_allocate)
         else:  # pragma: no-cover-if-gtk3
-            self._split_tick = None
+            self.native = TogaPaned(WeakrefCallable(self.apply_split))
+        self.native.set_wide_handle(True)
 
         self.sub_containers = [TogaContainer(), TogaContainer()]
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
@@ -31,15 +50,8 @@ class SplitContainer(Widget):
 
         self._split_proportion = 0.5
 
-    def gtk_on_size_allocate(self, widget, allocation):
+    def gtk_on_size_allocate(self, widget, allocation):  # pragma: no-cover-if-gtk4
         self.apply_split(allocation.width, allocation.height)
-
-    def gtk_on_tick(self, widget, frame_clock):  # pragma: no-cover-if-gtk3
-        self.apply_split(widget.get_width(), widget.get_height())
-        if self._split_proportion is None:
-            self._split_tick = None
-            return False
-        return True
 
     def apply_split(self, width, height):
         # If we've got a pending split to apply, set the split position.
@@ -76,14 +88,6 @@ class SplitContainer(Widget):
         # because GTK requires a pixel position, and the widget isn't visible yet. So -
         # store the split; and when we do our first layout, apply that proportion.
         self._split_proportion = flex[0] / sum(flex)
-        if (
-            GTK_VERSION >= (4, 0, 0) and self._split_tick is None
-        ):  # pragma: no-cover-if-gtk3
-            # GTK4 has no size-allocate signal. Wait for a frame with a useful
-            # allocation, then remove the callback so user resizing stays native.
-            self._split_tick = self.native.add_tick_callback(
-                WeakrefCallable(self.gtk_on_tick)
-            )
 
     def get_direction(self):
         if self.native.get_orientation() == Gtk.Orientation.HORIZONTAL:
