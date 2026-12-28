@@ -809,6 +809,11 @@ NSCompositingOperationColor = 27
 NSCompositingOperationLuminosity = 28
 
 ######################################################################
+# NSWorkspace.h
+NSWorkspace = ObjCClass("NSWorkspace")
+NSWorkspace.declare_class_property("sharedWorkspace")
+
+######################################################################
 # NSDatePickerCell.h
 
 

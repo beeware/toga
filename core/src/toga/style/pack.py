@@ -47,7 +47,6 @@ from toga.fonts import (
     SYSTEM_DEFAULT_FONTS,
 )
 
-from .compat import _alignment_property
 from .layout import PackLogic
 
 NOT_PROVIDED = object()
@@ -110,6 +109,11 @@ class Pack(PackLogic):
     **Default value:** `"start"`
 
     **Aliases:** `vertical_align_items` in a row, `horizontal_align_items` in a column
+
+    When a column has an explicit width, `align_items` aligns its children within that
+    width. For a row, an explicit height defines the alignment space. This applies
+    regardless of the parent box's direction, and each child's margins are included
+    when positioning it.
 
     A row's cross axis is vertical, so `"start"` aligns children to the top, while
     `"end"` aligns them to the bottom. For columns, `"start"` is on the left if
@@ -314,6 +318,9 @@ class Pack(PackLogic):
 
     **Default value:** `-1`; will use the system default size. This is also stored as a
     constant named `SYSTEM_DEFAULT_FONT_SIZE`.
+
+    **Note:** On iOS and Android, font sizes are scaled to follow the user's preferred
+    text size setting.
     """
     font: (
         tuple[int, list[str] | str]
@@ -355,25 +362,3 @@ class Pack(PackLogic):
     vertical_align_items: str | None = aliased_property(
         source={Condition(direction=ROW): "align_items"}
     )
-
-    ######################################################################
-    # 2024-12: Backwards compatibility for Toga < 0.5.0
-    ######################################################################
-
-    padding: (
-        int
-        | tuple[int]
-        | tuple[int, int]
-        | tuple[int, int, int]
-        | tuple[int, int, int, int]
-    ) = aliased_property(source="margin", deprecated=True)
-    padding_top: int = aliased_property(source="margin_top", deprecated=True)
-    padding_right: int = aliased_property(source="margin_right", deprecated=True)
-    padding_bottom: int = aliased_property(source="margin_bottom", deprecated=True)
-    padding_left: int = aliased_property(source="margin_left", deprecated=True)
-
-    alignment: str | None = _alignment_property(TOP, RIGHT, BOTTOM, LEFT, CENTER)
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################

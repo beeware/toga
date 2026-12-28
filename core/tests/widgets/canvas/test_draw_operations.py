@@ -6,7 +6,7 @@ from toga.colors import REBECCAPURPLE, rgb
 from toga.constants import Baseline, FillRule
 from toga.fonts import SYSTEM, SYSTEM_DEFAULT_FONT_SIZE, Font
 from toga.images import Image
-from toga.widgets.canvas import Arc, Ellipse, Fill, Stroke
+from toga.widgets.canvas import Fill, Stroke
 from toga.widgets.canvas.drawingaction import color_property
 from toga_dummy.utils import assert_action_not_performed, assert_action_performed
 
@@ -1040,61 +1040,3 @@ def test_draw_image(app, widget, kwargs, instructions, args_repr, draw_attrs):
     assert draw_op.y == draw_attrs["y"]
     assert draw_op.width == draw_attrs["width"]
     assert draw_op.height == draw_attrs["height"]
-
-
-@pytest.mark.parametrize("value", [True, False])
-def test_anticlockwise_deprecated(widget, value):
-    """The 'anticlockwise' parameter is deprecated."""
-    match = (
-        r"Parameter 'anticlockwise' is deprecated\. Use 'counterclockwise' instead\."
-    )
-
-    with pytest.warns(DeprecationWarning, match=match):
-        widget.arc(x=0, y=0, radius=10, anticlockwise=value)
-
-    with pytest.warns(DeprecationWarning, match=match):
-        Arc(x=0, y=0, radius=10, anticlockwise=value)
-
-    with pytest.warns(DeprecationWarning, match=match):
-        widget.ellipse(x=0, y=0, radiusx=10, radiusy=10, anticlockwise=value)
-
-    with pytest.warns(DeprecationWarning, match=match):
-        Ellipse(x=0, y=0, radiusx=10, radiusy=10, anticlockwise=value)
-
-
-@pytest.mark.parametrize("anti", [True, False])
-@pytest.mark.parametrize("counter", [True, False])
-def test_anticlockwise_invalid(widget, anti, counter):
-    """Providing both 'anticlockwise' and 'counterclockwise' raises a TypeError.
-
-    Theoretically we should be able to proceed with the drawing operation (and only
-    issue a deprecation warning) if the two values supplied agree, but truthy/falsey
-    values could cause confusing errors.
-    """
-    match = r"Received both 'anticlockwise' and 'counterclockwise' arguments"
-
-    with pytest.raises(TypeError, match=match):
-        widget.arc(x=0, y=0, radius=10, anticlockwise=anti, counterclockwise=counter)
-
-    with pytest.raises(TypeError, match=match):
-        Arc(x=0, y=0, radius=10, anticlockwise=anti, counterclockwise=counter)
-
-    with pytest.raises(TypeError, match=match):
-        widget.ellipse(
-            x=0,
-            y=0,
-            radiusx=10,
-            radiusy=10,
-            anticlockwise=anti,
-            counterclockwise=counter,
-        )
-
-    with pytest.raises(TypeError, match=match):
-        Ellipse(
-            x=0,
-            y=0,
-            radiusx=10,
-            radiusy=10,
-            anticlockwise=anti,
-            counterclockwise=counter,
-        )

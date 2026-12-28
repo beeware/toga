@@ -40,6 +40,7 @@ def test_create_from_toga_image(app):
     widget = toga.ImageView(
         id="foobar",
         image=image,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -53,6 +54,7 @@ def test_create_from_toga_image(app):
     # Image attributes are set
     assert widget.id == "foobar"
     assert widget.image == image
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
 

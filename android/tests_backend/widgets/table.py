@@ -26,6 +26,9 @@ class TableProbe(SimpleProbe):
             count -= 1
         return count
 
+    def change_table_style(self):
+        pytest.xfail("Table style can't be changed on Android")
+
     @property
     def column_count(self):
         return self._row_view(HEADER).getChildCount()

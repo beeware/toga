@@ -26,6 +26,7 @@ def test_divider_created_explicit(direction):
     divider = toga.Divider(
         id="foobar",
         direction=direction,
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -38,6 +39,7 @@ def test_divider_created_explicit(direction):
     assert divider.direction == direction
 
     assert divider.id == "foobar"
+    assert divider.alt_label == "A description"
     assert divider.style.width == 256
 
 

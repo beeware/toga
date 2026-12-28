@@ -53,6 +53,20 @@ class Box(Widget):
     def focus(self) -> None:
         """No-op; Box cannot accept input focus."""
 
+    @property
+    def alt_label(self) -> None:
+        """The text that screen readers and other assistive technology use to describe
+        the widget.
+
+        Box widgets don't support alt labels; this property will always return None; any
+        attempt to modify it will be ignored.
+        """
+        return None
+
+    @alt_label.setter
+    def alt_label(self, value: object) -> None:
+        pass
+
 
 def Row(*args, **kwargs):
     """Shorthand for [`Box`][toga.Box] with its

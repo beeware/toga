@@ -24,7 +24,7 @@ $ pip install travertino
 Then in your python code, import and use it:
 
 ```python
->>> from travertino.colors import color, rgb
+>>> from travertino.colors import Color, rgb
 
 # Define a new color as an RGB triple
 >>> red = rgb(0xff, 0x00, 0x00)

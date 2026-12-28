@@ -65,4 +65,5 @@ def widget(
         on_alt_press=on_alt_press_handler,
         on_alt_release=on_alt_release_handler,
         on_alt_drag=on_alt_drag_handler,
+        alt_label="A description",
     )

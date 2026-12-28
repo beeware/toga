@@ -21,3 +21,6 @@ class ButtonProbe(SimpleProbe):
     async def press(self):
         self.native.press()
         await self.redraw("Button should be pressed")
+
+    def assert_disabled_colors(self):
+        pytest.skip("Disabled button colors are not verified on Textual")

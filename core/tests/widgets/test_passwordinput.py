@@ -39,6 +39,7 @@ def test_create_with_values():
         on_gain_focus=on_gain_focus,
         on_lose_focus=on_lose_focus,
         validators=[validator1, validator2],
+        alt_label="A description",
         # A style property
         width=256,
     )
@@ -54,6 +55,7 @@ def test_create_with_values():
     assert widget._on_gain_focus._raw == on_gain_focus
     assert widget._on_lose_focus._raw == on_lose_focus
     assert widget.validators == [validator1, validator2]
+    assert widget.alt_label == "A description"
     assert widget.style.width == 256
 
     # Validators have been invoked with the initial text
