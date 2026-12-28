@@ -112,3 +112,7 @@ class NSCalendarUnit(IntFlag):
 
 
 NSDateComponents = ObjCClass("NSDateComponents")
+
+######################################################################
+# NSTimeZone.h
+NSTimeZone = ObjCClass("NSTimeZone")

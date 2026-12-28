@@ -111,6 +111,12 @@ requires = [
     "std-nslog~=1.0.0",
 ]
 
+# Alarms need a Swift class that Briefcase's default iOS template doesn't include.
+template = "https://github.com/kattni/briefcase-iOS-Xcode-template"
+template_branch = "alarms"
+
+info.NSAlarmKitUsageDescription = "The testbed needs to exercise alarms"
+
 [tool.briefcase.app.testbed.android]
 test_sources = [
     "../android/tests_backend",
@@ -118,6 +124,10 @@ test_sources = [
 requires = [
     "../android",
 ]
+
+# Alarms need receivers that Briefcase's default Android template doesn't include.
+template = "https://github.com/kattni/briefcase-android-gradle-template"
+template_branch = "alarms"
 
 base_theme = "Theme.Material3.DayNight"
 
