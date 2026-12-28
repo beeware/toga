@@ -3,7 +3,7 @@ import html
 from travertino.size import at_least
 
 from toga.handlers import WeakrefCallable
-from toga_gtk.libs import GTK_VERSION, Gdk, Gio, Gtk, Pango
+from toga_gtk.libs import GTK_VERSION, Gdk, Gio, GObject, Gtk, Pango
 
 from .base import Widget
 
@@ -156,6 +156,17 @@ class DetailedList(Widget):
 
             # Add the refresh button to the revealer
             self.native_revealer.add(self.native_refresh_button)
+            self.native_refresh_button.show()
+
+            # The revealer blocks clicks on the rows behind it, even when the button
+            # isn't revealed; so hide the revealer once the button has faded out.
+            self.native_revealer.set_no_show_all(True)
+            self.native_revealer.bind_property(
+                "child-revealed",
+                self.native_revealer,
+                "visible",
+                GObject.BindingFlags.SYNC_CREATE,
+            )
         else:  # pragma: no-cover-if-gtk3
             pass
 
@@ -341,6 +352,9 @@ class DetailedList(Widget):
         show_refresh = self.refresh_enabled and (
             self.native_vadj.get_value() == self.native_vadj.get_lower()
         )
+        if show_refresh:
+            # The revealer must be visible for the button to fade in.
+            self.native_revealer.set_visible(True)
         self.native_revealer.set_reveal_child(show_refresh)
 
     def set_alt_label(self, value):
