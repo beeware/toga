@@ -108,6 +108,20 @@ async def test_saved_copy(app, reported):
     assert not app.purchases.owns("history")
 
 
+async def test_buy_two_products(app, reported):
+    """Only one product can be bought at a time."""
+    first = app.purchases.buy("history")
+    EventLog.reset()
+    failed = toga.Purchase(None, "themes", PurchaseStatus.FAILED, None)
+
+    assert await app.purchases.buy("themes") == failed
+
+    assert_action_not_performed(app.purchases, "buy")
+    assert reported == [failed]
+    app.purchases._impl.simulate_updated(HISTORY)
+    assert await first == HISTORY
+
+
 async def test_refund(app, reported):
     """A refund can be reported, and reversed, while the app is running."""
     app.purchases._impl.simulate_updated(HISTORY)

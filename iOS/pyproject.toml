@@ -74,6 +74,7 @@ Location = "toga_iOS.hardware.location:Location"
 
 # Services
 Alarms = "toga_iOS.services.alarms:Alarms"
+Purchases = "toga_iOS.services.purchases:Purchases"
 
 # Status Icons
 MenuStatusIcon = "toga_iOS.statusicons:MenuStatusIcon"

@@ -233,11 +233,6 @@ class Purchases:
         self._query_product(product_id, found, result.set_exception)
 
     def buy(self, product_id):
-        if self._buying is not None:
-            # The Play Store can only show one purchase screen at a time.
-            self._not_bought(product_id, PurchaseStatus.FAILED)
-            return
-
         def found(details):
             product = (
                 BillingFlowParams.ProductDetailsParams.newBuilder()

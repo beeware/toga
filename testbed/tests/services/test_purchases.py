@@ -7,8 +7,10 @@ import pytest
 import toga
 from toga.constants import PurchaseStatus
 
-if toga.platform.current_platform != "android":
-    pytest.skip("Purchases are only implemented on Android", allow_module_level=True)
+if toga.platform.current_platform not in {"android", "iOS"}:
+    pytest.skip(
+        "Purchases aren't implemented on this platform", allow_module_level=True
+    )
 
 HISTORY = toga.Product("history", "History", "See past entries.", "$4.99")
 DATE = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
@@ -145,12 +147,20 @@ async def test_product(app, purchases_probe):
 
 
 async def test_restore(app, purchases_probe):
-    """Purchases can be restored."""
+    """Purchases can be restored, and are confirmed even if they're already saved."""
     purchases_probe.own("history", DATE)
-
     await app.purchases.restore()
-
     assert app.purchases.owns("history")
+
+    # The app starts again, before the store was told about the first confirmation.
+    del app._purchases
+    purchases_probe.own("history", DATE)
+    await app.purchases.restore()
+    await purchases_probe.redraw(
+        "Purchase has been confirmed",
+        wait_for=lambda: purchases_probe.is_confirmed("history"),
+    )
+    assert purchases_probe.is_confirmed("history")
 
 
 @pytest.mark.parametrize("stage", ["connect", "query"])

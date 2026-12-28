@@ -146,7 +146,8 @@ class Purchases:
 
         [`on_purchase`][toga.services.purchases.Purchases.on_purchase] is also called
         with the result. If the user is already being asked to buy the product, this
-        waits for that answer, instead of asking again.
+        waits for that answer, instead of asking again. If they're being asked to buy a
+        different product, the purchase fails.
 
         **This is an asynchronous method**. If you invoke this method in synchronous
         context, it will start the process of buying the product, but will return
@@ -161,9 +162,14 @@ class Purchases:
         if product_id in self._buying:
             return self._buying[product_id]
 
+        busy = bool(self._buying)
         result = PurchaseResult()
         self._buying[product_id] = result
-        self._impl.buy(product_id)
+        if busy:
+            # A store can only show one purchase screen at a time.
+            self._updated(Purchase(None, product_id, PurchaseStatus.FAILED, None))
+        else:
+            self._impl.buy(product_id)
         return result
 
     def restore(self) -> RestoreResult:

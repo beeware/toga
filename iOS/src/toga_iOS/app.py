@@ -45,6 +45,10 @@ class PythonSceneDelegate(UIResponder, protocols=(UIWindowSceneDelegate,)):
         alarms._became_active()
         alarms._impl.top_up()
 
+        # Don't create the purchases service here, because most apps don't use it.
+        if hasattr(App.app.interface, "_purchases"):
+            App.app.interface.purchases._impl.refresh()
+
     @objc_method
     def sceneWillResignActive_(self, scene) -> None:
         print("Scene about to leave foreground.", flush=True)

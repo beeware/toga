@@ -375,6 +375,5 @@ Services:
       - gtk
       - qt
       - winforms
-      - iOS
       - web
       - textual
