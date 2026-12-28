@@ -8,10 +8,8 @@ class ImageViewProbe(SimpleProbe):
 
     @property
     def preserve_aspect_ratio(self):
-        if GTK_VERSION >= (4, 8, 0):
+        if GTK_VERSION >= (4, 0, 0):
             return self.native.get_content_fit() == Gtk.ContentFit.CONTAIN
-        elif GTK_VERSION >= (4, 0, 0):
-            return self.native.get_keep_aspect_ratio()
         else:
             return self.impl._aspect_ratio is not None
 

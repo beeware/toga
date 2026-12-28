@@ -1,6 +1,6 @@
 from toga.widgets.imageview import rehint_imageview
 
-from ..libs import GTK_VERSION, Gdk, GdkPixbuf, GLib, Gtk
+from ..libs import GTK_VERSION, Gdk, GdkPixbuf, Gtk
 from .base import Widget
 
 
@@ -29,7 +29,7 @@ class ImageView(Widget):
                         Gdk.MemoryFormat.R8G8B8A8
                         if pixbuf.get_has_alpha()
                         else Gdk.MemoryFormat.R8G8B8,
-                        GLib.Bytes.new(pixbuf.get_pixels()),
+                        pixbuf.read_pixel_bytes(),
                         pixbuf.get_rowstride(),
                     )
                 )
@@ -80,11 +80,9 @@ class ImageView(Widget):
         )
         self.interface.intrinsic.width = width
         self.interface.intrinsic.height = height
-        if GTK_VERSION >= (4, 8, 0):  # pragma: no-cover-if-gtk3
+        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3  # pragma: no branch
             self.native.set_content_fit(
                 Gtk.ContentFit.CONTAIN
                 if self._aspect_ratio is not None
                 else Gtk.ContentFit.FILL
             )
-        elif GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3
-            self.native.set_keep_aspect_ratio(self._aspect_ratio is not None)
