@@ -52,13 +52,13 @@ class DetailedListProbe(SimpleProbe):
 
     @property
     def max_scroll_position(self):
-        max_value = self.scroll_limit - int(
-            self.native.bounds.size.height - self.native.safeAreaInsets.bottom
-        )
+        insets = self.native.adjustedContentInset
+        visible_height = self.native.bounds.size.height - insets.top - insets.bottom
         # The max value is dependent on the device. Devices have a safe area and
         # the UITableView has logic upon scrolling to dodge the conflicting
-        # regions which include the app switching bar and the rounded corners.
-        return max(0, max_value)
+        # regions which include the app or navigation bars and the rounded
+        # corners.
+        return max(0, int(self.native.contentSize.height - visible_height))
 
     @property
     def scroll_limit(self):
@@ -66,7 +66,7 @@ class DetailedListProbe(SimpleProbe):
 
     @property
     def scroll_position(self):
-        return int(self.native.contentOffset.y)
+        return int(self.native.contentOffset.y + self.native.adjustedContentInset.top)
 
     @property
     def color(self):
