@@ -3,6 +3,7 @@ import importlib.metadata
 import signal
 import sys
 import webbrowser
+from contextlib import suppress
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -824,6 +825,25 @@ async def test_startup_subclass():
 
     # 3 menu items have been created
     assert app._impl.n_menu_items == 3
+
+
+@pytest.mark.parametrize("error", [RuntimeError("Startup failed"), SystemExit(3)])
+async def test_startup_error(error):
+    """If startup raises an error, the app exits, and main_loop raises the error."""
+    apps = []
+
+    class SubclassedApp(toga.App):
+        def startup(self):
+            apps.append(self)
+            raise error
+
+    with suppress(RuntimeError):
+        SubclassedApp(formal_name="Test App", app_id="org.example.test")
+
+    assert_action_performed(apps[0], "exit")
+    with pytest.raises(type(error)) as exc_info:
+        apps[0].main_loop()
+    assert exc_info.value is error
 
 
 async def test_startup_subclass_no_main_window():
