@@ -332,8 +332,8 @@ class App:
         else:
             self.on_exit = simple_handler(self.on_exit)
 
-        # Alarm and push handlers take the alarm or message as their first argument,
-        # so they don't need wrapping.
+        # The alarms and push services wrap these handlers when they call them, so they
+        # don't need wrapping here.
         if on_alarm:
             self.on_alarm = on_alarm
         if on_push:
@@ -1012,7 +1012,12 @@ class App:
         print(f"Alarm {alarm.id!r} delivered ({delivery.name})")
 
     def on_push(
-        self, message: PushMessage, *, delivery: PushDelivery, **kwargs: Any
+        self,
+        service: Push,
+        message: PushMessage,
+        *,
+        delivery: PushDelivery,
+        **kwargs: Any,
     ) -> object:
         """The event handler that will be invoked when a push message reaches the app.
 
@@ -1020,6 +1025,7 @@ class App:
 
         If necessary, the overridden method can be defined as an `async` coroutine.
 
+        :param service: The push service that received the message.
         :param message: The push message.
         :param delivery: How the message reached the app.
         :param kwargs: Ensures compatibility with arguments added in future versions.

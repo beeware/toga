@@ -29,10 +29,16 @@ class PushMessage:
 
 class OnPushHandler(Protocol):
     def __call__(
-        self, message: PushMessage, *, delivery: PushDelivery, **kwargs: Any
+        self,
+        service: Push,
+        message: PushMessage,
+        *,
+        delivery: PushDelivery,
+        **kwargs: Any,
     ) -> object:
         """A handler to invoke when a push message reaches the app.
 
+        :param service: The push service that received the message.
         :param message: The push message.
         :param delivery: How the message reached the app.
         :param kwargs: Ensures compatibility with arguments added in future versions.
@@ -114,4 +120,4 @@ class Push:
 
     def _received(self, message: PushMessage, delivery: PushDelivery) -> None:
         """A push message has reached the app."""
-        wrapped_handler(message, self.app.on_push)(delivery=delivery)
+        wrapped_handler(self, self.app.on_push)(message=message, delivery=delivery)

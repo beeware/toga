@@ -53,10 +53,12 @@ async def test_constructor_handler(monkeypatch, tmp_path):
         "Test App",
         "org.beeware.toga.test-app",
         startup=lambda app: toga.Box(),
-        on_push=lambda message, **kwargs: received.append((message, kwargs)),
+        on_push=lambda service, **kwargs: received.append((service, kwargs)),
     )
     message = toga.PushMessage(toga.Notification("Hello"), {"chat": "42"})
 
     app.push._impl.simulate_received(message, PushDelivery.ACTIVATED)
 
-    assert received == [(message, {"delivery": PushDelivery.ACTIVATED})]
+    assert received == [
+        (app.push, {"message": message, "delivery": PushDelivery.ACTIVATED})
+    ]

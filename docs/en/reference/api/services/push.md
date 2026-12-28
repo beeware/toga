@@ -18,7 +18,7 @@ class MyApp(toga.App):
         token = await self.push.register()
         await send_token_to_my_server(current_platform, token)
 
-    def on_push(self, message, *, delivery, **kwargs):
+    def on_push(self, service, message, *, delivery, **kwargs):
         if chat_id := message.data.get("chat_id"):
             self.open_chat(chat_id)
 ```
