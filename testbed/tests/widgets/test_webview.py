@@ -1,4 +1,5 @@
 import asyncio
+import os
 from asyncio import wait_for
 from contextlib import nullcontext
 from http.cookiejar import CookieJar
@@ -136,6 +137,23 @@ async def widget(on_load):
 
 
 test_cleanup = build_cleanup_test(toga.WebView, xfail_backends=("toga_gtk",))
+
+
+@pytest.mark.skipif(
+    toga.backend != "toga_gtk" or os.getenv("TOGA_GTK") != "4",
+    reason="Only WebKitGTK on GTK4 requires a sandbox",
+)
+async def test_sandbox_failure(monkeypatch, tmp_path):
+    """If WebKitGTK can't start its sandbox, an error is raised."""
+    # Use a version of bubblewrap that always fails.
+    bwrap = tmp_path / "bwrap"
+    bwrap.write_text("#!/bin/sh\nexit 1\n")
+    bwrap.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.delenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", raising=False)
+
+    with pytest.raises(RuntimeError, match=r"WebKitGTK can't start its sandbox"):
+        toga.WebView()
 
 
 @pytest.mark.flaky(retries=5, delay=1)

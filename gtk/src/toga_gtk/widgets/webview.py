@@ -5,7 +5,7 @@ from travertino.size import at_least
 
 from toga.widgets.webview import CookiesResult, JavaScriptResult
 
-from ..libs import GLib, WebKit2
+from ..libs import GTK_VERSION, GLib, WebKit2, check_webkit_sandbox
 from .base import Widget
 
 
@@ -22,6 +22,9 @@ class WebView(Widget):
                 "https://toga.beeware.org/en/stable/reference/api/widgets/webview/"
                 "#webview-system-requires for details."
             )
+
+        if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3  # pragma: no branch
+            check_webkit_sandbox("webview")
 
         # Access to SharedArrayBuffer is restricted by WebKit for security
         # reasons. Although access *should* be determined by the serving page,

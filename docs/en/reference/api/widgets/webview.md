@@ -30,7 +30,7 @@ webview.set_content("https://example.com", "<html>...</html>")
 
     For GTK 4, with or without libadwaita, WebView requires WebKitGTK's 6.0 API. This is provided by `gir1.2-webkit-6.0` on Ubuntu/Debian, and `webkitgtk6.0` on Fedora; for other distributions, consult your distribution's platform documentation.
 
-    WebKitGTK's 6.0 API always runs web content in a sandbox. On Ubuntu 24.04, AppArmor stops this sandbox from starting, so the app crashes when the first WebView is created. To avoid this, either give your app an [AppArmor profile that allows user namespaces](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces), or set the `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1` environment variable to turn the sandbox off.
+    WebKitGTK's 6.0 API always runs web content in a sandbox. On Ubuntu 24.04, AppArmor stops this sandbox from starting, so creating a WebView raises an error. To avoid this, either give your app an [AppArmor profile that allows user namespaces](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces), or set the `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1` environment variable to turn the sandbox off.
 
 ## Notes
 
