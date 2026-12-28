@@ -118,3 +118,71 @@ class WindowState(Enum):
 DECORATIVE = sentinel("DECORATIVE", repr="<toga.constants.DECORATIVE>")
 """A value for [`Widget.alt_label`][toga.Widget.alt_label] that marks a widget as purely
 decorative, hiding it from screen readers and other assistive technology."""
+
+
+##########################################################################
+# Alarms
+##########################################################################
+
+
+class NotificationLevel(Enum):
+    """How strongly a notification gets the user's attention.
+
+    Levels are ordered from least to most intrusive. If a platform can't show a
+    notification at the requested level, or the app doesn't have permission to, the
+    notification uses the highest level available.
+    """
+
+    PASSIVE = 0
+    """Silent; the notification goes straight to the notification list."""
+
+    NORMAL = 1
+    """A banner, with the default notification sound."""
+
+    TIME_SENSITIVE = 2
+    """Stays on screen, and gets through Focus or Do Not Disturb modes, where the
+    platform allows."""
+
+    ALARM = 3
+    """Full screen, ringing until the user answers, where the platform allows."""
+
+
+class AlarmDelivery(Enum):
+    """How an alarm reached its handler."""
+
+    ON_TIME = 0
+    """The app was in the foreground when the alarm came due."""
+
+    ACTIVATED = 1
+    """The app was closed or in the background when the alarm came due, so the platform
+    showed the alarm's notification, and the user tapped it."""
+
+    MISSED = 2
+    """The alarm came due while the app was closed or in the background, and the user
+    didn't tap its notification. The handler is called the next time the app starts, or
+    comes to the foreground."""
+
+
+##########################################################################
+# Purchases
+##########################################################################
+
+
+class PurchaseStatus(Enum):
+    """The status of a purchase."""
+
+    PURCHASED = 0
+    """The user has bought the product."""
+
+    PENDING = 1
+    """The purchase is waiting for something, such as a parent's approval. The user
+    doesn't own the product yet."""
+
+    CANCELED = 2
+    """The user decided not to buy the product."""
+
+    FAILED = 3
+    """The store couldn't complete the purchase."""
+
+    REVOKED = 4
+    """The user no longer owns the product; for example, because of a refund."""

@@ -81,12 +81,20 @@ def is_persistent_task(task):
     return module.startswith("textual.")
 
 
+def is_alarm_delivery_task(task):
+    """Is the task delivering due alarms? The app starts one whenever it comes to the
+    foreground, which the OS can make happen at any moment, so it may still be
+    running when a test ends."""
+    return getattr(task.get_coro(), "__qualname__", None) == "Alarms._reconcile"
+
+
 @fixture(autouse=True)
 def no_dangling_tasks():
     """Ensure any tasks for the test were removed when the test finished."""
     yield
     if toga.App.app:
-        tasks = toga.App.app._running_tasks
+        # Copy the tasks, because the app can start one while they're being checked.
+        tasks = set(toga.App.app._running_tasks)
         if toga.backend == "toga_textual":
             # Textual runs framework tasks for the lifetime of the app. Ignore those,
             # while still failing on unfinished tasks created by Toga test code.
@@ -95,6 +103,7 @@ def no_dangling_tasks():
                 for task in tasks
                 if not task.done() and not is_persistent_task(task)
             }
+        tasks = {task for task in tasks if not is_alarm_delivery_task(task)}
         assert not tasks, f"the app has dangling tasks: {tasks}"
 
 

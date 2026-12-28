@@ -3,6 +3,7 @@ accessor
 accessors
 acknowledgement
 ActivityIndicator
+AlarmKit
 amongst
 AndroidX
 api
@@ -186,6 +187,7 @@ Setuptools
 Sonoma
 SplitContainer
 Stimpy
+StoreKit
 stylesheet
 subclasses
 Subclasses
