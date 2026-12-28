@@ -49,30 +49,10 @@ class TogaTableViewController(UITableViewController):
 
         value = self.interface.data[indexPath.item]
 
-        try:
-            label = getattr(value, self.interface.accessors[0])
-            if label is None:
-                cell.textLabel.text = self.interface.missing_value
-            else:
-                cell.textLabel.text = str(label)
-        except AttributeError:
-            cell.textLabel.text = self.interface.missing_value
-
-        try:
-            label = getattr(value, self.interface.accessors[1])
-            if label is None:
-                cell.detailTextLabel.text = self.interface.missing_value
-            else:
-                cell.detailTextLabel.text = str(label)
-        except AttributeError:
-            cell.detailTextLabel.text = self.interface.missing_value
-
-        try:
-            cell.imageView.image = getattr(
-                value, self.interface.accessors[2]
-            )._impl.native
-        except AttributeError:
-            cell.imageView.image = None
+        cell.textLabel.text = self.interface._title(value)
+        cell.detailTextLabel.text = self.interface._subtitle(value)
+        icon = self.interface._icon(value)
+        cell.imageView.image = None if icon is None else icon._impl.native
 
         if self.impl._color is None:
             cell.textLabel.textColor = self.impl._default_title_color

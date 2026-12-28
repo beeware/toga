@@ -182,7 +182,7 @@ async def test_scroll(widget, probe):
     assert probe.scroll_position <= 0
 
 
-async def test_select(widget, probe, source, on_select_handler):
+async def test_select(widget, probe, source, on_select_handler, other_probe):
     """Rows can be selected"""
     # Initial selection is empty
     assert widget.selection is None
@@ -205,6 +205,15 @@ async def test_select(widget, probe, source, on_select_handler):
     assert widget.selection == source[2]
     on_select_handler.assert_called_with(widget)
     on_select_handler.reset_mock()
+
+    # The selected row is still drawn when the DetailedList loses focus
+    await other_probe.ensure_focus()
+    await probe.redraw("Row is selected but DetailedList is not focused", delay=0.1)
+    assert widget.selection == source[2]
+
+    await probe.select_row(2)
+    await probe.redraw("Row is selected and DetailedList regained focus")
+    assert widget.selection == source[2]
 
 
 async def test_deselect(widget, probe):
@@ -293,6 +302,21 @@ async def test_row_changes(widget, probe):
     probe.assert_cell_content(5, "<data 4>", "4", icon=None)
     probe.assert_cell_content(6, "AX", "BX", icon=green)
 
+    # Only the first line of multi-line text is displayed
+    widget.data[2].a = "ANEW\nsecond line"
+    widget.data[2].b = "BNEW\r\nsecond line"
+    await probe.redraw("Partial row has multi-line text")
+
+    assert probe.row_count == 7
+    probe.assert_cell_content(2, "ANEW", "BNEW", icon=red)
+
+    # A value that isn't an Icon is displayed as no icon
+    widget.data[2].c = "not an icon"
+    await probe.redraw("Partial row has an icon that isn't an Icon")
+
+    assert probe.row_count == 7
+    probe.assert_cell_content(2, "ANEW", "BNEW", icon=None)
+
     # Remove all text attributes from the new row
     del widget.data[2].a
     del widget.data[2].b
@@ -363,6 +387,7 @@ async def test_refresh(widget, probe):
 async def test_actions(
     widget,
     probe,
+    on_select_handler,
     on_primary_action_handler,
     on_secondary_action_handler,
 ):
@@ -407,3 +432,9 @@ async def test_actions(
     await probe.redraw("A primary action was performed on row 6")
     on_primary_action_handler.assert_called_once_with(widget, row=widget.data[6])
     on_primary_action_handler.reset_mock()
+
+    # Showing a row's actions doesn't select it, unless the backend selects the
+    # row as part of showing its actions.
+    if not probe.row_selected_on_action:
+        assert widget.selection is None
+        on_select_handler.assert_not_called()

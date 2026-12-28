@@ -13,6 +13,7 @@ class DetailedListProbe(SimpleProbe):
     native: QListView
     native_class = QListView
     supports_actions = True
+    row_selected_on_action = True
     supports_refresh = True
 
     def _row_to_index(self, row):
@@ -25,7 +26,7 @@ class DetailedListProbe(SimpleProbe):
 
     def assert_cell_content(self, row, title, subtitle, icon=None):
         index = self._row_to_index(row)
-        user_data = self.impl._format_missing(index.data(Qt.ItemDataRole.UserRole))
+        user_data = index.data(Qt.ItemDataRole.UserRole)
 
         assert user_data[0] == title
         assert user_data[1] == subtitle

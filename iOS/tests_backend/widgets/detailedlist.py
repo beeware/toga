@@ -19,6 +19,7 @@ UIDevice = ObjCClass("UIDevice")
 class DetailedListProbe(SimpleProbe):
     native_class = UITableView
     supports_actions = True
+    row_selected_on_action = False
     supports_refresh = True
 
     def __init__(self, widget):

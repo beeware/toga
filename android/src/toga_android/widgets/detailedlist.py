@@ -61,7 +61,7 @@ class DetailedListOnLongClickListener(dynamic_proxy(View.OnLongClickListener)):
 
     def onLongClick(self, view):
         with suppress_reference_error():
-            row_number = self.impl._select_row(view)
+            row_number = self.impl._row_index(view)
 
             actions = [
                 action
@@ -253,24 +253,17 @@ class DetailedList(Widget):
 
     def _bind_row_view(self, row_view, index):
         row = self.interface.data[index]
-        title, subtitle, icon = (
-            getattr(row, attr, None) for attr in self.interface.accessors
-        )
 
+        icon = self.interface._icon(row)
         icon_image_view = row_view.getChildAt(0)
         if icon is None:
             icon_image_view.setImageDrawable(None)
         else:
             icon_image_view.setImageBitmap(icon._impl.native)
 
-        def get_string(value):
-            if value is None:
-                value = self.interface.missing_value
-            return str(value)
-
         text_container = row_view.getChildAt(1)
-        text_container.getChildAt(0).setText(get_string(title))
-        text_container.getChildAt(1).setText(get_string(subtitle))
+        text_container.getChildAt(0).setText(self.interface._title(row))
+        text_container.getChildAt(1).setText(self.interface._subtitle(row))
 
         row_view.setBackgroundColor(
             self.color_selected if index == self._selection else Color.TRANSPARENT
@@ -300,17 +293,21 @@ class DetailedList(Widget):
         self._selection = None
         self._adapter.notifyDataSetChanged()
 
-    def _select_row(self, row_view):
-        """Select the row shown by a row view, and return the row's index.
+    def _row_index(self, row_view):
+        """The index of the row shown by a row view.
 
         A row that has been removed since the list was last laid out has no index;
-        in that case, nothing is selected, and None is returned.
+        in that case, None is returned.
         """
         index = self._recycler_view.getChildAdapterPosition(row_view)
-        if index != RecyclerView.NO_POSITION:  # pragma: no branch
+        return None if index == RecyclerView.NO_POSITION else index
+
+    def _select_row(self, row_view):
+        """Select the row shown by a row view."""
+        index = self._row_index(row_view)
+        if index is not None:  # pragma: no branch
             self._set_selection(index)
             self.interface.on_select()
-            return index
 
     def _clear_selection(self):
         if self._selection is not None:

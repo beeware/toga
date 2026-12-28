@@ -11,6 +11,7 @@ from .base import SimpleProbe
 class DetailedListProbe(SimpleProbe):
     native_class = Gtk.Overlay
     supports_actions = True
+    row_selected_on_action = True
     supports_refresh = True
 
     def __init__(self, widget):
