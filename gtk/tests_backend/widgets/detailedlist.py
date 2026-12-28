@@ -106,6 +106,8 @@ class DetailedListProbe(SimpleProbe):
             # Confirm primary action is visible, and click it.
             assert item.stack.get_visible_child_name() == "actions"
             assert self.impl.native_primary_action_button.get_visible()
+            # A real click also focuses the button.
+            self.impl.native_primary_action_button.grab_focus()
             self.impl.native_primary_action_button.emit("clicked")
 
             await self.redraw("Primary action button clicked")
@@ -145,6 +147,8 @@ class DetailedListProbe(SimpleProbe):
             # Confirm Secondary action is visible, and click it.
             assert item.stack.get_visible_child_name() == "actions"
             assert self.impl.native_secondary_action_button.get_visible()
+            # A real click also focuses the button.
+            self.impl.native_secondary_action_button.grab_focus()
             self.impl.native_secondary_action_button.emit("clicked")
 
             await self.redraw("Secondary action button clicked")

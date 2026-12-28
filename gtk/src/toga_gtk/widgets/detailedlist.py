@@ -230,7 +230,15 @@ class DetailedList(Widget):
 
     def source_remove(self, *, index, item):
         self.hide_actions()
+        had_focus = self.store[index].is_focus()
         self.store.remove(index)
+        if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+            # GTK3 doesn't move the focus when the focused row is removed.
+            pass
+        else:  # pragma: no-cover-if-gtk3
+            # GTK4 would focus, and so select, the first row.
+            if had_focus and len(self.store) > 0:
+                self.store[min(index, len(self.store) - 1)].grab_focus()
         self.update_refresh_button()
 
     def source_clear(self):
@@ -312,8 +320,19 @@ class DetailedList(Widget):
 
     def hide_actions(self):
         if self._active_row is not None:
-            self._active_row.hide_actions()
-            self._active_row = None
+            # Changing the focus can scroll the list, which calls this method again.
+            active_row, self._active_row = self._active_row, None
+            if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+                # GTK3 doesn't move the focus when the focused button is removed.
+                pass
+            else:  # pragma: no-cover-if-gtk3
+                # GTK4 would focus, and so select, the next row.
+                if (
+                    self.native_primary_action_button.is_focus()
+                    or self.native_secondary_action_button.is_focus()
+                ):
+                    active_row.grab_focus()
+            active_row.hide_actions()
 
     def gtk_on_primary_clicked(self, widget):
         self.interface.on_primary_action(row=self._active_row.row)

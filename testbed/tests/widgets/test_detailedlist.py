@@ -433,6 +433,16 @@ async def test_actions(
 
     # Showing a row's actions doesn't select it, unless the backend selects the
     # row as part of showing its actions.
-    if not probe.row_selected_on_action:
+    if probe.row_selected_on_action:
+        assert widget.selection == widget.data[6]
+    else:
         assert widget.selection is None
         on_select_handler.assert_not_called()
+
+    # Deleting the selected row doesn't select a row elsewhere in the list. Some
+    # backends select the adjacent row, which is now row 6.
+    await probe.select_row(6)
+    await probe.redraw("Row 6 is selected")
+    del widget.data[6]
+    await probe.redraw("Row 6 was deleted")
+    assert widget.selection in (None, widget.data[6])
