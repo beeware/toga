@@ -1,4 +1,5 @@
 import asyncio
+import os
 import platform
 from time import time
 from unittest.mock import Mock
@@ -68,6 +69,23 @@ async def widget(on_select):
 
 
 test_cleanup = build_cleanup_test(toga.MapView)
+
+
+@pytest.mark.skipif(
+    toga.backend != "toga_gtk" or os.getenv("TOGA_GTK") != "4",
+    reason="Only WebKitGTK on GTK4 requires a sandbox",
+)
+async def test_sandbox_failure(monkeypatch, tmp_path):
+    """If WebKitGTK can't start its sandbox, an error is raised."""
+    # Use a version of bubblewrap that always fails.
+    bwrap = tmp_path / "bwrap"
+    bwrap.write_text("#!/bin/sh\nexit 1\n")
+    bwrap.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.delenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", raising=False)
+
+    with pytest.raises(RuntimeError, match=r"WebKitGTK can't start its sandbox"):
+        toga.MapView()
 
 
 # The next two tests fail about 75% of the time in the macOS x86_64 CI configuration.

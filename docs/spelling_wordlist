@@ -8,6 +8,7 @@ AndroidX
 api
 APIs
 App
+AppArmor
 AppKit
 AppleTV
 apps
@@ -119,6 +120,7 @@ Monetization
 MultilineTextInput
 MultilineTextInputs
 namespace
+namespaces
 NumberInput
 NumberInput's
 NumLock
@@ -246,6 +248,8 @@ watchOS
 Wayland
 WebAwesome
 WebKit
+WebKitGTK
+WebKitGTK's
 WebView
 WebViews
 WGS
