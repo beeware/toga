@@ -995,7 +995,7 @@ class App:
         """
 
     def on_alarm(
-        self, alarm: Alarm, *, delivery: AlarmDelivery, **kwargs: Any
+        self, service: Alarms, alarm: Alarm, *, delivery: AlarmDelivery, **kwargs: Any
     ) -> object:
         """The event handler that will be invoked when an alarm comes due, if the
         alarm doesn't have a handler of its own.
@@ -1005,6 +1005,7 @@ class App:
 
         If necessary, the overridden method can be defined as an `async` coroutine.
 
+        :param service: The alarms service that the alarm belongs to.
         :param alarm: The alarm that came due.
         :param delivery: How the alarm reached the handler.
         :param kwargs: Ensures compatibility with arguments added in future versions.

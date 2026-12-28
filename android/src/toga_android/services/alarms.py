@@ -24,10 +24,16 @@ except ImportError:  # pragma: no cover
         def cancel(*args):
             pass
 
+        @staticmethod
+        def stopRinging(*args):
+            pass
+
 
 # The intent extra that carries an alarm's ID to MainActivity when its notification
-# is tapped. AlarmReceiver uses the same name.
+# is tapped, and the one that says the alarm was ringing. AlarmReceiver uses the same
+# names.
 ALARM_ID_EXTRA = "org.beeware.android.ALARM_ID"
+ANSWERED_EXTRA = "org.beeware.android.ANSWERED"
 
 # Manifest.permission.POST_NOTIFICATIONS doesn't exist before API level 33. On those
 # versions, ContextCompat.checkSelfPermission reports whether notifications are
@@ -73,6 +79,12 @@ class Alarms:
 
     def cancel(self, id):
         AlarmReceiver.cancel(self.context, id)
+
+    def answer(self, id):
+        AlarmReceiver.answer(self.context, id)
+
+    def stop_ringing(self):
+        AlarmReceiver.stopRinging(self.context)
 
     def has_permission(self):
         return (

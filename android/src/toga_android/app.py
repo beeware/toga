@@ -31,7 +31,7 @@ from toga_android.libs.webbrowser import register_webbrowser
 
 from .libs import events
 from .screens import Screen as ScreenImpl
-from .services.alarms import ALARM_ID_EXTRA
+from .services.alarms import ALARM_ID_EXTRA, ANSWERED_EXTRA
 from .services.push import MESSAGE_ID_EXTRA, received_message, tapped_message
 
 
@@ -61,7 +61,13 @@ class TogaApp(dynamic_proxy(IPythonApp)):
     def onPause(self):  # pragma: no cover
         self._impl.android_onPause()
 
-    def onStop(self):  # pragma: no cover
+    def onStop(self):
+        # An alarm that comes due from now on waits for the user to tap its
+        # notification, or return to the app. This also stops the alarm timer before
+        # Android recreates the activity (for example, when dark mode is turned on).
+        # That creates a new app in the same process, and the old app mustn't deliver
+        # alarms the new app has since changed.
+        self._impl.interface.alarms._entered_background()
         self._impl.android_onStop()
 
     def onDestroy(self):  # pragma: no cover
@@ -306,6 +312,8 @@ class App:
         # Don't deliver the same tap again if the activity is recreated.
         if (id := intent.getStringExtra(ALARM_ID_EXTRA)) is not None:
             intent.removeExtra(ALARM_ID_EXTRA)
+            if intent.getBooleanExtra(ANSWERED_EXTRA, False):
+                self.interface.alarms._impl.answer(id)
             self.interface.alarms._activated(id)
         elif intent.hasExtra(MESSAGE_ID_EXTRA):
             message = tapped_message(intent)

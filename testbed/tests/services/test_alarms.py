@@ -1,4 +1,3 @@
-import asyncio
 import shutil
 from datetime import timedelta
 from importlib import import_module
@@ -17,7 +16,7 @@ if toga.platform.current_platform not in {"iOS", "android"}:
 calls = []
 
 
-def handler(alarm, *, delivery, **kwargs):
+def handler(service, alarm, *, delivery, **kwargs):
     calls.append((alarm.id, delivery))
 
 
@@ -111,23 +110,85 @@ async def test_request_alarm_permission(app, alarms_probe, allow):
     assert app.alarms.has_alarm_permission == granted
 
 
-async def test_tap(app, alarms_probe):
+@pytest.mark.parametrize("level", [NotificationLevel.NORMAL, NotificationLevel.ALARM])
+async def test_tap(app, alarms_probe, monkeypatch, level):
     """A tap on the notification of an alarm that came due while the app couldn't
     run code delivers the alarm as activated."""
     alarms_probe.grant_permission()
+    alarms_probe.grant_alarm_permission()
     alarm = app.alarms.schedule(
-        timedelta(seconds=1), on_alarm=handler, notification=toga.Notification("Tea")
+        timedelta(seconds=1),
+        on_alarm=handler,
+        notification=toga.Notification("Tea", level=level),
     )
 
-    # The app goes to the background before the alarm comes due.
+    # The app goes to the background, and the alarm comes due. Move the clock,
+    # rather than waiting, so a real resume of the app can't deliver the alarm
+    # before the tap arrives.
     app.alarms._entered_background()
-    await asyncio.sleep(1.5)
+    monkeypatch.setattr("toga.services.alarms._now", lambda: alarm.time)
 
     alarms_probe.tap(alarm.id)
     app.alarms._became_active()
     await alarms_probe.redraw("Alarm has been delivered", wait_for=lambda: calls)
 
     assert calls == [(alarm.id, AlarmDelivery.ACTIVATED)]
+
+
+async def test_stop_ringing(app, alarms_probe):
+    """The app can stop alarms that are ringing."""
+    app.alarms.stop_ringing()
+    alarms_probe.assert_ringing_stopped()
+
+
+async def test_reuse_id(app, alarms_probe):
+    """A new alarm can use the ID of an alarm that has already been delivered."""
+    alarms_probe.grant_permission()
+    tea = toga.Notification("Tea")
+    app.alarms.schedule(
+        timedelta(seconds=1), id="tea", on_alarm=handler, notification=tea
+    )
+    await alarms_probe.redraw(
+        "Alarm has been delivered", delay=3, wait_for=lambda: calls
+    )
+
+    alarm = app.alarms.schedule(timedelta(hours=1), id="tea", notification=tea)
+
+    assert alarms_probe.registered()["tea"]["time"] == pytest.approx(
+        alarm.time.timestamp(), abs=1
+    )
+
+
+@pytest.mark.parametrize("reason", ["unsupported", "denied", "refused"])
+async def test_cannot_ring(app, alarms_probe, reason):
+    """If iOS can't ring an alarm, the alarm is shown as a notification instead."""
+    if toga.platform.current_platform != "iOS":
+        pytest.skip("Ringing alarms with AlarmKit is specific to iOS")
+    alarms_probe.grant_permission()
+    if reason == "unsupported":
+        alarms_probe.remove_alarm_level()
+    elif reason == "refused":
+        alarms_probe.grant_alarm_permission()
+        alarms_probe.refuse_alarms()
+    # Otherwise, the user denies permission when they're asked.
+
+    alarm = app.alarms.schedule(
+        timedelta(hours=1),
+        notification=toga.Notification(
+            "Tea", "Your tea is ready.", level=NotificationLevel.ALARM
+        ),
+    )
+    await alarms_probe.redraw(
+        "Alarm has been registered as a notification",
+        wait_for=lambda: (
+            alarms_probe.registered().get(alarm.id, {}).get("level") == "TIME_SENSITIVE"
+        ),
+    )
+    # There's nothing to stop, but the app can still ask.
+    app.alarms.stop_ringing()
+
+    app.alarms.cancel(alarm)
+    assert alarm.id not in alarms_probe.registered()
 
 
 async def test_fired(app, alarms_probe):
@@ -139,6 +200,20 @@ async def test_fired(app, alarms_probe):
     await alarms_probe.redraw("Alarm has been delivered", wait_for=lambda: calls)
 
     assert calls == [(alarm.id, AlarmDelivery.ON_TIME)]
+
+
+async def test_activity_stopped(app, alarms_probe):
+    """When Android stops the app's activity, the in-app timer stops, so an alarm that
+    comes due in the background waits for the user to tap its notification, or return
+    to the app."""
+    if toga.platform.current_platform != "android":
+        pytest.skip("Activities are specific to Android")
+
+    app.alarms.schedule(timedelta(hours=1))
+    assert app.alarms._timer is not None
+
+    app._impl._listener.onStop()
+    assert app.alarms._timer is None
 
 
 async def test_foreground_notification(app, alarms_probe):

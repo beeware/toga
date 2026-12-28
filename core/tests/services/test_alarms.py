@@ -24,11 +24,11 @@ NOW = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
 calls = []
 
 
-def module_handler(alarm, *, delivery, **kwargs):
+def module_handler(service, alarm, *, delivery, **kwargs):
     calls.append(("module", alarm.id, delivery))
 
 
-async def async_module_handler(alarm, *, delivery, **kwargs):
+async def async_module_handler(service, alarm, *, delivery, **kwargs):
     calls.append(("async start", alarm.id, delivery))
     for _ in range(3):
         await asyncio.sleep(0)
@@ -39,30 +39,30 @@ async def async_module_handler(alarm, *, delivery, **kwargs):
 gate = None
 
 
-async def gated_handler(alarm, *, delivery, **kwargs):
+async def gated_handler(service, alarm, *, delivery, **kwargs):
     calls.append(("gated start", alarm.id, delivery))
     await gate.wait()
     calls.append(("gated end", alarm.id, delivery))
 
 
-def failing_handler(alarm, *, delivery, **kwargs):
+def failing_handler(service, alarm, *, delivery, **kwargs):
     raise RuntimeError("Sync handler failed")
 
 
-async def async_failing_handler(alarm, *, delivery, **kwargs):
+async def async_failing_handler(service, alarm, *, delivery, **kwargs):
     raise RuntimeError("Async handler failed")
 
 
-def rescheduling_handler(alarm, *, delivery, **kwargs):
-    toga.App.app.alarms.schedule(timedelta(minutes=1), id=alarm.id)
+def rescheduling_handler(service, alarm, *, delivery, **kwargs):
+    service.schedule(timedelta(minutes=1), id=alarm.id)
 
 
-def app_handler(app, alarm, *, delivery, **kwargs):
+def app_handler(app, service, alarm, *, delivery, **kwargs):
     calls.append(("app", alarm.id, delivery))
 
 
 def make_closure():
-    def closure(alarm, *, delivery, **kwargs):
+    def closure(service, alarm, *, delivery, **kwargs):
         pass  # pragma: no cover
 
     return closure
@@ -209,7 +209,7 @@ def test_order_and_replace(app, alarms):
         ({"when": date(2030, 1, 2)}, TypeError, r"not a date"),
         ({"when": "tomorrow"}, TypeError, r"datetime or timedelta"),
         ({"data": object()}, TypeError, r"JSON serializable"),
-        ({"on_alarm": lambda alarm, **kwargs: None}, TypeError, r"module-level"),
+        ({"on_alarm": lambda service, **kwargs: None}, TypeError, r"module-level"),
         ({"on_alarm": make_closure()}, TypeError, r"module-level"),
         ({"on_alarm": partial(module_handler)}, TypeError, r"module-level"),
         # A method of something other than the app
@@ -259,6 +259,12 @@ def test_cancel_and_clear(app, alarms):
     assert saved(app)["alarms"] == []
     with pytest.raises(KeyError):
         alarms["third"]
+
+
+def test_stop_ringing(app, alarms):
+    """The app can stop alarms that are ringing."""
+    alarms.stop_ringing()
+    assert_action_performed(alarms, "stop ringing")
 
 
 def test_timer(app, alarms, clock):

@@ -111,6 +111,12 @@ requires = [
     "std-nslog~=1.0.0",
 ]
 
+# Alarms need a Swift class that Briefcase's default iOS template doesn't include.
+template = "https://github.com/kattni/briefcase-iOS-Xcode-template"
+template_branch = "alarms"
+
+info.NSAlarmKitUsageDescription = "The testbed needs to exercise alarms"
+
 [tool.briefcase.app.testbed.android]
 test_sources = [
     "../android/tests_backend",

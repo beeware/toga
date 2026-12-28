@@ -65,10 +65,11 @@ class Notification:
 
 class OnAlarmHandler(Protocol):
     def __call__(
-        self, alarm: Alarm, *, delivery: AlarmDelivery, **kwargs: Any
+        self, service: Alarms, alarm: Alarm, *, delivery: AlarmDelivery, **kwargs: Any
     ) -> object:
         """A handler to invoke when an alarm comes due.
 
+        :param service: The alarms service that the alarm belongs to.
         :param alarm: The alarm that came due.
         :param delivery: How the alarm reached the handler.
         :param kwargs: Ensures compatibility with arguments added in future versions.
@@ -318,6 +319,16 @@ class Alarms:
         for id in list(self._alarms):
             self.cancel(id)
 
+    def stop_ringing(self) -> None:
+        """Stop any alarms that are ringing, and remove their notifications.
+
+        An [`ALARM`][toga.constants.NotificationLevel.ALARM] notification rings until
+        the user answers it. Call this when they answer it in the app instead, for
+        example with a button in the app's window. If nothing is ringing, this does
+        nothing.
+        """
+        self._impl.stop_ringing()
+
     def _handler_reference(self, handler: OnAlarmHandler | None) -> dict | None:
         """Make a reference to a handler that can be saved and looked up again after
         the app restarts."""
@@ -439,7 +450,9 @@ class Alarms:
 
     async def _call_handler(self, alarm: Alarm, delivery: AlarmDelivery) -> None:
         try:
-            result = wrapped_handler(alarm, self._handler(alarm))(delivery=delivery)
+            result = wrapped_handler(self, self._handler(alarm))(
+                alarm=alarm, delivery=delivery
+            )
             if inspect.isawaitable(result):
                 await result
         finally:
