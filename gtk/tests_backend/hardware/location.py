@@ -6,6 +6,7 @@ probe implementations are required.
 """
 
 import os
+import sys
 from collections import defaultdict
 from unittest.mock import Mock
 from weakref import WeakSet
@@ -75,6 +76,7 @@ class MockGeoclueSimple:
 
 class LocationProbe(AppProbe):
     supports_background_permission = False
+    supports_vertical_accuracy = False
 
     def __init__(self, monkeypatch, app_probe):
         self._verify_dependencies()
@@ -134,13 +136,27 @@ class LocationProbe(AppProbe):
     def grant_background_permission(self):
         self.grant_permission()
 
-    def add_location(self, location, altitude, cached=False):
+    def add_location(
+        self,
+        location,
+        altitude,
+        cached=False,
+        horizontal_accuracy=None,
+        vertical_accuracy=None,
+    ):
         # GeoClue only deals with a single location, so the
         # list-of-locations that other testbeds implement isn't necessary here
         geoclue_location = Geoclue.LocationSkeleton.new()
         geoclue_location.props.latitude = location.lat
         geoclue_location.props.longitude = location.lng
-        geoclue_location.props.altitude = altitude if altitude is not None else 0
+        geoclue_location.props.altitude = (
+            -sys.float_info.max if altitude is None else altitude
+        )
+        # GeoClue reports an unknown accuracy as a negative value; it has no concept
+        # of vertical accuracy, so that value is ignored.
+        geoclue_location.props.accuracy = (
+            -1.0 if horizontal_accuracy is None else horizontal_accuracy
+        )
 
         self.mock_native.location = geoclue_location
 

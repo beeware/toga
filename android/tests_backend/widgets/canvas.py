@@ -18,9 +18,11 @@ class CanvasProbe(SimpleProbe):
             "multiline_text",
             "write_text",
             "write_text_and_path",
-            "deprecated_tutorial",
             "attributes",
             "reset_transform",
+            "endor_font_variants",
+            "roboto_font_variants",
+            "recursive_font_variants",
         }:
             return f"{reference}-android"
         return reference

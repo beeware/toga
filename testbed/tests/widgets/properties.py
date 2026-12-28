@@ -3,6 +3,7 @@ from unittest.mock import Mock
 from pytest import skip
 
 from toga.colors import CORNFLOWERBLUE, RED, TRANSPARENT, Color
+from toga.constants import DECORATIVE
 from toga.fonts import (
     BOLD,
     FANTASY,
@@ -55,6 +56,29 @@ async def test_enable_noop(widget, probe):
     assert widget.enabled
 
 
+async def test_alt_label(widget, probe):
+    "The widget's alt label can be set, cleared, and marked decorative"
+    # Widget has no alt label, so the platform uses its own description.
+    assert widget.alt_label is None
+    default = probe.alt_label
+
+    for value, message in [
+        ("A custom description", "custom alt label"),
+        (None, "its default description"),
+        (DECORATIVE, "been hidden from assistive technology"),
+        (None, "its default description"),
+    ]:
+        widget.alt_label = value
+        await probe.redraw(f"Widget should have {message}")
+        assert widget.alt_label == value
+        if value is None:
+            # Once a custom label has been cleared, some platforms report no label
+            # at all, rather than the default they derived their label from.
+            assert probe.alt_label in {default, None}
+        else:
+            assert probe.alt_label == value
+
+
 async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):
     "The widget can be given focus"
     if verify_focus_handlers:
@@ -63,14 +87,10 @@ async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):
         widget.on_gain_focus = on_gain_handler
         widget.on_lose_focus = on_lose_handler
 
-    other.focus()
-    await probe.redraw("A separate widget should be given focus")
+    await other_probe.ensure_focus("Other widget has been given focus")
     assert not probe.has_focus
-    assert other_probe.has_focus
 
-    widget.focus()
-    await probe.redraw("Widget should be given focus")
-    assert probe.has_focus
+    await probe.ensure_focus()
     assert not other_probe.has_focus
 
     if verify_focus_handlers:
@@ -79,9 +99,7 @@ async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):
         # Reset the mock so it can be tested again
         on_gain_handler.reset_mock()
 
-    widget.focus()
-    await probe.redraw("Widget already has focus")
-    assert probe.has_focus
+    await probe.ensure_focus("Widget already has focus")
     assert not other_probe.has_focus
 
     if verify_focus_handlers:
@@ -90,10 +108,8 @@ async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):
         # Reset the mock so it can be tested again
         on_lose_handler.reset_mock()
 
-    other.focus()
-    await probe.redraw("Focus has been lost")
+    await other_probe.ensure_focus("Widget has lost focus")
     assert not probe.has_focus
-    assert other_probe.has_focus
 
     if verify_focus_handlers:
         on_lose_handler.assert_called_once_with(widget)
@@ -101,10 +117,8 @@ async def test_focus(widget, probe, other, other_probe, verify_focus_handlers):
 
 async def test_focus_noop(widget, probe, other, other_probe):
     "The widget cannot be given focus"
-    other.focus()
-    await probe.redraw("A separate widget should be given focus")
+    await other_probe.ensure_focus("Other widget has been given focus")
     assert not probe.has_focus
-    assert other_probe.has_focus
 
     # Widget has *not* taken focus
     widget.focus()
@@ -172,31 +186,28 @@ async def test_placeholder(widget, probe):
     assert probe.placeholder_visible
 
 
-async def test_placeholder_focus(widget, probe, other):
+async def test_placeholder_focus(widget, probe, other, other_probe):
     "Placeholders interact correctly with focus changes"
     widget.value = ""
     widget.placeholder = "placeholder"
     hides_on_focus = probe.placeholder_hides_on_focus
 
     # Give the widget focus; this will hide the placeholder on some platforms.
-    widget.focus()
-    await probe.redraw("Widget has focus")
+    await probe.ensure_focus()
     assert widget.value == ""
     assert widget.placeholder == "placeholder"
     assert probe.value == "" if hides_on_focus else "placeholder"
     assert probe.placeholder_visible == (not hides_on_focus)
 
     # Give a different widget focus; this will show the placeholder
-    other.focus()
-    await probe.redraw("Widget has lost focus")
+    await other_probe.ensure_focus("Widget has lost focus")
     assert widget.value == ""
     assert widget.placeholder == "placeholder"
     assert probe.value == "placeholder"
     assert probe.placeholder_visible
 
     # Give the widget focus, again
-    widget.focus()
-    await probe.redraw("Widget has focus; placeholder may not be visible")
+    await probe.ensure_focus("Widget has focus; placeholder may not be visible")
     assert widget.value == ""
     assert widget.placeholder == "placeholder"
     assert probe.value == "" if hides_on_focus else "placeholder"
@@ -211,8 +222,9 @@ async def test_placeholder_focus(widget, probe, other):
     assert probe.placeholder_visible == (not hides_on_focus)
 
     # Give a different widget focus; this will show the placeholder
-    other.focus()
-    await probe.redraw("Widget has lost focus; placeholder should be visible")
+    await other_probe.ensure_focus(
+        "Widget has lost focus; placeholder should be visible"
+    )
     assert widget.value == ""
     assert widget.placeholder == "replacement"
     assert probe.value == "replacement"
@@ -220,23 +232,20 @@ async def test_placeholder_focus(widget, probe, other):
 
     # Focus in and out while a value is set.
     widget.value = "example"
-    widget.focus()
-    await probe.redraw("Widget has focus; value is set")
+    await probe.ensure_focus("Widget has focus; value is set")
     assert widget.value == "example"
     assert widget.placeholder == "replacement"
     assert probe.value == "example"
     assert not probe.placeholder_visible
 
-    other.focus()
-    await probe.redraw("Widget has lost focus, value is set")
+    await other_probe.ensure_focus("Widget has lost focus, value is set")
     assert widget.value == "example"
     assert widget.placeholder == "replacement"
     assert probe.value == "example"
     assert not probe.placeholder_visible
 
     # Value cleared while focus is set
-    widget.focus()
-    await probe.redraw("Widget has focus; value is set")
+    await probe.ensure_focus("Widget has focus; value is set")
     assert widget.value == "example"
     assert widget.placeholder == "replacement"
     assert probe.value == "example"
@@ -427,7 +436,7 @@ async def test_text_align(
     """Widget honors alignment settings."""
     if verify_focus_align:
         # Clear widget focus.
-        other.focus()
+        await other_probe.ensure_focus("Other widget has focus")
 
     # Use column direction to ensure widget uses all available width
     widget.parent.style.direction = COLUMN
@@ -465,8 +474,7 @@ async def test_text_align(
 
     if verify_focus_align:
         # If the widget has focus, the text alignment can be changed.
-        widget.focus()
-        await probe.redraw("Widget has focus")
+        await probe.ensure_focus()
 
         for text_align in [RIGHT, CENTER, JUSTIFY]:
             widget.style.text_align = text_align
@@ -494,6 +502,36 @@ async def test_readonly(widget, probe):
 
     assert not widget.readonly
     assert not probe.readonly
+
+
+async def test_readonly_focus(widget, probe, other, other_probe):
+    "A readonly widget handles focus appropriately"
+    other.focus()
+    await probe.redraw("A separate widget should be given focus")
+    assert not probe.has_focus
+    assert other_probe.has_focus
+
+    widget.readonly = True
+    await probe.redraw("Widget is readonly")
+
+    widget.focus()
+    await probe.redraw("Focus requested on readonly widget")
+
+    if probe.allows_readonly_focus:
+        assert probe.has_focus
+        assert not other_probe.has_focus
+    else:
+        assert not probe.has_focus
+
+    # Make the widget writable again
+    widget.readonly = False
+    await probe.redraw("Widget is writable")
+
+    # Widget can now be given focus
+    widget.focus()
+    await probe.redraw("Widget has been given focus")
+    assert probe.has_focus
+    assert not other_probe.has_focus
 
 
 async def test_flex_widget_size(widget, probe):

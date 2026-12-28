@@ -1,13 +1,9 @@
 import pytest
 
-from .style_classes import VALUE1, VALUE2, VALUE3, BaseStyle, DeprecatedStyle, Style
+from .style_classes import VALUE1, VALUE2, VALUE3, BaseStyle, Style
 
 
 class StyleSubclass(Style):
-    pass
-
-
-class DeprecatedStyleSubclass(DeprecatedStyle):
     pass
 
 
@@ -19,10 +15,9 @@ class Sibling(BaseStyle):
         pass
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
-def test_dict(StyleClass):
+def test_dict():
     "Style declarations expose a dict-like interface"
-    style = StyleClass()
+    style = Style()
 
     style.update(
         explicit_const=VALUE2,
@@ -104,14 +99,13 @@ def test_dict(StyleClass):
         del style["no-such-property"]
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
 @pytest.mark.parametrize("instantiate", [True, False])
-def test_union_operators(StyleClass, instantiate):
+def test_union_operators(instantiate):
     """Styles support | and |= with dicts and with their own class."""
-    left = StyleClass(explicit_value=VALUE1, implicit=VALUE2)
+    left = Style(explicit_value=VALUE1, implicit=VALUE2)
 
     style_dict = {"thing_top": 5, "implicit": VALUE3}
-    right = StyleClass(**style_dict) if instantiate else style_dict
+    right = Style(**style_dict) if instantiate else style_dict
 
     # Standard operator
     result = left | right
@@ -142,23 +136,11 @@ def test_union_operators(StyleClass, instantiate):
     assert right["implicit"] == VALUE3
 
 
-@pytest.mark.parametrize(
-    "StyleClass, OtherClass",
-    [
-        (Style, StyleSubclass),
-        (Style, Sibling),
-        (Style, int),
-        (Style, list),
-        (DeprecatedStyle, DeprecatedStyleSubclass),
-        (DeprecatedStyle, Sibling),
-        (DeprecatedStyle, int),
-        (DeprecatedStyle, list),
-    ],
-)
-def test_union_operators_invalid_type(StyleClass, OtherClass):
+@pytest.mark.parametrize("OtherClass", [StyleSubclass, Sibling, int, list])
+def test_union_operators_invalid_type(OtherClass):
     """Styles do not support | or |= with other style classes or with non-mappings."""
 
-    left = StyleClass()
+    left = Style()
     right = OtherClass()
 
     with pytest.raises(TypeError, match=r"unsupported operand type"):
@@ -168,7 +150,6 @@ def test_union_operators_invalid_type(StyleClass, OtherClass):
         left |= right
 
 
-@pytest.mark.parametrize("StyleClass", [Style, DeprecatedStyle])
 @pytest.mark.parametrize(
     "right, error",
     [
@@ -176,9 +157,9 @@ def test_union_operators_invalid_type(StyleClass, OtherClass):
         ({"bogus_key": 3.12}, NameError),
     ],
 )
-def test_union_operators_invalid_key_value(StyleClass, right, error):
+def test_union_operators_invalid_key_value(right, error):
     """Operators will accept any mapping, but invalid keys/values are still an error."""
-    left = StyleClass()
+    left = Style()
 
     with pytest.raises(error):
         left | right

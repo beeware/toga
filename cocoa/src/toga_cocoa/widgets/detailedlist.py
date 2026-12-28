@@ -86,33 +86,11 @@ class TogaList(NSTableView):
             data = TogaData.alloc().init()
             value._impl = data
 
-        try:
-            title = getattr(value, self.interface.accessors[0])
-            if title is not None:
-                title = str(title)
-            else:
-                title = self.interface.missing_value
-        except AttributeError:
-            title = self.interface.missing_value
-
-        try:
-            subtitle = getattr(value, self.interface.accessors[1])
-            if subtitle is not None:
-                subtitle = str(subtitle)
-            else:
-                subtitle = self.interface.missing_value
-        except AttributeError:
-            subtitle = self.interface.missing_value
-
-        try:
-            icon = getattr(value, self.interface.accessors[2])._impl.native
-        except AttributeError:
-            icon = None
-
+        icon = self.interface._icon(value)
         data.attrs = {
-            "title": title,
-            "subtitle": subtitle,
-            "icon": icon,
+            "title": self.interface._title(value),
+            "subtitle": self.interface._subtitle(value),
+            "icon": None if icon is None else icon._impl.native,
         }
 
         return data
@@ -178,50 +156,11 @@ class DetailedList(Widget):
     def change_source(self, source):
         self.native_detailedlist.reloadData()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self.native_detailedlist.reloadData()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
-
     def source_change(self, *, item):
         self.native_detailedlist.reloadData()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
 
     def source_remove(self, *, index, item):
         self.native_detailedlist.reloadData()
@@ -229,19 +168,6 @@ class DetailedList(Widget):
         # After deletion, the selection changes, but Cocoa doesn't send
         # a tableViewSelectionDidChange: message.
         self.interface.on_select()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self.native_detailedlist.reloadData()
@@ -267,6 +193,9 @@ class DetailedList(Widget):
 
     def scroll_to_row(self, row):
         self.native_detailedlist.scrollRowToVisible(row)
+
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_detailedlist, value)
 
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)

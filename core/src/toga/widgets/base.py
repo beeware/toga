@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from builtins import id as identifier
 from functools import cached_property
 from os import environ
 from typing import TYPE_CHECKING, Any, TypeVar
-from warnings import warn
 
 from travertino.node import Node
 from travertino.style import BaseStyle
 
+from toga.constants import DECORATIVE
 from toga.platform import get_factory
 from toga.style import Pack, TogaApplicator
 from toga.style.mixin import style_mixin
@@ -63,6 +63,7 @@ class Widget(Node, PackMixin, ABC):
         self,
         id: str | None = None,
         style: StyleT | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a base Toga widget.
@@ -78,6 +79,8 @@ class Widget(Node, PackMixin, ABC):
         :param id: The ID for the widget.
         :param style: A style object. If no style is provided, a default style
             will be applied to the widget.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial style properties. These override any matching
             properties on the `style` argument.
         """
@@ -101,25 +104,11 @@ class Widget(Node, PackMixin, ABC):
         self._window: Window | None = None
         self._app: App | None = None
 
-        ##################################################################
-        # 2024-12: Backwards compatibility for Toga < 0.5.0
-        ##################################################################
+        self._impl = self._create()
 
-        # Just in case we're working with a third-party widget created before
-        # the _create() mechanism was added, which has already defined its
-        # implementation. We still want to call _create(), to issue the warning and
-        # inform users about where they should be creating the implementation, but if
-        # there already is one, we don't want to do the assignment and thus replace it
-        # with None.
-
-        impl = self._create()
-
-        if not hasattr(self, "_impl"):
-            self._impl = impl
-
-        #############################
-        # End backwards compatibility
-        #############################
+        self._alt_label = None
+        if alt_label is not None:
+            self.alt_label = alt_label
 
         self.applicator = TogaApplicator()
 
@@ -127,29 +116,12 @@ class Widget(Node, PackMixin, ABC):
     def factory(self):
         return get_factory()
 
+    @abstractmethod
     def _create(self) -> Any:
         """Create a platform-specific implementation of this widget.
 
-        A subclass of Widget should redefine this method to return its implementation.
+        A subclass of Widget must define this method to return its implementation.
         """
-        ##################################################################
-        # 2024-12: Backwards compatibility for Toga < 0.5.0
-        ##################################################################
-
-        # When this is removed, _create can be decorated as @abstractmethod.
-
-        warn(
-            (
-                "Widgets should create and return their implementation in ._create(). "
-                "This will be an exception in a future version."
-            ),
-            RuntimeWarning,
-            stacklevel=2,
-        )
-
-        #############################
-        # End backwards compatibility
-        #############################
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__}:0x{identifier(self):x}>"
@@ -376,6 +348,26 @@ class Widget(Node, PackMixin, ABC):
     @enabled.setter
     def enabled(self, value: bool) -> None:
         self._impl.set_enabled(bool(value))
+
+    @property
+    def alt_label(self) -> str | DECORATIVE | None:
+        """The text that screen readers and other assistive technology use to describe
+        the widget.
+
+        If `None` (the default), the platform describes the widget in its usual way,
+        for example by reading a button's text. Set a string to replace that
+        description. Set [`DECORATIVE`][toga.constants.DECORATIVE] to hide a purely
+        decorative widget from assistive technology. An empty string is treated the
+        same as `None`.
+        """
+        return self._alt_label
+
+    @alt_label.setter
+    def alt_label(self, value: str | DECORATIVE | None) -> None:
+        if value is not None and value is not DECORATIVE:
+            value = str(value) or None
+        self._alt_label = value
+        self._impl.set_alt_label(value)
 
     def refresh(self) -> None:
         self._impl.refresh()

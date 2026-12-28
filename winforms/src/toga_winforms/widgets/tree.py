@@ -5,12 +5,14 @@ from functools import partial
 from warnings import warn
 
 import System.Windows.Forms as WinForms
+from System.Drawing import ColorTranslator
 
 from toga.handlers import WeakrefCallable
 from toga.sources.tree_source import Node, TreeSourceT
 
 from ..libs import win32constants as wc, win32structures as ws
 from ..libs.comctl32 import DefSubclassProc, RemoveWindowSubclass
+from ..libs.gdi32 import SetBkMode, SetTextColor
 from ..libs.user32 import DrawTextW
 from .table import Table
 
@@ -563,52 +565,14 @@ class Tree(Table):
         self.native.VirtualListSize = len(self.display_list)
         self._cache = []
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item, parent=None):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item, parent=parent)
-
     def source_insert(self, *, index, item, parent=None):
         state_parent = self._get_state_parent(parent)
 
         refresh_needed = state_parent.insert(index, item)
         self._update_list(refresh=refresh_needed)
 
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
-
     def source_change(self, *, item):
         self._update_list(refresh=True)
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, index, item, parent=None):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item, parent=parent)
 
     def source_remove(self, *, index, item, parent=None):
         state_parent = self._get_state_parent(parent)
@@ -826,7 +790,14 @@ class Tree(Table):
         text_format = (
             wc.DT_SINGLELINE | wc.DT_VCENTER | wc.DT_WORD_ELLIPSIS | wc.DT_HCENTER
         )
-        DrawTextW(hdc, c_wchar_p(arrow), -1, byref(rect), text_format)
+        color = self.native.ForeColor
+        prev_color = SetTextColor(hdc, ColorTranslator.ToWin32(color))
+        prev_bk_mode = SetBkMode(hdc, wc.TRANSPARENT)
+        try:
+            DrawTextW(hdc, c_wchar_p(arrow), -1, byref(rect), text_format)
+        finally:
+            SetBkMode(hdc, prev_bk_mode)
+            SetTextColor(hdc, prev_color)
 
     def _lvn_item_changed(self, nmlv):
         """Processes List-View item changes to listen for a change of focused item."""
