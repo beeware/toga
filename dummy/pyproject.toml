@@ -72,6 +72,7 @@ Location = "toga_dummy.hardware.location:Location"
 
 # Services
 Alarms = "toga_dummy.services.alarms:Alarms"
+Purchases = "toga_dummy.services.purchases:Purchases"
 
 # Status Icons
 MenuStatusIcon = "toga_dummy.statusicons:MenuStatusIcon"

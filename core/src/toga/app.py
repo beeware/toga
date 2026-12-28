@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from toga.icons import IconContentT
     from toga.screens import Screen
     from toga.services.alarms import Alarm, Alarms, OnAlarmHandler
+    from toga.services.purchases import OnPurchaseHandler, Purchase, Purchases
     from toga.widgets.base import Widget
 
 
@@ -134,6 +135,7 @@ class App:
     _camera: Camera
     _location: Location
     _main_window: Window | str | None
+    _purchases: Purchases
     _running_tasks: ClassVar[set[asyncio.Task]] = set()
 
     BACKGROUND: str = "background app"
@@ -158,6 +160,7 @@ class App:
         on_running: OnRunningHandler | None = None,
         on_exit: OnExitHandler | None = None,
         on_alarm: OnAlarmHandler | None = None,
+        on_purchase: OnPurchaseHandler | None = None,
     ):
         """Create a new App instance.
 
@@ -190,6 +193,7 @@ class App:
         :param on_running: The initial [`on_running`][toga.App.on_running] handler.
         :param on_exit: The initial [`on_exit`][toga.App.on_exit] handler.
         :param on_alarm: The initial [`on_alarm`][toga.App.on_alarm] handler.
+        :param on_purchase: The initial [`on_purchase`][toga.App.on_purchase] handler.
         :param document_types: A list of [`Document`][toga.Document] classes that this
             app can manage.
         """
@@ -328,10 +332,12 @@ class App:
         else:
             self.on_exit = simple_handler(self.on_exit)
 
-        # The alarms service wraps on_alarm when it calls it, so it doesn't need
-        # wrapping here.
+        # The alarms and purchases services wrap these handlers when they call them, so
+        # they don't need wrapping here.
         if on_alarm:
             self.on_alarm = on_alarm
+        if on_purchase:
+            self.on_purchase = on_purchase
 
         # We need the command set to exist so that startup et al. can add commands;
         # but we don't have an impl yet, so we can't set the on_change handler
@@ -790,6 +796,19 @@ class App:
         return self._paths
 
     @property
+    def purchases(self) -> Purchases:
+        """The user's purchases from the platform's app store."""
+        try:
+            return self._purchases
+        except AttributeError:
+            # Instantiate the purchases service for this app on first access. This will
+            # raise an exception if the platform doesn't implement the Purchases API.
+            from .services.purchases import Purchases
+
+            self._purchases = Purchases(self)
+            return self._purchases
+
+    @property
     def screens(self) -> list[Screen]:
         """Returns a list of available screens."""
         return [screen.interface for screen in self._impl.get_screens()]
@@ -992,3 +1011,18 @@ class App:
         :param kwargs: Ensures compatibility with arguments added in future versions.
         """
         print(f"Alarm {alarm.id!r} delivered ({delivery.name})")
+
+    def on_purchase(
+        self, service: Purchases, purchase: Purchase, **kwargs: Any
+    ) -> object:
+        """The event handler that will be invoked when the status of a purchase changes.
+
+        This includes changes that don't come from
+        [`buy()`][toga.services.purchases.Purchases.buy], such as a refund.
+
+        If necessary, the overridden method can be defined as an `async` coroutine.
+
+        :param service: The purchases service that the purchase belongs to.
+        :param purchase: The purchase, with its new status.
+        :param kwargs: Ensures compatibility with arguments added in future versions.
+        """

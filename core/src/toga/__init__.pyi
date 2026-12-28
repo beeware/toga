@@ -27,6 +27,8 @@ from toga.platform import backend as backend
 from toga.platform import register_impl as register_impl
 from toga.services.alarms import Alarm as Alarm
 from toga.services.alarms import Notification as Notification
+from toga.services.purchases import Product as Product
+from toga.services.purchases import Purchase as Purchase
 from toga.statusicons import MenuStatusIcon as MenuStatusIcon
 from toga.statusicons import SimpleStatusIcon as SimpleStatusIcon
 from toga.types import LatLng as LatLng

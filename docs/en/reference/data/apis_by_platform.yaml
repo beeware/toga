@@ -367,3 +367,15 @@ Services:
       - winforms
       - web
       - textual
+
+  Purchases:
+    description: Products the user can buy inside the app.
+    unsupported:
+      - cocoa
+      - gtk
+      - qt
+      - winforms
+      - iOS
+      - android
+      - web
+      - textual

@@ -161,3 +161,28 @@ class AlarmDelivery(Enum):
     """The alarm came due while the app was closed or in the background, and the user
     didn't tap its notification. The handler is called the next time the app starts, or
     comes to the foreground."""
+
+
+##########################################################################
+# Purchases
+##########################################################################
+
+
+class PurchaseStatus(Enum):
+    """The status of a purchase."""
+
+    PURCHASED = 0
+    """The user has bought the product."""
+
+    PENDING = 1
+    """The purchase is waiting for something, such as a parent's approval. The user
+    doesn't own the product yet."""
+
+    CANCELED = 2
+    """The user decided not to buy the product."""
+
+    FAILED = 3
+    """The store couldn't complete the purchase."""
+
+    REVOKED = 4
+    """The user no longer owns the product; for example, because of a refund."""

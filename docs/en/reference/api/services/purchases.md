@@ -1,0 +1,69 @@
+{{ component_header("Purchases") }}
+
+## Usage
+
+A purchase is something the user buys inside your app, such as a feature that stays unlocked once it's paid for. The user pays through the platform's app store. Purchases are managed with the [`toga.App.purchases`][] attribute.
+
+For example, this app sells a history feature:
+
+```python
+import toga
+from toga.constants import PurchaseStatus
+
+
+class Journal(toga.App):
+    def startup(self):
+        ...
+        self.update_history()
+
+    async def show_offer(self, widget, **kwargs):
+        product = await self.purchases.product("history")
+        self.buy_button.text = f"Unlock {product.title} for {product.price}"
+
+    async def buy_history(self, widget, **kwargs):
+        purchase = await self.purchases.buy("history")
+        if purchase.status == PurchaseStatus.PENDING:
+            self.status.text = "History unlocks once your payment is approved."
+
+    def on_purchase(self, service, purchase, **kwargs):
+        self.update_history()
+
+    def update_history(self):
+        self.history_button.enabled = self.purchases.owns("history")
+```
+
+Each product has an ID, which you choose when you set up the product in the store. If you use the same ID in every store, your app's code can be the same on every platform.
+
+[`Purchases.owns()`][toga.services.purchases.Purchases.owns] says whether the user owns a product. It answers from a copy that Toga saves on the device, so your app can use it in `startup()`, even if the device is offline. Toga checks with the store when your app first uses `app.purchases`, and each time the app returns to the foreground.
+
+### Handling changes
+
+[`App.on_purchase()`][toga.App.on_purchase] is called when the status of a purchase changes. This includes the result of [`Purchases.buy()`][toga.services.purchases.Purchases.buy], and changes that happen elsewhere, such as a refund, or a parent approving a purchase. On a new device, it's also called for each product the user already owns, once the store has answered. To use a different handler, set [`Purchases.on_purchase`][toga.services.purchases.Purchases.on_purchase].
+
+The purchase's [`PurchaseStatus`][toga.constants.PurchaseStatus] says what happened:
+
+- [`PurchaseStatus.PURCHASED`][toga.constants.PurchaseStatus.PURCHASED]: the user has bought the product.
+- [`PurchaseStatus.PENDING`][toga.constants.PurchaseStatus.PENDING]: the purchase is waiting for something, such as a parent's approval. The user doesn't own the product yet.
+- [`PurchaseStatus.CANCELED`][toga.constants.PurchaseStatus.CANCELED]: the user decided not to buy the product.
+- [`PurchaseStatus.FAILED`][toga.constants.PurchaseStatus.FAILED]: the store couldn't complete the purchase.
+- [`PurchaseStatus.REVOKED`][toga.constants.PurchaseStatus.REVOKED]: the user no longer owns the product; for example, because of a refund.
+
+Stores need the app to confirm each purchase. Toga does this once your handler has finished. If the handler raises an exception, the purchase isn't confirmed, and the handler is called again the next time the app starts. A store can refund a purchase that is never confirmed.
+
+### Restoring purchases
+
+Apple expects apps to have a button that restores the user's purchases. Call [`Purchases.restore()`][toga.services.purchases.Purchases.restore] when the user presses it.
+
+## Notes
+
+- Toga supports products that the user buys once, and then keeps. It doesn't support subscriptions, or products that can be bought more than once, such as credits.
+
+## Reference
+
+::: toga.services.purchases.Purchases
+
+::: toga.Product
+
+::: toga.Purchase
+
+::: toga.services.purchases.OnPurchaseHandler
