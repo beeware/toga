@@ -3,7 +3,7 @@ from travertino.size import at_least
 from toga.handlers import WeakrefCallable
 from toga.widgets.slider import SliderImpl
 
-from ..libs import GTK_VERSION, Gtk
+from ..libs import GTK_VERSION, Gdk, Gtk
 from .base import Widget
 
 # Implementation notes
@@ -33,13 +33,12 @@ class Slider(Widget, SliderImpl):
                 WeakrefCallable(self.gtk_on_release),
             )
         else:  # pragma: no-cover-if-gtk3
-            self.click_controller = Gtk.GestureClick()
-            self.click_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-            self.click_controller.connect("pressed", WeakrefCallable(self.gtk_on_press))
-            self.click_controller.connect(
-                "released", WeakrefCallable(self.gtk_on_release)
-            )
-            self.native.add_controller(self.click_controller)
+            # GtkRange's own gestures claim the pointer on press, which stops any other
+            # gesture on the widget from seeing the release. Use the raw events instead.
+            self.event_controller = Gtk.EventControllerLegacy()
+            self.event_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+            self.event_controller.connect("event", WeakrefCallable(self.gtk_on_event))
+            self.native.add_controller(self.event_controller)
 
         # Despite what the set_digits documentation says, set_round_digits has no
         # effect when set_draw_value is False, so we have to round the value
@@ -60,6 +59,21 @@ class Slider(Widget, SliderImpl):
 
     def gtk_on_release(self, *_args):
         self.interface.on_release()
+
+    if GTK_VERSION >= (4, 0, 0):  # pragma: no-cover-if-gtk3  # pragma: no branch
+
+        def gtk_on_event(self, controller, event):
+            # PyGObject passes the event argument as None, so ask the controller for it.
+            event_type = controller.get_current_event().get_event_type()
+            if event_type in {Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN}:
+                self.gtk_on_press()
+            elif event_type in {
+                Gdk.EventType.BUTTON_RELEASE,
+                Gdk.EventType.TOUCH_END,
+                Gdk.EventType.TOUCH_CANCEL,
+            }:
+                self.gtk_on_release()
+            return False  # Let GtkRange handle the event as well.
 
     def gtk_change_value(self, native, scroll_type, value):
         self.adj.set_value(self.interface._round_value(value))
