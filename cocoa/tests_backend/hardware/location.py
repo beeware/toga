@@ -18,6 +18,7 @@ NSError = ObjCClass("NSError")
 
 class LocationProbe(AppProbe):
     supports_background_permission = True
+    supports_vertical_accuracy = True
 
     def __init__(self, monkeypatch, app_probe):
         super().__init__(app_probe.app)
@@ -115,12 +116,25 @@ class LocationProbe(AppProbe):
     def reject_permission(self):
         self._mock_permission = 0
 
-    def add_location(self, location, altitude, cached=False):
+    def add_location(
+        self,
+        location,
+        altitude,
+        cached=False,
+        horizontal_accuracy=None,
+        vertical_accuracy=2.0,
+    ):
         native_location = CLLocation.alloc().initWithCoordinate(
             CLLocationCoordinate2D(location.lat, location.lng),
             altitude=0.0 if altitude is None else altitude,
-            horizontalAccuracy=10.0,
-            verticalAccuracy=-1.0 if altitude is None else 2.0,
+            horizontalAccuracy=-1.0
+            if horizontal_accuracy is None
+            else horizontal_accuracy,
+            verticalAccuracy=(
+                -1.0
+                if altitude is None or vertical_accuracy is None
+                else vertical_accuracy
+            ),
             timestamp=NSDate.now(),
         )
 

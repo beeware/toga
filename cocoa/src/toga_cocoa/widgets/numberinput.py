@@ -257,6 +257,9 @@ class NumberInput(Widget):
         self.native_input.enabled = value
         self.native_stepper.enabled = value
 
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_input, value)
+
     def rehint(self):
         # Height of a text input is known and fixed.
         input_size = self.native_input.intrinsicContentSize()

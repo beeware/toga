@@ -37,31 +37,12 @@ MISSING = object()
 
 INVALID_INDEX = QModelIndex()
 
-# Utility functions
-
-
-def get_str(row, accessor):
-    value = getattr(row, accessor, None)
-    return None if value is None else str(value)
-
-
-def user_formatter(row, accessors):
-    title = get_str(row, accessors[0])
-    subtitle = get_str(row, accessors[1])
-    return (title, subtitle)
-
-
-def icon_formatter(row, accessors):
-    icon = getattr(row, accessors[2], None)
-    qt_icon = QIcon() if icon is None else icon._impl.native
-    return qt_icon
-
 
 class ListSourceModel(QAbstractListModel):
     """Qt list model that wraps a ListSource."""
 
     source: ListSource | None
-    formatters: dict[int, Callable[[object, list[str]], object]]
+    formatters: dict[int, Callable[[object], object]]
 
     def __init__(self, source, formatters, **kwargs):
         super().__init__(**kwargs)
@@ -121,14 +102,14 @@ class ListSourceModel(QAbstractListModel):
 
                 value = self.source[row]
                 if role in self.formatters:
-                    return self.formatters[role](value, self.source._accessors)
+                    return self.formatters[role](value)
             except Exception:  # pragma: no cover
                 logger.exception(f"Could not get data for row {row}")
         if role == Qt.ItemDataRole.UserRole:
             # Our user data should always be a tuple of two values.
             # Shouldn't reach this in normal operation, but will if there
             # is an error in a user data source.
-            return (None, None)  # pragma: no cover
+            return ("", "")  # pragma: no cover
         else:
             return None
 
@@ -159,9 +140,7 @@ class DetailedListDelegate(QStyledItemDelegate):
             options.state &= ~QStyle.StateFlag.State_HasFocus
         painter.save()
 
-        title, subtitle = self.impl._format_missing(
-            index.data(Qt.ItemDataRole.UserRole)
-        )
+        title, subtitle = index.data(Qt.ItemDataRole.UserRole)
 
         # Draw the normal item background
         options.widget.style().drawControl(
@@ -172,9 +151,10 @@ class DetailedListDelegate(QStyledItemDelegate):
         )
 
         # Draw title and subtitle
-        title_metrics = QFontMetrics(options.font)
-        subtitle_font = QFont(options.font)
-        subtitle_font.setPointSizeF(subtitle_font.pointSizeF() * 0.89)
+        title_font = QFont(options.font)
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.20)
+        title_metrics = QFontMetrics(title_font)
+        subtitle_font = options.font
         subtitle_metrics = QFontMetrics(subtitle_font)
 
         text_rect = style.subElementRect(
@@ -183,6 +163,7 @@ class DetailedListDelegate(QStyledItemDelegate):
 
         x_offset = text_rect.x()
         y = options.rect.top()
+        painter.setFont(title_font)
         painter.drawText(x_offset, y + title_metrics.ascent(), title)
         y += title_metrics.lineSpacing()
         painter.setFont(subtitle_font)
@@ -289,13 +270,12 @@ class DetailedListDelegate(QStyledItemDelegate):
         self.initStyleOption(options, index)
         style = options.widget.style()
 
-        title, subtitle = self.impl._format_missing(
-            index.data(Qt.ItemDataRole.UserRole)
-        )
+        title, subtitle = index.data(Qt.ItemDataRole.UserRole)
 
-        title_metrics = QFontMetrics(options.font)
-        subtitle_font = QFont(options.font)
-        subtitle_font.setPointSizeF(subtitle_font.pointSizeF() * 0.89)
+        title_font = QFont(options.font)
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.20)
+        title_metrics = QFontMetrics(title_font)
+        subtitle_font = options.font
         subtitle_metrics = QFontMetrics(subtitle_font)
 
         min_height = max(
@@ -459,8 +439,8 @@ class DetailedList(Widget):
         self.native_model = ListSourceModel(
             self.interface.data,
             {
-                Qt.ItemDataRole.UserRole: user_formatter,
-                Qt.ItemDataRole.DecorationRole: icon_formatter,
+                Qt.ItemDataRole.UserRole: self._user_data,
+                Qt.ItemDataRole.DecorationRole: self._icon_data,
             },
             parent=self.native,
         )
@@ -489,10 +469,12 @@ class DetailedList(Widget):
         super().set_bounds(x, y, width, height)
         self.update_toolbar()
 
-    def _format_missing(self, user_data):
-        return tuple(
-            x if x is not None else self.interface.missing_value for x in user_data
-        )
+    def _user_data(self, row):
+        return (self.interface._title(row), self.interface._subtitle(row))
+
+    def _icon_data(self, row):
+        icon = self.interface._icon(row)
+        return QIcon() if icon is None else icon._impl.native
 
     def _get_context_menu(self):
         self._menu.clear()
@@ -544,66 +526,14 @@ class DetailedList(Widget):
 
     # Listener Protocol implementation
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self.native_model.insert_item(index)
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
 
     def source_change(self, *, item):
         self.native_model.item_changed(item)
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
-
     def source_remove(self, *, index, item):
         self.native_model.remove_item(index)
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self.native_model.reset_source()

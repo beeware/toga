@@ -226,6 +226,13 @@ class App:
             "gtk-application-prefer-dark-theme"
         )
 
+    def get_high_contrast_state(self):
+        # Plain GTK has no reliable high contrast setting before GTK 4.20.
+        if Adw is None:  # pragma: no-cover-unless-plain-gtk
+            return None
+        else:  # pragma: no-cover-unless-libadwaita
+            return Adw.StyleManager.get_default().get_high_contrast()
+
     ######################################################################
     # App capabilities
     ######################################################################

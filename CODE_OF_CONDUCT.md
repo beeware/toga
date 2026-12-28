@@ -68,7 +68,6 @@ To report a possible violation, email the Team at [conduct@beeware.org](mailto:c
 
 * Russell Keith-Magee (@freakboy3742; [russell@beeware.org](mailto:russell@beeware.org))
 * Kattni (@kattni; [kattni@beeware.org](mailto:kattni@beeware.org))
-* Katie McLaughlin (@glasnt; [katie@beeware.org](mailto:katie@beeware.org))
 * Philip James (@phildini; [philip@beeware.org](mailto:philip@beeware.org))
 * Charles Whittington (@HalfWhitt; [charles@beeware.org](mailto:charles@beeware.org))
 

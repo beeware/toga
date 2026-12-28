@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from typing import Any, Protocol, SupportsFloat
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 
 from .base import StyleT, Widget
@@ -52,6 +53,7 @@ class Slider(Widget):
         on_press: toga.widgets.slider.OnPressHandler | None = None,
         on_release: OnReleaseHandler | None = None,
         enabled: bool = True,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new Slider widget.
@@ -69,10 +71,12 @@ class Slider(Widget):
         :param on_press: Initial [`on_press`][toga.Slider.on_press] handler.
         :param on_release: Initial [`on_release`][toga.Slider.on_release] handler.
         :param enabled: Whether the user can interact with the widget.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         # Set a dummy handler before installing the actual on_change, because we do not
         # want on_change triggered by the initial value being set

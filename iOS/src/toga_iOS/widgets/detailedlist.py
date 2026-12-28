@@ -9,8 +9,10 @@ from rubicon.objc import (
 )
 from travertino.size import at_least
 
+from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     NSIndexPath,
+    UIColor,
     UIContextualAction,
     UIContextualActionStyle,
     UIControlEventValueChanged,
@@ -35,7 +37,7 @@ class TogaTableViewController(UITableViewController):
 
     @objc_method
     def tableView_numberOfRowsInSection_(self, tableView, section: int) -> int:
-        return len(self.interface.data)
+        return len(self.interface.data) if self.interface.data else 0
 
     @objc_method
     def tableView_cellForRowAtIndexPath_(self, tableView, indexPath):
@@ -47,31 +49,18 @@ class TogaTableViewController(UITableViewController):
 
         value = self.interface.data[indexPath.item]
 
-        try:
-            label = getattr(value, self.interface.accessors[0])
-            if label is None:
-                cell.textLabel.text = self.interface.missing_value
-            else:
-                cell.textLabel.text = str(label)
-        except AttributeError:
-            cell.textLabel.text = self.interface.missing_value
+        cell.textLabel.text = self.interface._title(value)
+        cell.detailTextLabel.text = self.interface._subtitle(value)
+        icon = self.interface._icon(value)
+        cell.imageView.image = None if icon is None else icon._impl.native
 
-        try:
-            label = getattr(value, self.interface.accessors[1])
-            if label is None:
-                cell.detailTextLabel.text = self.interface.missing_value
-            else:
-                cell.detailTextLabel.text = str(label)
-        except AttributeError:
-            cell.detailTextLabel.text = self.interface.missing_value
-
-        try:
-            cell.imageView.image = getattr(
-                value, self.interface.accessors[2]
-            )._impl.native
-        except AttributeError:
-            cell.imageView.image = None
-
+        if self.impl._color is None:
+            cell.textLabel.textColor = self.impl._default_title_color
+            cell.detailTextLabel.textColor = self.impl._default_subtitle_color
+        else:
+            cell.textLabel.textColor = self.impl._color
+            cell.detailTextLabel.textColor = self.impl._color
+        cell.backgroundColor = UIColor.clearColor
         return cell
 
     @objc_method
@@ -141,6 +130,12 @@ class DetailedList(Widget):
 
         self.primary_action_enabled = False
         self.secondary_action_enabled = False
+        self._color = None
+        default_cell = UITableViewCell.alloc().initWithStyle(
+            UITableViewCellStyleSubtitle, reuseIdentifier=None
+        )
+        self._default_title_color = default_cell.textLabel.textColor
+        self._default_subtitle_color = default_cell.detailTextLabel.textColor
 
         # Add the layout constraints
         self.add_constraints()
@@ -158,6 +153,10 @@ class DetailedList(Widget):
             if self.native_controller.refreshControl:
                 self.native_controller.refreshControl.removeFromSuperview()
             self.native_controller.refreshControl = None
+
+    def set_color(self, color):
+        self._color = native_color(color)
+        self.native.reloadData()
 
     def set_primary_action_enabled(self, enabled):
         self.primary_action_enabled = enabled
@@ -196,66 +195,14 @@ class DetailedList(Widget):
     def change_source(self, source):
         self.native.reloadData()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self.native.reloadData()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
 
     def source_change(self, *, item):
         self.native.reloadData()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, item, index):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
-
     def source_remove(self, *, index, item):
         self.native.reloadData()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self.native.reloadData()

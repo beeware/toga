@@ -56,30 +56,12 @@ class DetailedListRow(Gtk.ListBoxRow):
         and accessors from the detailedList"""
 
         # Set the title and subtitle as a block of HTML text.
-        try:
-            title = getattr(self.row, dl.accessors[0])
-            if title is not None:
-                title = str(title)
-            else:
-                title = dl.missing_value
-        except AttributeError:
-            title = dl.missing_value
-
-        try:
-            subtitle = getattr(self.row, dl.accessors[1])
-            if subtitle is not None:
-                subtitle = str(subtitle)
-            else:
-                subtitle = dl.missing_value
-        except AttributeError:
-            subtitle = dl.missing_value
-
         markup = "".join(
             [
-                html.escape(title),
+                html.escape(dl._title(self.row)),
                 "\n",
                 "<small>",
-                html.escape(subtitle),
+                html.escape(dl._subtitle(self.row)),
                 "</small>",
             ]
         )
@@ -89,13 +71,9 @@ class DetailedListRow(Gtk.ListBoxRow):
         if self.icon:
             self.content.remove(self.icon)
 
-        try:
-            pixbuf = getattr(self.row, dl.accessors[2])._impl.native(32)
-        except AttributeError:
-            pixbuf = None
-
-        if pixbuf is not None:
-            self.icon = Gtk.Image.new_from_pixbuf(pixbuf)
+        icon = dl._icon(self.row)
+        if icon is not None:
+            self.icon = Gtk.Image.new_from_pixbuf(icon._impl.native(32))
             self.content.pack_start(self.icon, False, False, 6)
         else:
             self.icon = None
@@ -250,19 +228,6 @@ class DetailedList(Widget):
         for item in source:
             self.store.append(self.row_factory(item))
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def insert(self, index, item):
-        import warnings
-
-        warnings.warn(
-            "The insert() method is deprecated. Use source_insert() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_insert(index=index, item=item)
-
     def source_insert(self, *, index, item):
         self.hide_actions()
         item_impl = self.row_factory(item)
@@ -270,52 +235,13 @@ class DetailedList(Widget):
         self.native_detailedlist.show_all()
         self.update_refresh_button()
 
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def change(self, item):
-        import warnings
-
-        warnings.warn(
-            "The change() method is deprecated. Use source_change() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_change(item=item)
-
     def source_change(self, *, item):
         item._impl.update(self.interface, item)
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def remove(self, item, index):
-        import warnings
-
-        warnings.warn(
-            "The remove() method is deprecated. Use source_remove() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_remove(index=index, item=item)
 
     def source_remove(self, *, index, item):
         self.hide_actions()
         self.store.remove(index)
         self.update_refresh_button()
-
-    # Alias for backwards compatibility:
-    # March 2026: In 0.5.3 and earlier, notification methods
-    # didn't start with 'source_'
-    def clear(self):
-        import warnings
-
-        warnings.warn(
-            "The clear() method is deprecated. Use source_clear() instead.",
-            DeprecationWarning,
-            stacklevel=1,
-        )
-        self.source_clear()
 
     def source_clear(self):
         self.hide_actions()
@@ -416,6 +342,9 @@ class DetailedList(Widget):
             self.native_vadj.get_value() == self.native_vadj.get_lower()
         )
         self.native_revealer.set_reveal_child(show_refresh)
+
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native_detailedlist, value)
 
     def rehint(self):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4

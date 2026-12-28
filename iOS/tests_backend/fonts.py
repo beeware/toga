@@ -1,3 +1,6 @@
+from unittest.mock import Mock
+
+import toga_iOS.fonts
 from toga.fonts import (
     BOLD,
     CURSIVE,
@@ -14,8 +17,11 @@ from toga.fonts import (
     SYSTEM_DEFAULT_FONT_SIZE,
 )
 from toga_iOS.libs import (
+    NSNotificationCenter,
+    UIContentSizeCategoryDidChangeNotification,
     UIFontDescriptorTraitBold,
     UIFontDescriptorTraitItalic,
+    UIFontMetrics,
 )
 
 
@@ -25,6 +31,19 @@ class FontMixin:
 
     def preinstalled_font(self):
         return "Helvetica"
+
+    def change_text_size(self, scale):
+        # Simulate the user changing their preferred text size by a factor of `scale`.
+        # A scale of 1 restores the system's own text size.
+        if scale == 1:
+            toga_iOS.fonts.UIFontMetrics = UIFontMetrics
+        else:
+            metrics = Mock()
+            metrics.defaultMetrics.scaledValueForValue = lambda value: value * scale
+            toga_iOS.fonts.UIFontMetrics = metrics
+        NSNotificationCenter.defaultCenter.postNotificationName(
+            UIContentSizeCategoryDidChangeNotification, object=None
+        )
 
     def assert_font_options(self, weight=NORMAL, style=NORMAL, variant=NORMAL):
         # Cocoa's FANTASY (Papyrus) and CURSIVE (Snell Roundhand) system

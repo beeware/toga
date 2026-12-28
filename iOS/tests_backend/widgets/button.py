@@ -30,3 +30,6 @@ class ButtonProbe(SimpleProbe):
     @property
     def font(self):
         return self.native.titleLabel.font
+
+    def assert_disabled_colors(self):
+        pytest.skip("Disabled button colors are not verified on iOS")

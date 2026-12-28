@@ -11,6 +11,7 @@ from ..data import TEXTS
 from .conftest import build_cleanup_test
 from .probe import get_probe
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_background_color,
     test_background_color_reset,
     test_background_color_transparent,
@@ -25,6 +26,7 @@ from .properties import (  # noqa: F401
     test_placeholder_color,
     test_placeholder_focus,
     test_readonly,
+    test_readonly_focus,
     test_text_align,
 )
 

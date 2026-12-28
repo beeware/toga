@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from warnings import catch_warnings, filterwarnings
 
 from travertino.properties.aliased import Condition, aliased_property
-from travertino.properties.choices import Choices
 from travertino.properties.shorthand import composite_property, directional_property
 from travertino.properties.validated import list_property, validated_property
 from travertino.style import BaseStyle
@@ -111,45 +109,3 @@ class Style(BaseStyle):
         },
         deprecated=True,
     )
-
-
-########################################
-# Backwards compatibility for Toga < 0.5
-########################################
-
-VALUE_CHOICES = Choices(*VALUES, integer=True)
-
-with catch_warnings():
-    filterwarnings("ignore", category=DeprecationWarning)
-
-    @mock_apply
-    class DeprecatedStyle(BaseStyle):
-        def _apply(self, names):
-            pass
-
-        def layout(self, viewport):
-            pass
-
-    # Some properties with explicit initial values
-    DeprecatedStyle.validated_property(
-        "explicit_const", choices=VALUE_CHOICES, initial=VALUE1
-    )
-    DeprecatedStyle.validated_property(
-        "explicit_value", choices=VALUE_CHOICES, initial=0
-    )
-    DeprecatedStyle.validated_property(
-        "explicit_none", choices=VALUE_CHOICES, initial=None
-    )
-
-    # A property with an implicit default value.
-    # This usually means the default is platform specific.
-    DeprecatedStyle.validated_property(
-        "implicit", choices=Choices(VALUE1, VALUE2, VALUE3, integer=True)
-    )
-
-    # A set of directional properties
-    DeprecatedStyle.validated_property("thing_top", choices=VALUE_CHOICES, initial=0)
-    DeprecatedStyle.validated_property("thing_right", choices=VALUE_CHOICES, initial=0)
-    DeprecatedStyle.validated_property("thing_bottom", choices=VALUE_CHOICES, initial=0)
-    DeprecatedStyle.validated_property("thing_left", choices=VALUE_CHOICES, initial=0)
-    DeprecatedStyle.directional_property("thing%s")

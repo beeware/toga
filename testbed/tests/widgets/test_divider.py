@@ -7,6 +7,7 @@ from toga.style.pack import COLUMN, ROW
 from ..conftest import skip_on_backends
 from .conftest import build_cleanup_test
 from .properties import (  # noqa: F401
+    test_alt_label,
     test_enable_noop,
     test_focus_noop,
 )

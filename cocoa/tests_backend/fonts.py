@@ -1,3 +1,5 @@
+import pytest
+
 from toga.fonts import (
     BOLD,
     CURSIVE,
@@ -22,6 +24,9 @@ class FontMixin:
 
     def preinstalled_font(self):
         return "Helvetica"
+
+    def change_text_size(self, scale):
+        pytest.xfail("Text size changes aren't handled on macOS")
 
     def assert_font_options(self, weight=NORMAL, style=NORMAL, variant=NORMAL):
         # Cocoa's FANTASY (Papyrus) and CURSIVE (Apple Chancery) system

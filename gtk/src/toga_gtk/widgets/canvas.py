@@ -42,10 +42,6 @@ class Context:
         self.set_line_width(1.0)
         self.states = [State()]
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
     # Context management
     @property
     def state(self):
