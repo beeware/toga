@@ -157,18 +157,34 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     /** Post an alarm's notification. */
-    // A missing notification permission is handled by catching SecurityException.
-    @SuppressLint("MissingPermission")
     static void postNotification(
         Context context, String id, String title, String body, String level
     ) {
+        post(context, id, notification(context, id, title, body, level));
+    }
+
+    /**
+     * Post a notification that opens MainActivity with the given intent when it's
+     * tapped. Toga's push messages use this.
+     *
+     * @param tag Identifies the notification. The intent's data URI must also be
+     *     unique to the notification.
+     */
+    static void postNotification(
+        Context context, String tag, Intent tap, String title, String body, String level
+    ) {
+        PendingIntent open = openIntent(context, tap, 0);
+        post(context, tag, builder(context, open, title, body, level).build());
+    }
+
+    // A missing notification permission is handled by catching SecurityException.
+    @SuppressLint("MissingPermission")
+    private static void post(Context context, String tag, Notification notification) {
         try {
-            NotificationManagerCompat.from(context).notify(
-                id, 0, notification(context, id, title, body, level)
-            );
+            NotificationManagerCompat.from(context).notify(tag, 0, notification);
         } catch (SecurityException e) {
             // The app doesn't have permission to post notifications.
-            Log.w(TAG, "Can't post the notification for alarm " + id, e);
+            Log.w(TAG, "Can't post the notification " + tag, e);
         }
     }
 
@@ -178,17 +194,9 @@ public class AlarmReceiver extends BroadcastReceiver {
     ) {
         boolean ringing = RINGING.equals(level);
         boolean alarm = ringing || "ALARM".equals(level);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(
-            context, channel(context, level)
-        )
-            // The status bar only uses an icon's alpha channel, so the full-color app
-            // icon would show as a blank square. Use the system's reminder bell.
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setContentIntent(openIntent(context, id, ringing))
-            .setAutoCancel(true)
-            .setPriority(priority(level));
+        NotificationCompat.Builder builder = builder(
+            context, openIntent(context, id, ringing), title, body, level
+        );
         if (alarm) {
             builder
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -217,10 +225,22 @@ public class AlarmReceiver extends BroadcastReceiver {
         return notification;
     }
 
-    /**
-     * An intent that opens MainActivity with an alarm's ID. If the app is running, the
-     * existing activity receives the intent through onNewIntent.
-     */
+    /** Start building a notification with the details that all of them have. */
+    private static NotificationCompat.Builder builder(
+        Context context, PendingIntent open, String title, String body, String level
+    ) {
+        return new NotificationCompat.Builder(context, channel(context, level))
+            // The status bar only uses an icon's alpha channel, so the full-color app
+            // icon would show as a blank square. Use the system's reminder bell.
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(priority(level));
+    }
+
+    /** An intent that opens MainActivity with an alarm's ID. */
     private static PendingIntent openIntent(
         Context context, String id, boolean answered
     ) {
@@ -228,15 +248,25 @@ public class AlarmReceiver extends BroadcastReceiver {
         intent.setData(alarmUri(id));
         intent.putExtra(ALARM_ID, id);
         intent.putExtra(ANSWERED, answered);
+        // Extras don't make a PendingIntent unique, but its request code does.
+        return openIntent(context, intent, answered ? 1 : 0);
+    }
+
+    /**
+     * Wrap an intent that opens MainActivity. If the app is running, the existing
+     * activity receives the intent through onNewIntent.
+     */
+    private static PendingIntent openIntent(
+        Context context, Intent intent, int requestCode
+    ) {
         intent.setFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK
             | Intent.FLAG_ACTIVITY_SINGLE_TOP
             | Intent.FLAG_ACTIVITY_CLEAR_TOP
         );
-        // Extras don't make a PendingIntent unique, but its request code does.
         return PendingIntent.getActivity(
             context,
-            answered ? 1 : 0,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
