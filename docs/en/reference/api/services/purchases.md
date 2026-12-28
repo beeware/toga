@@ -57,6 +57,10 @@ Apple expects apps to have a button that restores the user's purchases. Call [`P
 ## Notes
 
 - Toga supports products that the user buys once, and then keeps. It doesn't support subscriptions, or products that can be bought more than once, such as credits.
+- Only one product can be bought at a time. If your app calls [`Purchases.buy()`][toga.services.purchases.Purchases.buy] while the user is buying a different product, the second purchase fails.
+- On Android, purchases use the Play Store, through the Play Billing library. To use purchases, add `com.android.billingclient:billing:9.2.1` or later to your app's Gradle dependencies. In Briefcase, that's the `build_gradle_dependencies` setting in the app's Android configuration.
+- On Android, products are set up in Play Console, as one-time products. An app can only sell the products that belong to its own package name.
+- On Android, purchases belong to the Google account that the user is signed in to the Play Store with. If there's no account, or the device doesn't have the Play Store, the store can't be reached.
 
 ## Reference
 

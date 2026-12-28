@@ -54,6 +54,10 @@ class TogaApp(dynamic_proxy(IPythonApp)):
 
     def onResume(self):  # pragma: no cover
         self._impl.interface.alarms._became_active()
+        # Don't create the purchases service here, because most apps don't include the
+        # library it needs.
+        if hasattr(self._impl.interface, "_purchases"):
+            self._impl.interface.purchases._impl.refresh()
         self._impl.android_onResume()
 
     def onPause(self):  # pragma: no cover

@@ -136,6 +136,7 @@ build_gradle_dependencies = [
     "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0",
     "org.osmdroid:osmdroid-android:6.1.20",
     "androidx.webkit:webkit:1.15.0",
+    "com.android.billingclient:billing:9.2.1",
 ]
 
 build_gradle_extra_content = """\

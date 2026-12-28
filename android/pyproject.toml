@@ -73,6 +73,7 @@ Location = "toga_android.hardware.location:Location"
 
 # Services
 Alarms = "toga_android.services.alarms:Alarms"
+Purchases = "toga_android.services.purchases:Purchases"
 
 # Status Icons
 MenuStatusIcon = "toga_android.statusicons:MenuStatusIcon"

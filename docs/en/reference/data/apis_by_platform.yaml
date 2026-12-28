@@ -376,6 +376,5 @@ Services:
       - qt
       - winforms
       - iOS
-      - android
       - web
       - textual
