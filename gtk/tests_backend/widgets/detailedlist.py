@@ -67,7 +67,11 @@ class DetailedListProbe(SimpleProbe):
         self.native_detailedlist.unselect_all()
 
     def refresh_available(self):
-        return self.impl.native_revealer.get_child_revealed()
+        revealer = self.impl.native_revealer
+        # A visible revealer blocks clicks on the rows behind it, even if the refresh
+        # button isn't revealed.
+        assert revealer.get_visible() == revealer.get_child_revealed()
+        return revealer.get_child_revealed()
 
     async def non_refresh_action(self):
         # Non-refresh is ... don't press the button, so it's a no op.
