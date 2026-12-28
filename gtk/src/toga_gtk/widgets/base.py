@@ -20,6 +20,7 @@ class Widget(ABC):
         self._container = None
         self.native = None
         self.style_providers = {}
+        self._default_accessible_name = None
         self.create()
 
         # Ensure the native widget has links to the interface and impl
@@ -79,6 +80,28 @@ class Widget(ABC):
 
     def set_enabled(self, value):
         self.native.set_sensitive(value)
+
+    def set_alt_label(self, value):
+        self._set_alt_label(self.native, value)
+
+    def _set_alt_label(self, native, value):
+        # GTK3 can't hide a widget from assistive technology, and GTK4 resets a
+        # widget's hidden state every time it's shown, so DECORATIVE just clears any
+        # custom label.
+        label = value if isinstance(value, str) else None
+        if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4
+            # ATK can't clear a name, so restore the name the widget started with.
+            accessible = native.get_accessible()
+            if self._default_accessible_name is None:
+                self._default_accessible_name = accessible.get_name() or ""
+            accessible.set_name(
+                self._default_accessible_name if label is None else label
+            )
+        else:  # pragma: no-cover-if-gtk3
+            if label is None:
+                native.reset_property(Gtk.AccessibleProperty.LABEL)
+            else:
+                native.update_property([Gtk.AccessibleProperty.LABEL], [label])
 
     @property
     def has_focus(self):

@@ -37,9 +37,11 @@ class WindowProbe(BaseProbe, DialogsMixin):
                 try:
                     assert self.instantaneous_state == state
                     if state in {WindowState.FULLSCREEN, WindowState.PRESENTATION}:
-                        # Add a slight delay to ensure window properties like
-                        # `content_size` are updated according to the new state.
-                        await self.redraw(delay=0.1)
+                        # Add a delay to ensure window properties like `content_size`
+                        # are updated according to the new state. In presentation
+                        # mode, the content doesn't reach its final size until the
+                        # title bar has finished its 0.25 second hide animation.
+                        await self.redraw(delay=0.5)
                     return
                 except AssertionError as e:
                     exception = e

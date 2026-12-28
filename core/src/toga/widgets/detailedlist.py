@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from typing import Any, Literal, Protocol
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 from toga.sources import ListSource, ListSourceT, Row, Source
 
@@ -62,6 +63,7 @@ class DetailedList(Widget):
         on_secondary_action: OnSecondaryActionHandler | None = None,
         on_refresh: OnRefreshHandler | None = None,
         on_select: toga.widgets.detailedlist.OnSelectHandler | None = None,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new DetailedList widget.
@@ -83,6 +85,8 @@ class DetailedList(Widget):
         :param on_secondary_action: Initial
             [`on_secondary_action`][toga.DetailedList.on_secondary_action] handler.
         :param on_refresh: Initial [`on_refresh`][toga.DetailedList.on_refresh] handler.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
@@ -96,7 +100,7 @@ class DetailedList(Widget):
 
         self._data: ListSourceT | ListSource = None
 
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.data = data
         self.on_primary_action = on_primary_action
@@ -186,6 +190,26 @@ class DetailedList(Widget):
         title or subtitle.
         """
         return self._missing_value
+
+    def _text(self, row: Any, accessor: str) -> str:
+        # A missing or None value is shown as the missing value. Only the first line of
+        # the text is shown, so that the row looks the same on every platform.
+        value = getattr(row, accessor, None)
+        text = self.missing_value if value is None else str(value)
+        return text.splitlines()[0] if text else text
+
+    def _title(self, row: Any) -> str:
+        """The title text to display for a row."""
+        return self._text(row, self.accessors[0])
+
+    def _subtitle(self, row: Any) -> str:
+        """The subtitle text to display for a row."""
+        return self._text(row, self.accessors[1])
+
+    def _icon(self, row: Any) -> toga.Icon | None:
+        """The icon to display for a row, or None if the row doesn't provide an Icon."""
+        icon = getattr(row, self.accessors[2], None)
+        return icon if isinstance(icon, toga.Icon) else None
 
     @property
     def selection(self) -> Row | None:

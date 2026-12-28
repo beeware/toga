@@ -1,6 +1,7 @@
 from rubicon.objc import SEL, CGSize, objc_method, objc_property
 from travertino.size import at_least
 
+from toga.constants import DECORATIVE
 from toga_iOS.colors import native_color
 from toga_iOS.libs import (
     UIControlEventValueChanged,
@@ -76,6 +77,11 @@ class Switch(Widget):
     def set_enabled(self, value):
         self.native_label.enabled = value
         self.native_switch.enabled = value
+
+    def set_alt_label(self, value):
+        # Describe the switch itself, but hide both the switch and its label.
+        self.native.accessibilityElementsHidden = value is DECORATIVE
+        self.native_switch.accessibilityLabel = None if value is DECORATIVE else value
 
     def set_font(self, font):
         self.native_label.font = font._impl.native

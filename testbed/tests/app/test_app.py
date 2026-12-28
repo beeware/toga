@@ -294,3 +294,7 @@ async def test_dark_mode_state_read(app, app_probe):
         assert isinstance(app.dark_mode, bool)
     else:
         assert isinstance(app.dark_mode, NoneType)
+
+
+async def test_high_contrast_state_read(app):
+    assert isinstance(app.high_contrast, (NoneType, bool))
