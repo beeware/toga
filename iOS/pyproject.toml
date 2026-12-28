@@ -72,6 +72,10 @@ resources = "toga_iOS.resources"
 Camera = "toga_iOS.hardware.camera:Camera"
 Location = "toga_iOS.hardware.location:Location"
 
+# Services
+Alarms = "toga_iOS.services.alarms:Alarms"
+Push = "toga_iOS.services.push:Push"
+
 # Status Icons
 MenuStatusIcon = "toga_iOS.statusicons:MenuStatusIcon"
 SimpleStatusIcon = "toga_iOS.statusicons:SimpleStatusIcon"

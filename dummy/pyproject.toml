@@ -70,6 +70,10 @@ resources = "toga_dummy.resources"
 Camera = "toga_dummy.hardware.camera:Camera"
 Location = "toga_dummy.hardware.location:Location"
 
+# Services
+Alarms = "toga_dummy.services.alarms:Alarms"
+Push = "toga_dummy.services.push:Push"
+
 # Status Icons
 MenuStatusIcon = "toga_dummy.statusicons:MenuStatusIcon"
 SimpleStatusIcon = "toga_dummy.statusicons:SimpleStatusIcon"
