@@ -9,6 +9,7 @@ from .base import SimpleProbe
 class DetailedListProbe(SimpleProbe):
     native_class = Gtk.Overlay
     supports_actions = True
+    row_selected_on_action = True
     supports_refresh = True
 
     def __init__(self, widget):
@@ -16,6 +17,10 @@ class DetailedListProbe(SimpleProbe):
         self.native_detailedlist = widget._impl.native_detailedlist
         self.native_vadj = widget._impl.native_vadj
         assert isinstance(self.native_detailedlist, Gtk.ListBox)
+
+    @property
+    def alt_label(self):
+        return self._alt_label(self.native_detailedlist)
 
     @property
     def row_count(self):

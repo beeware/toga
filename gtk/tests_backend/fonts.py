@@ -1,3 +1,5 @@
+import pytest
+
 from toga.fonts import (
     BOLD,
     ITALIC,
@@ -15,6 +17,9 @@ class FontMixin:
 
     def preinstalled_font(self):
         return "Liberation Serif"
+
+    def change_text_size(self, scale):
+        pytest.xfail("Text size changes aren't handled on GTK")
 
     def assert_font_family(self, expected):
         if GTK_VERSION < (4, 0, 0):  # pragma: no-cover-if-gtk4

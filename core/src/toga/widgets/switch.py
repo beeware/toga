@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Protocol
 
 import toga
+from toga.constants import DECORATIVE
 from toga.handlers import wrapped_handler
 
 from .base import StyleT, Widget
@@ -26,6 +27,7 @@ class Switch(Widget):
         on_change: toga.widgets.switch.OnChangeHandler | None = None,
         value: bool = False,
         enabled: bool = True,
+        alt_label: str | DECORATIVE | None = None,
         **kwargs,
     ):
         """Create a new Switch widget.
@@ -39,10 +41,12 @@ class Switch(Widget):
             value.
         :param enabled: Is the switch enabled (i.e., can it be pressed?).
             Optional; by default, switches are created in an enabled state.
+        :param alt_label: The text that screen readers use to describe the widget.
+            See [`alt_label`][toga.Widget.alt_label].
         :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
             These override matching properties on the `style` argument.
         """
-        super().__init__(id, style, **kwargs)
+        super().__init__(id, style, alt_label=alt_label, **kwargs)
 
         self.text = text
 
