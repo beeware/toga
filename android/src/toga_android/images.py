@@ -1,4 +1,3 @@
-import logging
 from pathlib import Path
 
 from android.graphics import Bitmap, BitmapFactory, Matrix
@@ -31,7 +30,7 @@ def _orient_bitmap(bitmap, data):
             ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
         )
     except IOException as exc:
-        logging.getLogger(__name__).warning("Unable to read EXIF orientation: %s", exc)
+        print(f"Unable to read EXIF orientation: {exc}")
         return bitmap
 
     if orientation not in _EXIF_TRANSFORMS:

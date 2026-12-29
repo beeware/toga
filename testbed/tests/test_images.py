@@ -136,7 +136,7 @@ async def test_unreadable_exif(app):
     source.save(buffer, "JPEG", exif=b"Exif\x00\x00broken")
 
     # Some backends read the metadata separately from the image.
-    probe = import_module("tests_backend.images").ImageProbe
+    probe = image_probe(app, toga.Image(source))
     with getattr(probe, "simulate_exif_error", nullcontext)():
         image = toga.Image(buffer.getvalue())
 
