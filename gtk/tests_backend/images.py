@@ -1,3 +1,5 @@
+import pytest
+
 from toga_gtk.libs import GdkPixbuf
 
 from .probe import BaseProbe
@@ -12,3 +14,6 @@ class ImageProbe(BaseProbe):
 
     def supports_extension(self, extension):
         return extension.lower() in {".jpg", ".jpeg", ".png", ".bmp"}
+
+    def get_oriented_image(self):
+        pytest.skip("The GTK backend doesn't apply EXIF orientation yet.")

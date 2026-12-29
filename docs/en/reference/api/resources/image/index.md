@@ -47,6 +47,8 @@ You can also tell Toga how to convert from (and to) other classes that represent
     - macOS: GIF, BMP, TIFF
     - Windows: GIF, BMP, TIFF
 
+- Toga uses the EXIF orientation tag to display photos upright. The width and height reflect the displayed orientation. GTK, Qt and Windows currently ignore this tag.
+
 [](){ #native-image-rep }
 
 - The native platform representations for images are:
