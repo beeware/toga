@@ -159,20 +159,84 @@ class AppProbe(BaseProbe, DialogsMixin):
         pytest.xfail("Status icons not implemented on Android")
 
     async def assert_event_loop(self):
+        async def wait_for_children():
+            try:
+                await asyncio.gather(asyncio.sleep(60), asyncio.sleep(60))
+            finally:
+                await asyncio.create_task(asyncio.sleep(60))
+
+        async def wait_during_cleanup():
+            try:
+                await asyncio.sleep(60)
+            finally:
+                # A task started during cleanup can have its own cleanup.
+                await asyncio.create_task(wait_for_children())
+
+        cleanup_turns = []
+
+        async def stop_during_cleanup():
+            try:
+                await asyncio.sleep(60)
+            finally:
+                asyncio.get_running_loop().stop()
+                # Keep the ready queue busy without waiting for a timer.
+                for turn in range(10):
+                    cleanup_turns.append(turn)
+                    await asyncio.sleep(0)
+
+        # Python 3.14+ won't run a task on a second loop from inside the test
+        # task. Run these checks as a callback between tasks instead.
+        loop = asyncio.get_running_loop()
+        checked = loop.create_future()
+
+        def check_shutdown():
+            try:
+                # A sleeping task needs only the first cancellation pass.
+                self.assert_loop_shutdown(lambda: asyncio.sleep(60))
+                self.assert_loop_shutdown(stop_during_cleanup)
+                assert 0 < len(cleanup_turns) < 10
+                self.assert_loop_shutdown(wait_for_children, stop_first=True)
+                self.assert_loop_shutdown(wait_for_children)
+                self.assert_loop_shutdown(wait_during_cleanup)
+            except Exception as exc:
+                checked.set_exception(exc)
+            else:
+                checked.set_result(None)
+
+        loop.call_soon(check_shutdown)
+        await checked
+
+    def assert_loop_shutdown(self, coroutine, *, stop_first=False):
         # Simulate destroying a second activity without tearing down the testbed.
         app = App(SimpleNamespace())
         loop = app.loop
         previous_loop = asyncio.get_running_loop()
         loop.run_forever_cooperatively()
         try:
-            task = loop.create_task(asyncio.sleep(60))
+            task = loop.create_task(coroutine())
+            # Let the task and any children go to sleep.
+            loop.run_delayed_tasks()
             loop.run_delayed_tasks()
             assert not task.done()
+
+            if stop_first:
+                # A stop request must let the current batch finish. Android
+                # can then destroy the activity with work still pending.
+                running = []
+                loop.call_soon(loop.stop)
+                loop.call_soon(task.cancel)
+                loop.call_soon(
+                    lambda current: running.append(current.is_running()), loop
+                )
+                loop.run_delayed_tasks()
+                assert running == [True]
+                assert not loop.is_running()
 
             with socket.socket() as reader:
                 loop.add_reader(reader, reader.recv, 1)
                 app.android_onDestroy()
             assert task.cancelled()
+            assert not asyncio.all_tasks(loop)
             assert loop.is_closed()
         finally:
             asyncio.events._set_running_loop(previous_loop)
