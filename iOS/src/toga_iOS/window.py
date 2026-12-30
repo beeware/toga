@@ -74,6 +74,8 @@ class Window:
     ######################################################################
 
     def set_scaffold(self, scaffold):
+        # Screens pushed on the old scaffold's content go away with it.
+        self.scaffold.pop_to_root()
         # Get the current title and sync it up with the new scaffold.
         scaffold.title = self.get_title()
         self.scaffold = scaffold

@@ -25,9 +25,9 @@ class DetailedListProbe(SimpleProbe):
         self.refresh_layout = self.native
         assert self.refresh_layout.getChildCount() == 2
 
-        # Child index 0 is the refresh icon.
-        self.scroll_view = self.native.getChildAt(1)
-        assert isinstance(self.scroll_view, ScrollView)
+        # The other child is the refresh icon, which SwipeRefreshLayout moves to the
+        # end of its children when refresh is disabled.
+        self.scroll_view = find_view_by_type(self.native, ScrollView)
         assert self.scroll_view.getChildCount() == 1
 
         self.linear_layout = self.scroll_view.getChildAt(0)
@@ -83,7 +83,7 @@ class DetailedListProbe(SimpleProbe):
         self._row_layout(row).performClick()
 
     async def deselect_all(self):
-        self.impl._clear_selection()
+        self.impl.clear_selection()
 
     def refresh_available(self):
         return self.scroll_position <= 0

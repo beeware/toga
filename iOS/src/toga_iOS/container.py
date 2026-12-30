@@ -21,13 +21,15 @@ class TogaContainerView(UIView):
     @objc_method
     def layoutSubviews(self):
         send_super(__class__, self, "layoutSubviews")
-        if self.container.on_native_layout:
+        # The container may already be gone: a screen that's popped without animation
+        # can be laid out once more after its container has been dropped.
+        if self.container and self.container.on_native_layout:
             self.container.on_native_layout(self.container)
 
     @objc_method
     def safeAreaInsetsDidChange(self):
         send_super(__class__, self, "safeAreaInsetsDidChange")
-        if self.container.on_native_layout:
+        if self.container and self.container.on_native_layout:
             self.container.on_native_layout(self.container)
 
 

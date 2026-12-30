@@ -275,13 +275,14 @@ class DetailedList(Widget):
     def source_clear(self):
         self._load_data()
 
-    def _clear_selection(self):
+    def clear_selection(self):
+        # Also used by DetailContainer when the user returns from the detail view.
         if self._selection is not None:
             self._get_row(self._selection).setBackgroundColor(Color.TRANSPARENT)
             self._selection = None
 
     def _set_selection(self, index):
-        self._clear_selection()
+        self.clear_selection()
         self._get_row(index).setBackgroundColor(self.color_selected)
         self._selection = index
 
