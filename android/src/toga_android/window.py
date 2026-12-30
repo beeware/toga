@@ -1,3 +1,4 @@
+import weakref
 from decimal import ROUND_UP
 
 from android import R
@@ -15,23 +16,25 @@ from toga.types import Position, Size
 
 from .container import Container
 from .screens import Screen as ScreenImpl
+from .widgets.base import suppress_reference_error
 
 
 class LayoutListener(dynamic_proxy(ViewTreeObserver.OnGlobalLayoutListener)):
     def __init__(self, window):
         super().__init__()
-        self.window = window
+        self.window = weakref.proxy(window)
 
     def onGlobalLayout(self):
         """This listener is run after each native layout pass.
 
         If any view's size or position has changed, the new values will be visible here.
         """
-        self.window.interface.on_resize()
-        native_parent = self.window.container.native_content.getParent()
-        self.window.container.resize_content(
-            native_parent.getWidth(), native_parent.getHeight()
-        )
+        with suppress_reference_error():
+            self.window.interface.on_resize()
+            native_parent = self.window.container.native_content.getParent()
+            self.window.container.resize_content(
+                native_parent.getWidth(), native_parent.getHeight()
+            )
 
 
 class Window:

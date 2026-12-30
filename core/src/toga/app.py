@@ -9,7 +9,7 @@ import sys
 import webbrowser
 from collections.abc import Coroutine, Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from toga.command import Command, CommandSet
 from toga.constants import WindowState
@@ -131,7 +131,6 @@ class App:
     _camera: Camera
     _location: Location
     _main_window: Window | str | None
-    _running_tasks: ClassVar[set[asyncio.Task]] = set()
 
     BACKGROUND: str = "background app"
     """A constant that can be used as the main window to indicate that an app will
@@ -200,6 +199,7 @@ class App:
 
         # Initialize empty widgets registry
         self._widgets = WidgetRegistry()
+        self._running_tasks: set[asyncio.Task] = set()
 
         # Keep an accessible copy of the app singleton instance
         App.app = self

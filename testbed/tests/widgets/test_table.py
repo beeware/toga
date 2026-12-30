@@ -128,7 +128,7 @@ async def multiselect_probe(main_window, multiselect_widget):
 
 test_cleanup = build_cleanup_test(
     toga.Table,
-    kwargs={"columns": ["A", "B", "C"]},
+    kwargs={"columns": ["A", "B", "C"], "data": [["one", "two", "three"]]},
 )
 
 

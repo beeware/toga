@@ -6,6 +6,7 @@ import heapq
 import selectors
 import sys
 import threading
+import weakref
 
 from android.os import Handler, Looper, MessageQueue
 from java import dynamic_proxy
@@ -53,6 +54,7 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         super().__init__(selector)
         # Create placeholders for lazily-created objects.
         self.android_interop = AndroidInterop()
+        self._running_callbacks = False
 
     # Override parent `_call_soon()` to ensure Android wakes us up to do the delayed
     # task.
@@ -93,24 +95,61 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         # Schedule any tasks which were added before the loop started.
         self.enqueue_android_wakeup_for_delayed_tasks()
 
+    def shutdown(self):
+        """Stop the activity's loop before Android creates its replacement."""
+        # If a task stopped the loop before onDestroy(), other tasks still
+        # need it as their running loop while they handle cancellation.
+        previous_loop = asyncio.events._get_running_loop()
+        asyncio.events._set_running_loop(self)
+        self._running_callbacks = True
+        try:
+            self._cancel_tasks()
+            # A cancellation handler may have started another task.
+            self._cancel_tasks(final=True)
+        finally:
+            asyncio.events._set_running_loop(previous_loop)
+            self._running_callbacks = False
+            self.stop()
+            self.enqueue_android_wakeup_for_delayed_tasks()
+            self.close()
+
+    def _cancel_tasks(self, *, final=False):
+        tasks = asyncio.all_tasks(self)
+        if not tasks:
+            return
+
+        for task in tasks:
+            task.cancel()
+
+        # Give each child and its callback a turn to wake the parent, plus
+        # two turns for the parent's cleanup. Never wait for a timer or I/O.
+        for _ in range(2 * (len(tasks) + 1)):
+            if not self._ready:
+                break
+            self._run_ready_tasks()
+            if final:
+                # On the last pass, cancel fresh work before it can run.
+                for task in asyncio.all_tasks(self) - tasks:
+                    task.cancel()
+
     def enqueue_android_wakeup_for_delayed_tasks(self):
         """Ask Android to wake us up when delayed tasks are ready to be handled.
 
         Since this is effectively the actual event loop, it also handles stopping the
         loop.
         """
+        if self._thread_id is None or self._running_callbacks:
+            return
+
         # If we are supposed to stop, actually stop.
-        if self._stopping:  # pragma: no cover
+        if self._stopping:
             self._stopping = False
             self._thread_id = None
             asyncio.events._set_running_loop(None)
             sys.set_asyncgen_hooks(*self._old_agen_hooks)
             # Remove Android event loop interop objects.
+            self.android_interop.handler.removeCallbacksAndMessages(None)
             self.android_interop = None
-            return
-
-        # If we have actually already stopped, then do nothing.
-        if self._thread_id is None:
             return
 
         timeout = self._get_next_delayed_task_wakeup()
@@ -175,6 +214,16 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         check if there are more delayed tasks to execute in the future; if so, schedule
         the next wakeup.
         """
+        # Finish this batch before honoring stop(). A later callback may
+        # still need the running loop, even if an earlier callback stopped it.
+        self._running_callbacks = True
+        try:
+            self._run_ready_tasks()
+        finally:
+            self._running_callbacks = False
+        self.enqueue_android_wakeup_for_delayed_tasks()
+
+    def _run_ready_tasks(self):
         # Based heavily on `BaseEventLoop._run_once()` from CPython -- specifically, the
         # part after blocking on `select()`. Handle 'later' callbacks that are ready.
         end_time = self.time() + self._clock_resolution
@@ -215,7 +264,6 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         handle = None  # Needed to break cycles when an exception occurs.
 
         # End code borrowed from CPython, within this method.
-        self.enqueue_android_wakeup_for_delayed_tasks()
 
 
 class AndroidInterop:
@@ -233,7 +281,9 @@ class AndroidInterop:
         if fn in self._runnable_by_fn:
             return self._runnable_by_fn[fn]
 
-        self._runnable_by_fn[fn] = PythonRunnable(fn)
+        # The dictionary key keeps the callback alive until the loop stops.
+        # A strong reference from the Java Runnable would keep the loop alive.
+        self._runnable_by_fn[fn] = PythonRunnable(weakref.proxy(fn))
         return self._runnable_by_fn[fn]
 
     def call_later(self, fn, timeout_millis):
@@ -297,10 +347,17 @@ class AndroidSelector(selectors.SelectSelector):
         self.register_with_android(key.fd, events)
         return key
 
-    def unregister(self, fileobj):  # pragma: no cover
+    def unregister(self, fileobj):
         key = super().unregister(fileobj)
         self.message_queue.removeOnFileDescriptorEventListener(_create_java_fd(key.fd))
         return key
+
+    def close(self):
+        # Closing the Python selector alone leaves Android watching its descriptors.
+        for fd in list(self._fd_to_key):
+            self.unregister(fd)
+        self._file_descriptor_event_listener = None
+        super().close()
 
     def reregister_with_android_soon(self, fileobj):
         def _reregister():
@@ -383,7 +440,7 @@ class AndroidSelectorFileDescriptorEventsListener(
 
     def __init__(self, android_selector):
         super().__init__()
-        self.android_selector = android_selector
+        self.android_selector = weakref.proxy(android_selector)
         # Keep a `_debug` flag so that a developer can modify it for more debug
         # printing.
         self._debug = False

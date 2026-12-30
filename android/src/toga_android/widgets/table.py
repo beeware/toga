@@ -1,3 +1,4 @@
+import weakref
 from warnings import warn
 
 from android import R
@@ -6,39 +7,41 @@ from android.view import Gravity, View
 from android.widget import LinearLayout, ScrollView, TableLayout, TableRow, TextView
 from java import dynamic_proxy
 
-from .base import Widget
+from .base import Widget, suppress_reference_error
 from .label import set_textview_font
 
 
 class TogaOnClickListener(dynamic_proxy(View.OnClickListener)):
     def __init__(self, impl):
         super().__init__()
-        self.impl = impl
+        self.impl = weakref.proxy(impl)
 
     def onClick(self, view):
-        tr_id = view.getId()
-        if self.impl.interface.multiple_select:
-            if tr_id in self.impl.selection:
-                self.impl.remove_selection(tr_id)
+        with suppress_reference_error():
+            tr_id = view.getId()
+            if self.impl.interface.multiple_select:
+                if tr_id in self.impl.selection:
+                    self.impl.remove_selection(tr_id)
+                else:
+                    self.impl.add_selection(tr_id, view)
             else:
+                self.impl.clear_selection()
                 self.impl.add_selection(tr_id, view)
-        else:
-            self.impl.clear_selection()
-            self.impl.add_selection(tr_id, view)
-        self.impl.interface.on_select()
+            self.impl.interface.on_select()
 
 
 class TogaOnLongClickListener(dynamic_proxy(View.OnLongClickListener)):
     def __init__(self, impl):
         super().__init__()
-        self.impl = impl
+        self.impl = weakref.proxy(impl)
 
     def onLongClick(self, view):
-        self.impl.clear_selection()
-        index = view.getId()
-        self.impl.add_selection(index, view)
-        self.impl.interface.on_select()
-        self.impl.interface.on_activate(row=self.impl.interface.data[index])
+        with suppress_reference_error():
+            self.impl.clear_selection()
+            index = view.getId()
+            self.impl.add_selection(index, view)
+            self.impl.interface.on_select()
+            self.impl.interface.on_activate(row=self.impl.interface.data[index])
         return True
 
 

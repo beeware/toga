@@ -1,3 +1,4 @@
+import weakref
 from decimal import ROUND_UP
 
 from android import R
@@ -9,6 +10,7 @@ from travertino.size import at_least
 from toga.colors import TRANSPARENT
 from toga_android.colors import native_color
 
+from .base import suppress_reference_error
 from .label import TextViewWidget
 
 try:
@@ -22,10 +24,11 @@ except ImportError:  # pragma: no cover
 class TogaOnClickListener(dynamic_proxy(View.OnClickListener)):
     def __init__(self, button_impl):
         super().__init__()
-        self.button_impl = button_impl
+        self.button_impl = weakref.proxy(button_impl)
 
     def onClick(self, _view):
-        self.button_impl.interface.on_press()
+        with suppress_reference_error():
+            self.button_impl.interface.on_press()
 
 
 class Button(TextViewWidget):
