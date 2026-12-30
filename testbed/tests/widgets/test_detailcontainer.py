@@ -94,6 +94,42 @@ async def test_show_detail_manually(widget, probe):
     on_hide_detail.assert_called_once_with(widget)
 
 
+async def test_nested_detail(widget, probe):
+    """A detail can be a DetailContainer itself, so details can be shown from details;
+    going back returns through each level in turn."""
+    on_hide_detail = Mock()
+    containers = [widget]
+
+    def show_detail(container, selection, **kwargs):
+        container.detail_title = f"Level {selection}"
+        container.detail = toga.DetailContainer(
+            context=toga.Box(),
+            on_show_detail=show_detail,
+            on_hide_detail=on_hide_detail,
+        )
+        containers.append(container.detail)
+
+    widget.context = toga.Box()
+    widget.on_show_detail = show_detail
+    widget.on_hide_detail = on_hide_detail
+
+    for level in range(1, 4):
+        containers[-1].show_detail(level)
+        await probe.wait_for_navigation(f"Level {level} has been shown")
+        probe.assert_detail_shown(containers[-1])
+        assert probe.detail_title == f"Level {level}"
+
+    for level in range(3, 0, -1):
+        on_hide_detail.reset_mock()
+        probe.go_back()
+        await probe.wait_for_navigation(f"Returned from level {level}")
+        on_hide_detail.assert_called_once_with(containers[level - 1])
+        if level > 1:
+            probe.assert_detail_shown(containers[level - 1])
+            assert probe.detail_title == f"Level {level - 1}"
+    probe.assert_detail_hidden()
+
+
 @pytest.mark.parametrize("replace_scaffold", [False, True])
 async def test_replace_window_content(
     main_window, widget, probe, context, replace_scaffold
