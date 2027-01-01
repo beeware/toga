@@ -1,8 +1,11 @@
+from ctypes import c_long
+
 from rubicon.objc import (
     SEL,
     CGSize,
     objc_method,
     objc_property,
+    send_message,
 )
 from travertino.size import at_least
 
@@ -20,6 +23,7 @@ from toga_iOS.libs import (
     UILabel,
     UITextBorderStyle,
     UITextField,
+    UITextSpellCheckingType,
 )
 from toga_iOS.widgets.base import DismissableWidget
 
@@ -32,6 +36,8 @@ class TogaTextField(UITextField):
     def textFieldDidBeginEditing_(self, textField) -> None:
         self.impl._start_dismiss_on_tap_outside()
         self.interface.on_gain_focus()
+        self.impl.set_smart_text(self.interface.smart_text)
+        self.impl.set_spell_checking(self.interface.spell_checking)
 
     @objc_method
     def textFieldDidChange_(self, textField) -> None:
@@ -113,6 +119,38 @@ class TextInput(DismissableWidget):
                 trailing_constraint,
                 center_y_constraint,
             ]
+        )
+
+    def set_smart_text(self, value):
+        # UITextInputTraits: No = 1, Yes = 2.
+        # These input-trait properties aren't exposed to Rubicon (see Rubicon#96).
+        smart_text_type = 2 if value else 1
+        send_message(
+            self.native,
+            "setSmartQuotesType:",
+            smart_text_type,
+            restype=None,
+            argtypes=[c_long],
+        )
+        send_message(
+            self.native,
+            "setSmartDashesType:",
+            smart_text_type,
+            restype=None,
+            argtypes=[c_long],
+        )
+        if self.native.isFirstResponder():
+            self.native.reloadInputViews()
+
+    def set_spell_checking(self, value):
+        # UIKit input-trait properties are not exposed to Rubicon (see Rubicon#96).
+        spelling = UITextSpellCheckingType.Yes if value else UITextSpellCheckingType.No
+        send_message(
+            self.native,
+            "setSpellCheckingType:",
+            spelling.value,
+            restype=None,
+            argtypes=[c_long],
         )
 
     def get_readonly(self):

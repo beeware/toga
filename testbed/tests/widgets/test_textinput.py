@@ -157,6 +157,8 @@ async def test_on_change_user_after_initial_value(main_window):
 )
 async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_input):
     """Verify automatic smart quote and dash substitution are disabled"""
+    widget.smart_text = False
+
     # This test simulates typing, so the widget must be focused.
     widget.focus()
     widget.value = ""
@@ -171,6 +173,36 @@ async def test_quote_dash_substitution_disabled(widget, probe, on_change, test_i
         expected = test_input[:count]
         assert probe.value == expected
         assert widget.value == expected
+
+    # Reuse this test's widget setup to verify native substitution when enabled.
+    if test_input == "Can't 'bee' bothered" and getattr(
+        probe, "supports_smart_text_substitution", False
+    ):
+        widget.smart_text = True
+        widget.value = ""
+        on_change.reset_mock()
+        for char in "Can't ":
+            await probe.type_character(char)
+            await probe.redraw(f"Typed {char!r} with smart text enabled")
+        assert widget.value == "Can’t "
+        assert probe.value == "Can’t "
+
+
+async def test_spell_checking_detects_misspelling(widget, probe):
+    """Verify the native spelling checker detects a misspelled word."""
+    if not getattr(probe, "supports_spelling_error_detection", False):
+        pytest.skip("Platform probe cannot inspect spelling errors")
+
+    widget.value = "Thissz"
+    widget.focus()
+
+    widget.spell_checking = False
+    await probe.redraw("Spell checking is disabled for a misspelled word")
+    assert not probe.has_spelling_error
+
+    widget.spell_checking = True
+    await probe.redraw("Spell checking is enabled for the same misspelled word")
+    assert probe.has_spelling_error
 
 
 async def test_on_change_focus(widget, probe, on_change, focused, placeholder, other):

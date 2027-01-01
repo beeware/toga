@@ -12,7 +12,8 @@ class MultilineTextInput(TextInput):
         )
 
     def _on_change(self):
-        self.interface.on_change()
+        if not self._suppress_on_change:
+            self.interface.on_change()
 
     def _on_confirm(self):  # pragma: nocover
         pass  # The interface doesn't support this event.

@@ -1,3 +1,5 @@
+from rubicon.objc import ObjCClass
+
 from toga.colors import TRANSPARENT
 from toga.constants import RIGHT
 from toga_cocoa.libs import (
@@ -11,6 +13,8 @@ from toga_cocoa.libs import (
 
 from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
+
+NSSpellChecker = ObjCClass("NSSpellChecker")
 
 
 class TextInputProbe(SimpleProbe):
@@ -89,6 +93,35 @@ class TextInputProbe(SimpleProbe):
         return isinstance(self.native.window.firstResponder, NSTextView) and (
             self.native.window.firstResponder.delegate == self.native
         )
+
+    @property
+    def supports_smart_text_substitution(self):
+        return True
+
+    @property
+    def supports_spelling_error_detection(self):
+        return True
+
+    @property
+    def has_spelling_error(self):
+        editor = self.native.currentEditor()
+        if editor is None or not editor.isContinuousSpellCheckingEnabled():
+            return False
+        result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt_(
+            self.value, 0
+        )
+        return result.location < len(self.value)
+
+    def assert_spell_checking(self, value):
+        assert (
+            bool(self.native.currentEditor().isContinuousSpellCheckingEnabled())
+            is value
+        )
+
+    def assert_smart_text(self, value):
+        editor = self.native.currentEditor()
+        assert bool(editor.isAutomaticQuoteSubstitutionEnabled()) is value
+        assert bool(editor.isAutomaticDashSubstitutionEnabled()) is value
 
     def set_cursor_at_end(self):
         self.native.currentEditor().selectedRange = NSRange(len(self.value), 0)

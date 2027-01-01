@@ -16,6 +16,7 @@ from .base import SimpleProbe
 from .properties import toga_color, toga_text_align
 
 NSPasteboard = ObjCClass("NSPasteboard")
+NSSpellChecker = ObjCClass("NSSpellChecker")
 
 
 class MultilineTextInputProbe(SimpleProbe):
@@ -118,6 +119,30 @@ class MultilineTextInputProbe(SimpleProbe):
     async def wait_for_scroll_completion(self):
         # No animation associated with scroll, so this is a no-op
         pass
+
+    @property
+    def supports_smart_text_substitution(self):
+        return True
+
+    @property
+    def supports_spelling_error_detection(self):
+        return True
+
+    @property
+    def has_spelling_error(self):
+        if not self.native_text.isContinuousSpellCheckingEnabled():
+            return False
+        result = NSSpellChecker.sharedSpellChecker.checkSpellingOfString_startingAt_(
+            self.value, 0
+        )
+        return result.location < len(self.value)
+
+    def assert_spell_checking(self, value):
+        assert bool(self.native_text.isContinuousSpellCheckingEnabled()) is value
+
+    def assert_smart_text(self, value):
+        assert bool(self.native_text.isAutomaticQuoteSubstitutionEnabled()) is value
+        assert bool(self.native_text.isAutomaticDashSubstitutionEnabled()) is value
 
     def set_cursor_at_end(self):
         self.native.selectedRange = NSRange(len(self.value), 0)
